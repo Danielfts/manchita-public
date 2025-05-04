@@ -1,0 +1,61 @@
+:host {
+    display: contents;
+}
+.sidebar {
+    display: flex;
+    flex-grow: 1;
+    flex-direction: column;
+    background-color: #083BA9;
+}
+
+.logo-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background-color: #ADE6FF;
+  min-height: 10rem;
+  .logo {
+    width: 90%;
+    max-width: 10rem;
+  }
+
+}
+
+.sidebar-content {
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+
+  hr {
+    margin: 1rem 0px;
+  }
+}
+
+.block-link {
+  text-decoration: none;
+  color: white;
+  font-weight: bold;
+  display: block;
+}
+
+#profile-section {
+  .profile-icon {
+    width: 90%;
+    max-width: 4rem;
+    margin-right: 1rem;
+  }
+  .given-name {
+    font-size: 32px;
+    font-weight: bold;
+    margin: 0;
+  }
+
+  .user-points {
+    margin: 0;
+  }
+}
+
+#options-section {
+  margin-top: auto;
+}
