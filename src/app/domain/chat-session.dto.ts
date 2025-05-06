@@ -1,8 +1,8 @@
-class ChatSessionDTO {
+import BaseTimestampsDto from './base-timestamps.dto';
+
+class ChatSessionDTO extends BaseTimestampsDto {
   id!: string;
   name!: string;
-  createdAt!: Date;
-  updatedAt!: Date;
   userId!: string;
 }
 export default ChatSessionDTO;
