@@ -1,4 +1,5 @@
 import * as joi from 'joi';
+import { AzureOpenAIInput } from '@langchain/openai';
 
 interface IConfiguration {
   nodeEnv: string;
@@ -11,7 +12,7 @@ interface IConfiguration {
     password: string;
     database: string;
   };
-  azureOpenAI: Record<string, unknown>;
+  azureOpenAI: AzureOpenAIInput;
 }
 
 export default (): IConfiguration => ({
@@ -25,7 +26,15 @@ export default (): IConfiguration => ({
     password: process.env.DB_PASSWORD!,
     database: process.env.DB_NAME!,
   },
-  azureOpenAI: {},
+  azureOpenAI: {
+    azureOpenAIApiDeploymentName: process.env.AZURE_OPENAI_API_DEPLOYMENT_NAME!,
+    azureOpenAIApiKey: process.env.AZURE_OPENAI_API_KEY!,
+    azureOpenAIApiInstanceName: process.env.AZURE_OPENAI_API_INSTANCE_NAME!,
+    azureOpenAIApiVersion: process.env.AZURE_OPENAI_API_VERSION!,
+    azureOpenAIEndpoint: process.env.AZURE_OPENAI_API_ENDPOINT!,
+    azureOpenAIApiEmbeddingsDeploymentName:
+      process.env.AZURE_OPENAI_API_EMBEDDINGS_DEPLOYMENT_NAME!,
+  },
 });
 
 const schema = joi.object({
@@ -39,6 +48,12 @@ const schema = joi.object({
   DB_USERNAME: joi.string().required(),
   DB_PASSWORD: joi.string().required(),
   DB_NAME: joi.string().required(),
+  AZURE_OPENAI_API_KEY: joi.string().required(),
+  AZURE_OPENAI_API_DEPLOYMENT_NAME: joi.string().required(),
+  AZURE_OPENAI_API_INSTANCE_NAME: joi.string().required(),
+  AZURE_OPENAI_API_VERSION: joi.string().required(),
+  AZURE_OPENAI_API_ENDPOINT: joi.string().required(),
+  AZURE_OPENAI_API_EMBEDDINGS_DEPLOYMENT_NAME: joi.string().required(),
 });
 
 export { schema, IConfiguration };
