@@ -7,6 +7,7 @@ import configuration, {
   IConfiguration,
 } from './config/configuration';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { ChatsModule } from './chats/chats.module';
 
 @Module({
   imports: [
@@ -30,6 +31,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
         };
       },
     }),
+    ChatsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
