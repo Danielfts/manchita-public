@@ -8,6 +8,8 @@ import configuration, {
 } from './config/configuration';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ChatsModule } from './chats/chats.module';
+import { SnakeNamingStrategy } from './config/database';
+import { Chat } from './chats/entities/chat.entity';
 
 @Module({
   imports: [
@@ -20,6 +22,7 @@ import { ChatsModule } from './chats/chats.module';
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (configService: ConfigService<IConfiguration>) => {
+        const nodeEnv = configService.get('nodeEnv', { infer: true });
         const dbConfig = configService.get('database', { infer: true });
         return {
           type: dbConfig?.type,
@@ -28,6 +31,9 @@ import { ChatsModule } from './chats/chats.module';
           username: dbConfig?.username,
           password: dbConfig?.password,
           database: dbConfig?.database,
+          namingStrategy: new SnakeNamingStrategy(),
+          entities: [Chat],
+          synchronize: nodeEnv === 'development',
         };
       },
     }),
