@@ -10,6 +10,7 @@ import {
 import { ChatsService } from './chats.service';
 import { CreateChatDto } from './dto/create-chat.dto';
 import { UpdateChatDto } from './dto/update-chat.dto';
+import { Chat } from './entities/chat.entity';
 
 @Controller('chats')
 export class ChatsController {
@@ -21,8 +22,8 @@ export class ChatsController {
   }
 
   @Get()
-  findAll() {
-    return this.chatsService.findAll();
+  findAll(): Chat[] {
+    return [];
   }
 
   @Get(':id')
