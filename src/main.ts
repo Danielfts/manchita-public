@@ -2,9 +2,12 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { ConfigService } from '@nestjs/config';
 import { IConfiguration } from './config/configuration';
+import { TransformResponseInterceptor } from './interceptors/response.interceptor';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+  app.setGlobalPrefix('api');
+  app.useGlobalInterceptors(new TransformResponseInterceptor());
   const configService: ConfigService<IConfiguration> = app.get(ConfigService);
   const port = configService.get('port', { infer: true })!;
   await app.listen(port);

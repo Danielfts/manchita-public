@@ -22,8 +22,8 @@ export class ChatsController {
   }
 
   @Get()
-  findAll(): Chat[] {
-    return [];
+  async findAll(): Promise<Chat[]> {
+    return this.chatsService.findAll();
   }
 
   @Get(':id')

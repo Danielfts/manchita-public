@@ -1,15 +1,22 @@
 import { Injectable } from '@nestjs/common';
 import { CreateChatDto } from './dto/create-chat.dto';
 import { UpdateChatDto } from './dto/update-chat.dto';
+import { Repository } from 'typeorm';
+import { Chat } from './entities/chat.entity';
+import { InjectRepository } from '@nestjs/typeorm';
 
 @Injectable()
 export class ChatsService {
+  constructor(
+    @InjectRepository(Chat)
+    private readonly chatRepository: Repository<Chat>,
+  ) {}
   create(createChatDto: CreateChatDto) {
     return 'This action adds a new chat';
   }
 
-  findAll() {
-    return `This action returns all chats`;
+  async findAll() {
+    return await this.chatRepository.find();
   }
 
   findOne(id: number) {
