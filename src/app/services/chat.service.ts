@@ -12,12 +12,11 @@ export class ChatService {
   readonly apiUrl = environment.apiUrl;
   constructor() {}
   requestChatHistory() {
-    return this.http.get<ApiResponse<ChatSessionDTO>>(
-      `${this.apiUrl}/chat/history`
-    );
+    const url = `${this.apiUrl}/chats`;
+    return this.http.get<ApiResponse<ChatSessionDTO[]>>(url);
   }
 
-  async getChatHistory(): Promise<ApiResponse<ChatSessionDTO>> {
+  async getChatHistory(): Promise<ApiResponse<ChatSessionDTO[]>> {
     return await firstValueFrom(this.requestChatHistory());
   }
 }

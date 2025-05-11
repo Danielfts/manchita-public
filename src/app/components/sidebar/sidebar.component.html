@@ -19,11 +19,11 @@
     </div>
     <hr />
     <div id="chats-section">
-      <ul class="nav nav-pills mb-auto">
-        @for (item of chatSummaries(); track item.id) {
+      <ul class="nav flex-column mb-auto">
+        @for (item of chatSummaries; track item.id) {
         <li class="nav-item">
           <a class="nav-link text-white">
-            {{ item.name }}
+            {{ item.name | titlecase}}
           </a>
         </li>
         }
