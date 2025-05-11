@@ -26,6 +26,8 @@ export class MainViewComponent implements OnInit {
   openDisclaimerModal() {
     const modalRef = this.modalService.open(DisclaimerComponent, {
       ariaLabelledBy: 'disclaimer modal',
+      centered: true,
+      size: 'lg',
     });
     modalRef.result.then(
       (result) => {
