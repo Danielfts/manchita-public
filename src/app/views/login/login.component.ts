@@ -22,6 +22,6 @@ export class LoginComponent {
 
   submit() {
     console.log(this.loginForm.value);
-    this.router.navigate(['home'], { relativeTo: null });
+    this.router.navigate(['menu'], { relativeTo: null });
   }
 }

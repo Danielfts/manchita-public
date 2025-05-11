@@ -1,0 +1,17 @@
+main {
+  height: 95vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.logo-row {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+.logo-grafiguia {
+  width: 90%;
+  max-width: 20rem;
+}
