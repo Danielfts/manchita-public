@@ -20,6 +20,7 @@ import { DisclaimerComponent } from '../../components/disclaimer/disclaimer.comp
 })
 export class MainViewComponent implements OnInit {
   private modalService = inject(NgbModal);
+  private openModal: boolean = false;
   closeResult: WritableSignal<string> = signal('');
 
   // Cusom methods
@@ -51,6 +52,8 @@ export class MainViewComponent implements OnInit {
 
   // Component lifecycle
   ngOnInit(): void {
-    this.openDisclaimerModal();
+    if (this.openModal) {
+      this.openDisclaimerModal();
+    }
   }
 }
