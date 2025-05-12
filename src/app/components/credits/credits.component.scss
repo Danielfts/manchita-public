@@ -1,0 +1,15 @@
+header {
+  max-height: 10rem;
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+}
+
+.logo {
+  max-height: 10rem;
+}
+
+.go-back-btn {
+justify-self: flex-start;
+}
