@@ -6,6 +6,8 @@
     <div class="container-fluid">
       <div id="profile-section" class="row">
         <img
+          role="button"
+          [routerLink]="'profile'"
           [src]="userProfilePictureUrl || 'assets/person.svg'"
           alt="profile"
           class="profile-icon col p-0"
@@ -23,7 +25,7 @@
         @for (item of chatSummaries; track item.id) {
         <li class="nav-item">
           <a class="nav-link text-white">
-            {{ item.name | titlecase}}
+            {{ item.name | titlecase }}
           </a>
         </li>
         }
