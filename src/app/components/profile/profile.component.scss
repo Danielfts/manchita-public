@@ -9,6 +9,7 @@
 
 .img-name {
   display: flex;
+  align-items: center;
   flex-direction: column;
   text-align: center;
 }
@@ -21,9 +22,8 @@
 .medal {
   display: flex;
   margin: 4px;
-  align-items: end;
+  align-items: start;
   img {
-    align-self: flex-start;
     max-width: 4rem;
   }
 }
