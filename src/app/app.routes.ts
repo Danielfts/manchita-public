@@ -3,6 +3,7 @@ import { LoginComponent } from './views/login/login.component';
 import { MainViewComponent } from './views/main-view/main-view.component';
 import { SelectAssistantComponent } from './views/select-assistant/select-assistant.component';
 import { CreditsComponent } from './components/credits/credits.component';
+import { ProfileComponent } from './components/profile/profile.component';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'login', pathMatch: 'full' },
@@ -15,5 +16,9 @@ export const routes: Routes = [
     component: CreditsComponent,
   },
   { path: 'menu', component: SelectAssistantComponent },
-  { path: 'home', component: MainViewComponent },
+  {
+    path: 'home',
+    component: MainViewComponent,
+    children: [{ path: 'profile', component: ProfileComponent }],
+  },
 ];
