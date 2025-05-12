@@ -1,1 +1,48 @@
-<p>profile works!</p>
+<div class="container-fluid h-100 mt-5 ps-5">
+  <div class="row">
+    <div class="col-lg-3">
+      <div class="img-name">
+        <img
+          role="button"
+          [src]="userData.imageUrl || 'assets/person.svg'"
+          alt="profile"
+          class="profile-icon col p-0"
+        />
+        <p>
+          <strong>{{ userData.givenName }} {{ userData.lastName }} </strong>
+        </p>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <strong>Correo</strong>
+      <p>{{ userData.email }}</p>
+      <strong>Carrera</strong>
+      <p>{{ userData.program }}</p>
+      <strong>Semestre</strong>
+      <p>{{ userData.semester }}</p>
+      <strong>Conversaciones con manchita</strong>
+      <p>{{ userData.aiInteractions }}</p>
+    </div>
+    <div class="col-lg-5">
+      <strong>Última medalla obtenida</strong>
+      <img src="assets/medal.png" alt="medalla" class="main-medal" />
+    </div>
+  </div>
+  <hr />
+  <div class="row">
+    <div class="col">
+      <strong>Medallas obtenidas</strong>
+      <div class="row">
+        @for (item of userData.medals; track $index) {
+        <div class="col medal">
+          <img src="assets/medal.png" [alt]="item.name" />
+          <p>{{ item.name }}</p>
+        </div>
+        }
+      </div>
+    </div>
+    <div class="col">
+      <strong>Medallas de tus amigos</strong>
+    </div>
+  </div>
+</div>

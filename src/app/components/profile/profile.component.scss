@@ -1,0 +1,29 @@
+:host {
+  display: contents;
+}
+
+.profile-icon {
+  width: 100%;
+  max-width: 20rem;
+}
+
+.img-name {
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+}
+
+.main-medal {
+  width: 90%;
+  max-width: 15rem;
+}
+
+.medal {
+  display: flex;
+  margin: 4px;
+  align-items: end;
+  img {
+    align-self: flex-start;
+    max-width: 4rem;
+  }
+}
