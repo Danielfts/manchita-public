@@ -1,5 +1,5 @@
 main {
-  height: 95vh;
+  min-height: 95vh;
   display: flex;
   flex-direction: column;
 }
@@ -14,4 +14,9 @@ main {
 .logo-grafiguia {
   width: 90%;
   max-width: 20rem;
+}
+
+.menu-option-img {
+  max-height: 8rem;
+  max-width: 100%;
 }
