@@ -9,6 +9,7 @@ import { AccessTokenDto } from '../domain/access-token.dto';
   providedIn: 'root',
 })
 export class AuthService {
+  private readonly tokenKey = 'access_token';
   readonly http = inject(HttpClient);
   readonly apiUrl = environment.apiUrl;
   constructor() {}
@@ -19,7 +20,9 @@ export class AuthService {
     return this.http.post<ApiResponse<AccessTokenDto>>(url, body);
   }
 
-  getAccessToken(username: string, password: string) {
-    return firstValueFrom(this.requestLogin(username, password));
+  async getAccessToken(username: string, password: string) {
+    const result = await firstValueFrom(this.requestLogin(username, password));
+    localStorage.setItem(this.tokenKey, result.data.token);
+    return result;
   }
 }
