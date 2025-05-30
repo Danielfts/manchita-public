@@ -26,7 +26,11 @@
           class="form-control"
           formControlName="password"
         />
-        <button type="submit" class="btn btn-light login-button">
+        <button
+          type="submit"
+          class="btn btn-light login-button"
+          [disabled]="!loginForm.valid"
+        >
           Ingresar
         </button>
       </form>
