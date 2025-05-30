@@ -15,8 +15,8 @@ export class ChatsService {
     return 'This action adds a new chat';
   }
 
-  async findAll() {
-    return await this.chatRepository.find();
+  async findAll(userId: string) {
+    return await this.chatRepository.findBy({ userId });
   }
 
   findOne(id: number) {
