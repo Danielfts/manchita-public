@@ -17,6 +17,7 @@ import { JwtService } from '@nestjs/jwt';
 import { User } from './user/entities/user.entity';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtAuthGuard } from './auth/guards/jwt-auth/jwt-auth.guard';
+import { LlmModule } from './llm/llm.module';
 
 @Module({
   imports: [
@@ -48,6 +49,7 @@ import { JwtAuthGuard } from './auth/guards/jwt-auth/jwt-auth.guard';
     ChatsModule,
     UserModule,
     AuthModule,
+    LlmModule,
   ],
   controllers: [AppController],
   providers: [
