@@ -10,6 +10,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { ChatsModule } from './chats/chats.module';
 import { SnakeNamingStrategy } from './config/database';
 import { Chat } from './chats/entities/chat.entity';
+import { UserModule } from './user/user.module';
 
 @Module({
   imports: [
@@ -38,6 +39,7 @@ import { Chat } from './chats/entities/chat.entity';
       },
     }),
     ChatsModule,
+    UserModule,
   ],
   controllers: [AppController],
   providers: [AppService],
