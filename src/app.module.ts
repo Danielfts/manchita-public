@@ -9,7 +9,6 @@ import configuration, {
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ChatsModule } from './chats/chats.module';
 import { SnakeNamingStrategy } from './config/database';
-import { Chat } from './chats/entities/chat.entity';
 import { UserModule } from './user/user.module';
 
 @Module({
@@ -33,7 +32,7 @@ import { UserModule } from './user/user.module';
           password: dbConfig?.password,
           database: dbConfig?.database,
           namingStrategy: new SnakeNamingStrategy(),
-          entities: [Chat],
+          autoLoadEntities: true,
           synchronize: nodeEnv === 'development',
         };
       },
