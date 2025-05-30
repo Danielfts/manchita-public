@@ -25,4 +25,8 @@ export class AuthService {
     localStorage.setItem(this.tokenKey, result.data.token);
     return result;
   }
+
+  logout() {
+    localStorage.removeItem('access_token');
+  }
 }
