@@ -28,8 +28,10 @@ export class AuthService {
     } catch (error) {
       if (!(error instanceof NotFoundException)) {
         console.error(error);
+        return null;
+      } else {
+        throw error;
       }
-      return null;
     }
   }
 

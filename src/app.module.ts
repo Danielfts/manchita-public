@@ -11,6 +11,12 @@ import { ChatsModule } from './chats/chats.module';
 import { SnakeNamingStrategy } from './config/database';
 import { UserModule } from './user/user.module';
 import { AuthModule } from './auth/auth.module';
+import { AuthService } from './auth/auth.service';
+import { UserService } from './user/user.service';
+import { JwtService } from '@nestjs/jwt';
+import { User } from './user/entities/user.entity';
+import { APP_GUARD } from '@nestjs/core';
+import { JwtAuthGuard } from './auth/guards/jwt-auth/jwt-auth.guard';
 
 @Module({
   imports: [
@@ -38,11 +44,18 @@ import { AuthModule } from './auth/auth.module';
         };
       },
     }),
+    TypeOrmModule.forFeature([User]),
     ChatsModule,
     UserModule,
     AuthModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    AuthService,
+    UserService,
+    JwtService,
+    { provide: APP_GUARD, useClass: JwtAuthGuard },
+  ],
 })
 export class AppModule {}
