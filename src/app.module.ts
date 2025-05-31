@@ -18,6 +18,7 @@ import { User } from './user/entities/user.entity';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtAuthGuard } from './auth/guards/jwt-auth/jwt-auth.guard';
 import { LlmModule } from './llm/llm.module';
+import { MedalModule } from './medal/medal.module';
 
 @Module({
   imports: [
@@ -50,6 +51,7 @@ import { LlmModule } from './llm/llm.module';
     UserModule,
     AuthModule,
     LlmModule,
+    MedalModule,
   ],
   controllers: [AppController],
   providers: [

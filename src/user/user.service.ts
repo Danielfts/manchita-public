@@ -4,6 +4,7 @@ import { UpdateUserDto } from './dto/update-user.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { User } from './entities/user.entity';
 import { EntityNotFoundError, Repository } from 'typeorm';
+import { AqcuiredMedalDto, ProfileDto } from './dto/profile.dto';
 
 @Injectable()
 export class UserService {
@@ -20,15 +21,36 @@ export class UserService {
     return `This action returns all user`;
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} user`;
+  async findOne(id: string): Promise<ProfileDto> {
+    try {
+      const userEntity = await this.userRepository.findOneOrFail({
+        where: { id },
+        relations: { acquiredMedals: { medal: true }, chats: true },
+      });
+      const { password, chats, acquiredMedals, ...userData } = {
+        ...userEntity,
+      };
+      const medalDtos = acquiredMedals.map((item) => {
+        const dto: AqcuiredMedalDto = { ...item, name: item.medal.name };
+        return dto;
+      });
+      const dto: ProfileDto = {
+        ...userData,
+        aiInteractions: chats.length,
+        medals: medalDtos,
+      };
+      return dto;
+    } catch (error) {
+      if (error instanceof EntityNotFoundError) throw new NotFoundException();
+      throw error;
+    }
   }
 
-  update(id: number, updateUserDto: UpdateUserDto) {
+  update(id: string, updateUserDto: UpdateUserDto) {
     return `This action updates a #${id} user`;
   }
 
-  remove(id: number) {
+  remove(id: string) {
     return `This action removes a #${id} user`;
   }
 
