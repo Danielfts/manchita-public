@@ -30,7 +30,11 @@
       <ul class="nav nav-pills flex-column mb-auto">
         @for (item of chatSummaries; track item.id ; let i = $index) {
         <li class="nav-item">
-          <a class="nav-link text-white" [class.active]="i === 0">
+          <a
+            class="nav-link text-white"
+            routerLinkActive="active"
+            [routerLink]="['chat', item.id]"
+          >
             {{ item.name | titlecase }}
           </a>
         </li>
@@ -39,9 +43,23 @@
     </div>
     <div id="options-section">
       <hr />
-      <a class="block-link" [routerLink]="'./'">Descargar Medalla</a>
-      <a class="block-link" [routerLink]="'./'">Descargar Historial</a>
-      <a class="block-link" role="button">Log Out</a>
+      <ul class="nav nav-pills flex-column">
+        <li class="nav-item">
+          <button class="nav-link text-white w-100" [routerLink]="'./'">
+            Descargar Medalla
+          </button>
+        </li>
+        <li class="nav-item">
+          <button class="nav-link text-white w-100" [routerLink]="'./'">
+            Descargar Historial
+          </button>
+        </li>
+        <li class="nav-item">
+          <button class="nav-link text-white w-100" (click)="logout()">
+            Log Out
+          </button>
+        </li>
+      </ul>
     </div>
   </div>
 </div>

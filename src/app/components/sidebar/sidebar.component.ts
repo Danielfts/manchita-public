@@ -1,14 +1,28 @@
-import { Component, computed, inject, input, OnInit } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import {
+  Component,
+  computed,
+  inject,
+  input,
+  OnInit,
+  signal,
+} from '@angular/core';
+import {
+  ActivatedRoute,
+  NavigationEnd,
+  Router,
+  RouterLink,
+  RouterLinkActive,
+} from '@angular/router';
 import { ChatSessionDTO } from '../../domain';
 import { ChatService } from '../../services';
 import { TitleCasePipe } from '@angular/common';
 import { AuthService } from '../../services/auth.service';
+import { filter } from 'rxjs';
 
 @Component({
   selector: 'app-sidebar',
   standalone: true,
-  imports: [RouterLink, TitleCasePipe],
+  imports: [RouterLink, TitleCasePipe, RouterLinkActive],
   templateUrl: './sidebar.component.html',
   styleUrl: './sidebar.component.scss',
 })
@@ -16,6 +30,9 @@ export class SidebarComponent implements OnInit {
   // injections
   private readonly chatService = inject(ChatService);
   private readonly authService = inject(AuthService);
+  private router = inject(Router);
+  constructor() {}
+  activeChatId = signal<string | null>(null);
   // inputs
   // chatSummaries = input<ChatSessionDTO[]>([]);
   chatSummaries: ChatSessionDTO[] = [];
@@ -37,4 +54,6 @@ export class SidebarComponent implements OnInit {
   ngOnInit(): void {
     this.getChatHistory();
   }
+
+  logout = () => this.authService.logout();
 }

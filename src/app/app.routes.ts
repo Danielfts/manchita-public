@@ -5,6 +5,7 @@ import { SelectAssistantComponent } from './views/select-assistant/select-assist
 import { CreditsComponent } from './components/credits/credits.component';
 import { ProfileComponent } from './components/profile/profile.component';
 import { authGuard } from './guards/auth.guard';
+import { ChatComponent } from './components/chat/chat.component';
 
 export const routes: Routes = [
   {
@@ -23,7 +24,10 @@ export const routes: Routes = [
       {
         path: 'home',
         component: MainViewComponent,
-        children: [{ path: 'profile', component: ProfileComponent }],
+        children: [
+          { path: 'profile', component: ProfileComponent },
+          { path: 'chat/:chatId', component: ChatComponent },
+        ],
       },
       {
         path: '',
