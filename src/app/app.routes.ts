@@ -5,18 +5,16 @@ import { SelectAssistantComponent } from './views/select-assistant/select-assist
 import { CreditsComponent } from './components/credits/credits.component';
 import { ProfileComponent } from './components/profile/profile.component';
 import { authGuard } from './guards/auth.guard';
-import { loginGuard } from './guards/login.guard';
 
 export const routes: Routes = [
-  {
-    path: 'login',
-    component: LoginComponent,
-    canActivate: [loginGuard],
-  },
   {
     path: '',
     canActivateChild: [authGuard],
     children: [
+      {
+        path: 'login',
+        component: LoginComponent,
+      },
       {
         path: 'credits',
         component: CreditsComponent,
@@ -30,7 +28,7 @@ export const routes: Routes = [
       {
         path: '',
         pathMatch: 'full',
-        redirectTo: '/login',
+        redirectTo: 'login',
       },
     ],
   },
