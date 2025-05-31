@@ -13,10 +13,9 @@ import { AppToastService } from '../../services/app-toast.service';
 export class SelectAssistantComponent {
   private readonly authService = inject(AuthService);
   private readonly toastService = inject(AppToastService);
-  private readonly router = inject(Router);
 
   logout() {
     this.authService.logout();
-    this.router.navigate(['/']);
+    this.toastService.show('Sesión cerrada', '¡Vuelva pronto!');
   }
 }

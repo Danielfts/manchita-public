@@ -19,7 +19,7 @@
           class="profile-icon col p-0"
         />
         <div class="col">
-          <p class="given-name">{{ userGivenName }}</p>
+          <p class="given-name">{{ userName() }}</p>
           <p>{{ userIgn }}</p>
           <p class="user-points">{{ userPoints }} Mofids obtenidos</p>
         </div>
@@ -30,7 +30,7 @@
       <ul class="nav nav-pills flex-column mb-auto">
         @for (item of chatSummaries; track item.id ; let i = $index) {
         <li class="nav-item">
-          <a class="nav-link text-white" [class.active]="i === 0" >
+          <a class="nav-link text-white" [class.active]="i === 0">
             {{ item.name | titlecase }}
           </a>
         </li>

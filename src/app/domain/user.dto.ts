@@ -2,6 +2,7 @@ import BaseTimestampsDto from './base-timestamps.dto';
 import MedalDto from './medal.dto';
 
 class UserDto extends BaseTimestampsDto {
+  ldapUsername!: string;
   givenName!: string;
   lastName!: string;
   email!: string;
