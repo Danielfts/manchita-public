@@ -1,9 +1,9 @@
-docker run -d `
-  --name manchita-standalone-db `
-  -e POSTGRES_PASSWORD=postgres `
-  -e POSTGRES_USER=postgres `
-  -e POSTGRES_DB=postgres `
-  -e TZ='America/Bogota' `
-  -v manchita-standalone-db-data:/var/lib/postgresql/data `
-  -p 5432:5432 `
+docker run -d \
+  --name manchita-standalone-db \
+  -e POSTGRES_PASSWORD=postgres \
+  -e POSTGRES_USER=postgres \
+  -e POSTGRES_DB=postgres \
+  -e TZ='America/Bogota' \
+  -v manchita-standalone-db-data:/var/lib/postgresql/data \
+  -p 5432:5432 \
   postgres:latest
