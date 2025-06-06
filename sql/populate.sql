@@ -1,7 +1,7 @@
 -- Insert a test user
 INSERT INTO "user" (ldap_username, given_name, last_name, email, password, semester, program)
-VALUES ('jdoe', 'John', 'Doe', 'john.doe@example.com', '$2b$10$o0NXnIYyxe6xDZ.P.L0qH.Brj8XpVXGcvhslSXDy7ZN11I7ceTMkK', 9, 'ISIS'),
-  ('jperez', 'Juan', 'Perez', 'juan.perez@example.com', '$2b$10$o0NXnIYyxe6xDZ.P.L0qH.Brj8XpVXGcvhslSXDy7ZN11I7ceTMkK', 8, 'DISEÑO');
+VALUES ('jdoe', 'John', 'Doe', 'john.doe@example.com', '$2b$10$1n1y3j4Hw0bv03mxYyciueQHeU2fUTOWmSgSfuJiYb8va63xU6EYK', 9, 'ISIS'),
+  ('jperez', 'Juan', 'Perez', 'juan.perez@example.com', '$2b$10$1n1y3j4Hw0bv03mxYyciueQHeU2fUTOWmSgSfuJiYb8va63xU6EYK', 8, 'DISEÑO');
 
 -- Insert test medals
 INSERT INTO "medal" (name) VALUES
