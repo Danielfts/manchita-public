@@ -9,7 +9,16 @@ import configuration, {
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ChatsModule } from './chats/chats.module';
 import { SnakeNamingStrategy } from './config/database';
-import { Chat } from './chats/entities/chat.entity';
+import { UserModule } from './user/user.module';
+import { AuthModule } from './auth/auth.module';
+import { AuthService } from './auth/auth.service';
+import { UserService } from './user/user.service';
+import { JwtService } from '@nestjs/jwt';
+import { User } from './user/entities/user.entity';
+import { APP_GUARD } from '@nestjs/core';
+import { JwtAuthGuard } from './auth/guards/jwt-auth/jwt-auth.guard';
+import { LlmModule } from './llm/llm.module';
+import { MedalModule } from './medal/medal.module';
 
 @Module({
   imports: [
@@ -32,14 +41,25 @@ import { Chat } from './chats/entities/chat.entity';
           password: dbConfig?.password,
           database: dbConfig?.database,
           namingStrategy: new SnakeNamingStrategy(),
-          entities: [Chat],
+          autoLoadEntities: true,
           synchronize: nodeEnv === 'development',
         };
       },
     }),
+    TypeOrmModule.forFeature([User]),
     ChatsModule,
+    UserModule,
+    AuthModule,
+    LlmModule,
+    MedalModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    AuthService,
+    UserService,
+    JwtService,
+    { provide: APP_GUARD, useClass: JwtAuthGuard },
+  ],
 })
 export class AppModule {}

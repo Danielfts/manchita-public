@@ -11,6 +11,7 @@ import { ChatsService } from './chats.service';
 import { CreateChatDto } from './dto/create-chat.dto';
 import { UpdateChatDto } from './dto/update-chat.dto';
 import { Chat } from './entities/chat.entity';
+import { RequestUserId } from 'src/shared/decorators/request-user-id.decorator';
 
 @Controller('chats')
 export class ChatsController {
@@ -22,8 +23,8 @@ export class ChatsController {
   }
 
   @Get()
-  async findAll(): Promise<Chat[]> {
-    return this.chatsService.findAll();
+  async findAll(@RequestUserId() doneBy: string): Promise<Chat[]> {
+    return this.chatsService.findAll(doneBy);
   }
 
   @Get(':id')

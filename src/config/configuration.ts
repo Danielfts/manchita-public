@@ -12,6 +12,10 @@ interface IConfiguration {
     password: string;
     database: string;
   };
+  jwt: {
+    secret: string;
+    expiration: string;
+  };
   azureOpenAI: AzureOpenAIInput;
 }
 
@@ -25,6 +29,10 @@ export default (): IConfiguration => ({
     username: process.env.DB_USERNAME!,
     password: process.env.DB_PASSWORD!,
     database: process.env.DB_NAME!,
+  },
+  jwt: {
+    secret: process.env.JWT_SECRET!,
+    expiration: process.env.JWT_EXPIRATION!,
   },
   azureOpenAI: {
     azureOpenAIApiDeploymentName: process.env.AZURE_OPENAI_API_DEPLOYMENT_NAME!,
@@ -54,6 +62,8 @@ const schema = joi.object({
   AZURE_OPENAI_API_VERSION: joi.string().required(),
   AZURE_OPENAI_API_ENDPOINT: joi.string().required(),
   AZURE_OPENAI_API_EMBEDDINGS_DEPLOYMENT_NAME: joi.string().required(),
+  JWT_SECRET: joi.string().required(),
+  JWT_EXPIRATION: joi.string().default('1h'),
 });
 
 export { schema, IConfiguration };
