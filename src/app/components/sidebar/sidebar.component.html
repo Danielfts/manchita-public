@@ -11,14 +11,16 @@
   <div class="sidebar-content text-white">
     <div class="container-fluid">
       <div id="profile-section" class="row">
-        <img
-          role="button"
-          [routerLink]="'profile'"
-          [src]="userProfilePictureUrl || 'assets/person.svg'"
-          alt="profile"
-          class="profile-icon col p-0"
-        />
-        <div class="col">
+        <div class="col-12 col-lg-6 profile-pic-col">
+          <img
+            role="button"
+            [routerLink]="'profile'"
+            [src]="userProfilePictureUrl || 'assets/person.svg'"
+            alt="profile"
+            class="profile-icon col p-0"
+          />
+        </div>
+        <div class="col-12 col-lg-6">
           <p class="given-name">{{ userName() }}</p>
           <p>{{ userIgn }}</p>
           <p class="user-points">{{ userPoints }} Mofids obtenidos</p>
