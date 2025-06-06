@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { environment } from '../../environments/environment';
 import { ApiResponse, ChatSessionDTO } from '../domain';
 import { firstValueFrom } from 'rxjs';
+import { ChatDetailDto } from '../domain/chat-detail.dto';
 
 @Injectable({
   providedIn: 'root',
@@ -18,5 +19,14 @@ export class ChatService {
 
   async getChatHistory(): Promise<ApiResponse<ChatSessionDTO[]>> {
     return await firstValueFrom(this.requestChatHistory());
+  }
+
+  requestChatDetail(chatId: string) {
+    const url = `${this.apiUrl}/chats/${chatId}`;
+    return this.http.get<ApiResponse<ChatDetailDto>>(url);
+  }
+
+  async getChatDetail(chatId: string) {
+    return await firstValueFrom(this.requestChatDetail(chatId));
   }
 }

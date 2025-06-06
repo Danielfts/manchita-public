@@ -1,0 +1,28 @@
+:host {
+  display: contents;
+}
+
+.chat-container {
+  position: sticky;
+  top: 0%;
+  height: 100%;
+  max-height: 100vh;
+}
+
+.thread-row {
+  height: 80%;
+}
+
+.prompt-row {
+  height: 20%;
+  justify-content: center;
+}
+
+.prompt-container {
+  max-width: 40rem;
+}
+
+.prompt-button {
+  display: flex;
+  gap: 1rem;
+}
