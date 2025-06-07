@@ -4,6 +4,7 @@ import { UpdateChatDto } from './dto/update-chat.dto';
 import { Repository } from 'typeorm';
 import { Chat } from './entities/chat.entity';
 import { InjectRepository } from '@nestjs/typeorm';
+import { interval, map, take } from 'rxjs';
 
 @Injectable()
 export class ChatsService {
@@ -11,6 +12,13 @@ export class ChatsService {
     @InjectRepository(Chat)
     private readonly chatRepository: Repository<Chat>,
   ) {}
+  async prompt(id: string, prompt: string) {
+    const thread = await this.chatRepository.findOneByOrFail({ id });
+    return interval(1000).pipe(
+      take(10),
+      map((i) => `Message ${i + 1}: Hello from stream!`),
+    );
+  }
   create(createChatDto: CreateChatDto) {
     return 'This action adds a new chat';
   }
