@@ -6,16 +6,34 @@ import {
   Patch,
   Param,
   Delete,
+  Sse,
+  Query,
 } from '@nestjs/common';
 import { ChatsService } from './chats.service';
 import { CreateChatDto } from './dto/create-chat.dto';
 import { UpdateChatDto } from './dto/update-chat.dto';
 import { Chat } from './entities/chat.entity';
 import { RequestUserId } from 'src/shared/decorators/request-user-id.decorator';
+import { PromptDto } from './dto/prompt.dto';
+import { map, Observable } from 'rxjs';
+import { SkipJwt } from 'src/auth/decorators/public.decorator';
 
 @Controller('chats')
 export class ChatsController {
   constructor(private readonly chatsService: ChatsService) {}
+
+  @Sse(':id/prompt')
+  @SkipJwt() // REMOVE
+  async promptLlm(
+    @Param('id') id: string,
+    @Query() query: PromptDto,
+  ): Promise<Observable<object>> {
+    return (await this.chatsService.prompt(id, query.prompt)).pipe(
+      map((data) => ({
+        data,
+      })),
+    );
+  }
 
   @Post()
   create(@Body() createChatDto: CreateChatDto) {
