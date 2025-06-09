@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
-import { inject, Injectable } from '@angular/core';
+import { inject, Injectable, NgZone } from '@angular/core';
 import { environment } from '../../environments/environment';
-import { ApiResponse, ChatSessionDTO } from '../domain';
+import { ApiResponse, ChatChunkDto, ChatSessionDTO } from '../domain';
 import { firstValueFrom, Observable } from 'rxjs';
 import { ChatDetailDto } from '../domain/chat-detail.dto';
 
@@ -10,6 +10,7 @@ import { ChatDetailDto } from '../domain/chat-detail.dto';
 })
 export class ChatService {
   readonly http = inject(HttpClient);
+  private zone = inject(NgZone);
   readonly apiUrl = environment.apiUrl;
   constructor() {}
   requestChatHistory() {
@@ -30,30 +31,32 @@ export class ChatService {
     return await firstValueFrom(this.requestChatDetail(chatId));
   }
 
-  requestLlmInteracion(chatId: string, prompt: string) {
+  requestLlmInteracion(chatId: string, prompt: string): Observable<string> {
     console.debug('LLM interaction requested');
     const encodedPrompt = encodeURIComponent(prompt);
     const url = `${this.apiUrl}/chats/${chatId}/prompt?prompt=${encodedPrompt}`;
-    const response = new Observable((observer) => {
+    const response = new Observable<string>((observer) => {
       const eventSource = new EventSource(url);
 
-      eventSource.onmessage = (event: MessageEvent) => {
-        console.log('Event data: ', event.data);
-        console.log(eventSource.readyState);
-        observer.next(event.data);
+      eventSource.onmessage = (event: MessageEvent<string>) => {
+        const chunkData: ChatChunkDto = JSON.parse(event.data);
+        console.debug('Event data: ', chunkData);
+        if (chunkData.data === 'END') {
+          eventSource.close();
+          this.zone.run(() => {
+            observer.complete();
+          });
+          console.debug('Stream finished');
+          return;
+        }
+        this.zone.run(() => {
+          observer.next(chunkData.data);
+        });
       };
 
       eventSource.onerror = (error) => {
-        switch (eventSource.readyState) {
-          case eventSource.CLOSED:
-            console.debug('Connection closed');
-            observer.complete();
-            break;
-          default:
-            observer.error(error);
-            eventSource.close();
-            break;
-        }
+        observer.error(error);
+        eventSource.close();
       };
 
       return () => eventSource.close();

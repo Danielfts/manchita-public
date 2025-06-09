@@ -2,5 +2,6 @@ import ChatSessionDTO from './chat-session.dto';
 import ApiResponse from './api-response.dto';
 import UserDto from './user.dto';
 import MedalDto from './medal.dto';
+import ChatChunkDto from './chat-chunk.dto';
 
-export { ChatSessionDTO, ApiResponse, UserDto, MedalDto };
+export { ChatSessionDTO, ApiResponse, UserDto, MedalDto, ChatChunkDto };

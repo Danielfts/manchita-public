@@ -1,13 +1,14 @@
-import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { Component, inject, OnDestroy, OnInit } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { ChatService } from '../../services';
 import { FormsModule } from '@angular/forms';
+import { AsyncPipe } from '@angular/common';
 
 @Component({
   selector: 'app-chat',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, AsyncPipe],
   templateUrl: './chat.component.html',
   styleUrl: './chat.component.scss',
 })
@@ -19,7 +20,7 @@ export class ChatComponent implements OnInit, OnDestroy {
   private paramSuscripion = new Subscription();
   chatId: string | null = null;
   prompt: string = '';
-  latestResponse = signal('');
+  latestResponse: string = '';
 
   // Component methods
 
@@ -31,12 +32,10 @@ export class ChatComponent implements OnInit, OnDestroy {
 
   handlePromptSend() {
     if (!this.chatId) return;
-    this.latestResponse.set('');
     this.service
-      .requestLlmInteracion(this.chatId, this.prompt || '')
-      .subscribe({
-        next: (data: any) => {},
-        complete: () => console.debug('stream finished'),
+      .requestLlmInteracion(this.chatId, this.prompt)
+      .subscribe((data) => {
+        this.latestResponse = data;
       });
   }
 
