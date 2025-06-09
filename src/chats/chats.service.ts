@@ -14,7 +14,7 @@ export class ChatsService {
   ) {}
   async prompt(id: string, prompt: string) {
     const thread = await this.chatRepository.findOneByOrFail({ id });
-    return interval(1000).pipe(
+    return interval(200).pipe(
       take(10),
       map((i) => `Message ${i + 1}: Hello from stream!`),
     );
