@@ -1,3 +1,8 @@
 export default interface ChatChunkDto {
-  data: string;
+  data:
+    | {
+        content: string;
+        type: string;
+      }
+    | string;
 }

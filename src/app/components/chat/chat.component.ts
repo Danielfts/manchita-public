@@ -8,7 +8,7 @@ import { AsyncPipe } from '@angular/common';
 @Component({
   selector: 'app-chat',
   standalone: true,
-  imports: [FormsModule, AsyncPipe],
+  imports: [FormsModule],
   templateUrl: './chat.component.html',
   styleUrl: './chat.component.scss',
 })
@@ -20,6 +20,7 @@ export class ChatComponent implements OnInit, OnDestroy {
   private paramSuscripion = new Subscription();
   chatId: string | null = null;
   prompt: string = '';
+  latestHumanMessage = '';
   latestResponse: string = '';
 
   // Component methods
@@ -32,10 +33,17 @@ export class ChatComponent implements OnInit, OnDestroy {
 
   handlePromptSend() {
     if (!this.chatId) return;
+    this.latestResponse = '';
+    this.latestHumanMessage = '';
     this.service
       .requestLlmInteracion(this.chatId, this.prompt)
       .subscribe((data) => {
-        this.latestResponse = data;
+        if (this.prompt) this.prompt = '';
+        if (data.type === 'ai') {
+          this.latestResponse += data.content;
+        } else if (data.type === 'human') {
+          this.latestHumanMessage += data.content;
+        }
       });
   }
 

@@ -5,6 +5,11 @@ import { ApiResponse, ChatChunkDto, ChatSessionDTO } from '../domain';
 import { firstValueFrom, Observable } from 'rxjs';
 import { ChatDetailDto } from '../domain/chat-detail.dto';
 
+type ApiLlmResponse = {
+  content: string;
+  type: string;
+};
+
 @Injectable({
   providedIn: 'root',
 })
@@ -31,27 +36,32 @@ export class ChatService {
     return await firstValueFrom(this.requestChatDetail(chatId));
   }
 
-  requestLlmInteracion(chatId: string, prompt: string): Observable<string> {
+  requestLlmInteracion(
+    chatId: string,
+    prompt: string
+  ): Observable<ApiLlmResponse> {
     console.debug('LLM interaction requested');
     const encodedPrompt = encodeURIComponent(prompt);
     const url = `${this.apiUrl}/chats/${chatId}/prompt?prompt=${encodedPrompt}`;
-    const response = new Observable<string>((observer) => {
+    const response = new Observable<ApiLlmResponse>((observer) => {
       const eventSource = new EventSource(url);
 
       eventSource.onmessage = (event: MessageEvent<string>) => {
         const chunkData: ChatChunkDto = JSON.parse(event.data);
+        const data = chunkData.data;
         console.debug('Event data: ', chunkData);
-        if (chunkData.data === 'END') {
+        if (typeof data === 'string' && data === 'END') {
           eventSource.close();
           this.zone.run(() => {
             observer.complete();
           });
           console.debug('Stream finished');
           return;
+        } else if (!(typeof data === 'string')) {
+          this.zone.run(() => {
+            observer.next(data);
+          });
         }
-        this.zone.run(() => {
-          observer.next(chunkData.data);
-        });
       };
 
       eventSource.onerror = (error) => {

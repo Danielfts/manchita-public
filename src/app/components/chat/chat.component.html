@@ -1,6 +1,11 @@
 <div class="container-fluid px-5 chat-container">
   <div class="row px-5 py-2 thread-row flex-column-reverse">
-    {{ latestResponse }}
+    <p class="message ai-message">
+      {{ latestResponse }}
+    </p>
+    <p class="message human-message">
+      {{ latestHumanMessage }}
+    </p>
   </div>
   <div class="row prompt-row">
     <div class="mb-3 prompt-container">
