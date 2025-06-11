@@ -17,6 +17,8 @@ interface IConfiguration {
     expiration: string;
   };
   azureOpenAI: AzureOpenAIInput;
+  documentsPath: string;
+  documentIndexPath: string;
 }
 
 export default (): IConfiguration => ({
@@ -43,6 +45,8 @@ export default (): IConfiguration => ({
     azureOpenAIApiEmbeddingsDeploymentName:
       process.env.AZURE_OPENAI_API_EMBEDDINGS_DEPLOYMENT_NAME!,
   },
+  documentsPath: process.env.DOCUMENTS_PATH!,
+  documentIndexPath: process.env.DOCUMENT_INDEX_PATH!,
 });
 
 const schema = joi.object({
@@ -64,6 +68,8 @@ const schema = joi.object({
   AZURE_OPENAI_API_EMBEDDINGS_DEPLOYMENT_NAME: joi.string().required(),
   JWT_SECRET: joi.string().required(),
   JWT_EXPIRATION: joi.string().default('1h'),
+  DOCUMENTS_PATH: joi.string().required(),
+  DOCUMENT_INDEX_PATH: joi.string().required(),
 });
 
 export { schema, IConfiguration };
