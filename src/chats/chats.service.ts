@@ -5,19 +5,18 @@ import { Repository } from 'typeorm';
 import { Chat } from './entities/chat.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { interval, map, take } from 'rxjs';
+import { LlmService } from 'src/llm/llm.service';
 
 @Injectable()
 export class ChatsService {
   constructor(
     @InjectRepository(Chat)
     private readonly chatRepository: Repository<Chat>,
+    private readonly llmService: LlmService,
   ) {}
   async prompt(id: string, prompt: string) {
     const thread = await this.chatRepository.findOneByOrFail({ id });
-    return interval(200).pipe(
-      take(10),
-      map((i) => `Message ${i + 1}: Hello from stream!`),
-    );
+    return this.llmService.invoke(prompt);
   }
   create(createChatDto: CreateChatDto) {
     return 'This action adds a new chat';

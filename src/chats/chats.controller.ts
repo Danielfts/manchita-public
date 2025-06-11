@@ -18,10 +18,14 @@ import { RequestUserId } from 'src/shared/decorators/request-user-id.decorator';
 import { PromptDto } from './dto/prompt.dto';
 import { concat, map, Observable, of } from 'rxjs';
 import { SkipJwt } from 'src/auth/decorators/public.decorator';
+import { LlmService } from 'src/llm/llm.service';
 
 @Controller('chats')
 export class ChatsController {
-  constructor(private readonly chatsService: ChatsService) {}
+  constructor(
+    private readonly chatsService: ChatsService,
+    private readonly llmService: LlmService,
+  ) {}
 
   @Sse(':id/prompt')
   @SkipJwt() // REMOVE
@@ -38,6 +42,12 @@ export class ChatsController {
       ),
     );
     return concat(stream, of({ data: 'END' }));
+  }
+
+  @Post('load-documents')
+  async loadDocuments() {
+    await this.llmService.loadDocuments();
+    return 'Documents loaded successfully';
   }
 
   @Post()
