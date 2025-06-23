@@ -1,5 +1,7 @@
 <div class="container-sm chat-container">
-  <div class="row pb-2 pt-5 d-flex flex-column mw-100 thread-row">
+  <div
+    class="row pb-2 pt-5 d-flex flex-column flex-nowrap mw-100 thread-row overflow-y-auto"
+  >
     @for (item of messages(); track $index) {
     <app-chat-bubble [message]="item"></app-chat-bubble>
     }
@@ -9,7 +11,7 @@
       <label for="prompt" class="form-label">¡Preguntame algo!</label>
       <div class="prompt-button">
         <input
-          [(ngModel)]="prompt"
+          [formControl]="prompt"
           type="text"
           placeholder="Escribe que piensas"
           id="prompt"
@@ -20,6 +22,7 @@
           type="button"
           class="btn btn-primary"
           title="send"
+          [disabled]="!allowSubmit()"
           (click)="handlePromptSend()"
         >
           <i class="bi bi-arrow-up-circle-fill"></i>

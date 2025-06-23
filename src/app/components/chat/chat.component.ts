@@ -1,15 +1,22 @@
-import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  inject,
+  OnDestroy,
+  OnInit,
+  signal,
+} from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { ChatService } from '../../services';
-import { FormsModule } from '@angular/forms';
+import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ApiLlmResponse } from '../../services/chat.service';
 import { ChatBubbleComponent } from './chat-bubble/chat-bubble.component';
 
 @Component({
   selector: 'app-chat',
   standalone: true,
-  imports: [FormsModule, ChatBubbleComponent],
+  imports: [FormsModule, ChatBubbleComponent, ReactiveFormsModule],
   templateUrl: './chat.component.html',
   styleUrl: './chat.component.scss',
 })
@@ -20,46 +27,60 @@ export class ChatComponent implements OnInit, OnDestroy {
   // Component state
   private paramSuscripion = new Subscription();
   chatId: string | null = null;
-  prompt: string = '';
-  latestHumanMessage = '';
-  latestResponse: string = '';
+  prompt = new FormControl<string>('', { nonNullable: true });
   messages = signal<ApiLlmResponse[]>([]);
+  contentLoaded = signal<boolean>(false);
+  promptValid = signal<boolean>(false);
+  responsePending = signal<boolean>(false);
+  allowSubmit = computed(() => {
+    if (this.promptValid() && !this.responsePending() && this.contentLoaded())
+      return true;
+    else return false;
+  });
 
   // Component methods
 
   private async loadChatData(): Promise<void> {
     if (!this.chatId) return;
     const response = await this.service.getChatDetail(this.chatId);
+    this.contentLoaded.set(true);
     console.debug(response);
   }
 
   handlePromptSend() {
-    if (!this.chatId) return;
-    this.latestResponse = '';
-    this.latestHumanMessage = '';
-    this.service
-      .requestLlmInteracion(this.chatId, this.prompt)
-      .subscribe((data) => {
-        if (this.prompt) this.prompt = '';
+    if (!this.chatId || this.prompt.value.trim() === '' || !this.allowSubmit())
+      return;
+    this.responsePending.set(true);
+    let latestPrompt = this.prompt.value;
+    this.prompt.setValue('');
+    this.service.requestLlmInteracion(this.chatId, latestPrompt).subscribe({
+      next: (data) => {
         this.messages.update((current) => {
           current.push(data);
           return current;
         });
-        if (data.type === 'ai') {
-          this.latestResponse += data.content;
-        } else if (data.type === 'human') {
-          this.latestHumanMessage += data.content;
-        }
-      });
+      },
+      complete: () => {
+        this.responsePending.set(false);
+      },
+    });
   }
 
-  // Inherited methods
+  // Lifecycle methods
+  constructor() {
+    this.prompt.valueChanges.subscribe((value) => {
+      if (value.trim() === '') this.promptValid.set(false);
+      else this.promptValid.set(true);
+    });
+  }
+
   ngOnInit(): void {
     const routeSnapshot = this.activatedRoute.snapshot;
     console.debug(routeSnapshot.url);
     this.paramSuscripion = this.activatedRoute.paramMap.subscribe({
       next: (params) => {
         console.debug(params);
+        this.contentLoaded.set(false);
         this.chatId = params.get('chatId');
         this.loadChatData();
       },
