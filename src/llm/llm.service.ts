@@ -34,7 +34,7 @@ import { ConfigService } from '@nestjs/config';
 import * as fs from 'fs';
 import { MemoryVectorStore } from 'langchain/vectorstores/memory';
 import * as path from 'path';
-import { Observable } from 'rxjs';
+import { concatMap, delay, Observable, of } from 'rxjs';
 import { IConfiguration } from 'src/config/configuration';
 import { z } from 'zod';
 
@@ -245,6 +245,24 @@ export class LlmService {
         }
       })();
     });
+    return streamObservable;
+  }
+
+  public async dummyInvoke(message: string) {
+    const messages = [
+      {
+        content: message,
+        type: 'human',
+      },
+      {
+        content: `Echo: ${message}`,
+        type: 'ai',
+      },
+    ];
+    const streamObservable = of(...messages).pipe(
+      concatMap((value, index) => of(value).pipe(delay(500))),
+    );
+
     return streamObservable;
   }
 }

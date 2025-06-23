@@ -14,9 +14,12 @@ export class ChatsService {
     private readonly chatRepository: Repository<Chat>,
     private readonly llmService: LlmService,
   ) {}
-  async prompt(id: string, prompt: string) {
+  async prompt(id: string, prompt: string, isDummy: boolean = false) {
     const thread = await this.chatRepository.findOneByOrFail({ id });
-    return this.llmService.invoke(prompt);
+    const promptFunction = isDummy
+      ? this.llmService.dummyInvoke
+      : this.llmService.invoke;
+    return promptFunction(prompt);
   }
   create(createChatDto: CreateChatDto) {
     return 'This action adds a new chat';
