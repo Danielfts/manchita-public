@@ -5,7 +5,7 @@ import { ApiResponse, ChatChunkDto, ChatSessionDTO } from '../domain';
 import { firstValueFrom, Observable } from 'rxjs';
 import { ChatDetailDto } from '../domain/chat-detail.dto';
 
-type ApiLlmResponse = {
+export type ApiLlmResponse = {
   content: string;
   type: string;
 };
@@ -42,7 +42,8 @@ export class ChatService {
   ): Observable<ApiLlmResponse> {
     console.debug('LLM interaction requested');
     const encodedPrompt = encodeURIComponent(prompt);
-    const url = `${this.apiUrl}/chats/${chatId}/prompt?prompt=${encodedPrompt}`;
+    const isDummy = true;
+    const url = `${this.apiUrl}/chats/${chatId}/prompt?prompt=${encodedPrompt}&isDummy=${isDummy}`;
     const response = new Observable<ApiLlmResponse>((observer) => {
       const eventSource = new EventSource(url);
 

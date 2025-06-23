@@ -26,16 +26,3 @@
   display: flex;
   gap: 1rem;
 }
-
-.message {
-  display: inline;
-  width: max-content;
-}
-
-.human-message {
-  align-self: flex-end;
-}
-
-.ai-message {
-  align-self: flex-start;
-}

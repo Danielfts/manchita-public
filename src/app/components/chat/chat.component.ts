@@ -1,14 +1,15 @@
-import { Component, inject, OnDestroy, OnInit } from '@angular/core';
+import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { ChatService } from '../../services';
 import { FormsModule } from '@angular/forms';
-import { AsyncPipe } from '@angular/common';
+import { ApiLlmResponse } from '../../services/chat.service';
+import { ChatBubbleComponent } from './chat-bubble/chat-bubble.component';
 
 @Component({
   selector: 'app-chat',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, ChatBubbleComponent],
   templateUrl: './chat.component.html',
   styleUrl: './chat.component.scss',
 })
@@ -22,6 +23,7 @@ export class ChatComponent implements OnInit, OnDestroy {
   prompt: string = '';
   latestHumanMessage = '';
   latestResponse: string = '';
+  messages = signal<ApiLlmResponse[]>([]);
 
   // Component methods
 
@@ -39,6 +41,10 @@ export class ChatComponent implements OnInit, OnDestroy {
       .requestLlmInteracion(this.chatId, this.prompt)
       .subscribe((data) => {
         if (this.prompt) this.prompt = '';
+        this.messages.update((current) => {
+          current.push(data);
+          return current;
+        });
         if (data.type === 'ai') {
           this.latestResponse += data.content;
         } else if (data.type === 'human') {

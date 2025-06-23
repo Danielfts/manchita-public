@@ -1,11 +1,8 @@
 <div class="container-fluid px-5 chat-container">
-  <div class="row px-5 py-2 thread-row flex-column-reverse">
-    <p class="message ai-message">
-      {{ latestResponse }}
-    </p>
-    <p class="message human-message">
-      {{ latestHumanMessage }}
-    </p>
+  <div class="row px-5 py-2 thread-row flex-column">
+    @for (item of messages(); track $index) {
+    <app-chat-bubble [message]="item"></app-chat-bubble>
+    }
   </div>
   <div class="row prompt-row">
     <div class="mb-3 prompt-container">

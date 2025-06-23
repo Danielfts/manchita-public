@@ -1,0 +1,25 @@
+:host {
+  display: contents;
+}
+
+.chat-bubble {
+  background-color: azure;
+  border-radius: 8px;
+  padding: 10px 20px;
+  width: max-content;
+  max-width: 60%;
+}
+
+.message {
+  display: inline;
+  width: max-content;
+}
+
+.human-message {
+  align-self: flex-end;
+}
+
+.ai-message {
+  align-self: flex-start;
+  background-color: aquamarine;
+}
