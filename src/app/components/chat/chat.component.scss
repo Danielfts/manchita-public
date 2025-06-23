@@ -12,6 +12,13 @@
 
 .thread-row {
   height: 80%;
+  padding-bottom: 5rem;
+  padding-top: 5rem;
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  overflow-y: auto;
+  max-width: 100%;
 }
 
 .prompt-row {

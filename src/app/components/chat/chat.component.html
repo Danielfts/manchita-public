@@ -1,7 +1,5 @@
 <div class="container-sm chat-container">
-  <div
-    class="row pb-2 pt-5 d-flex flex-column flex-nowrap mw-100 thread-row overflow-y-auto"
-  >
+  <div class="row thread-row">
     @for (item of messages(); track $index) {
     <app-chat-bubble [message]="item"></app-chat-bubble>
     }
