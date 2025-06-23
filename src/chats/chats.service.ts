@@ -4,8 +4,9 @@ import { UpdateChatDto } from './dto/update-chat.dto';
 import { Repository } from 'typeorm';
 import { Chat } from './entities/chat.entity';
 import { InjectRepository } from '@nestjs/typeorm';
-import { interval, map, take } from 'rxjs';
 import { LlmService } from 'src/llm/llm.service';
+import { finalize, tap } from 'rxjs';
+import { Interaction } from './dto/interaction';
 
 @Injectable()
 export class ChatsService {
@@ -14,13 +15,28 @@ export class ChatsService {
     private readonly chatRepository: Repository<Chat>,
     private readonly llmService: LlmService,
   ) {}
+
   async prompt(id: string, prompt: string, isDummy: boolean = false) {
     const thread = await this.chatRepository.findOneByOrFail({ id });
     const promptFunction = isDummy
       ? this.llmService.dummyInvoke
       : this.llmService.invoke;
-    return promptFunction(prompt);
+    const buffer: Interaction[] = [];
+    const responseObservable = (await promptFunction(prompt)).pipe(
+      tap((value) => {
+        buffer.push(value);
+      }),
+      finalize(() => void this.pushInteractions(thread.id, buffer)),
+    );
+    return responseObservable;
   }
+
+  async pushInteractions(chatId: string, interactions: Interaction[]) {
+    const thread = await this.chatRepository.findOneByOrFail({ id: chatId });
+    thread.thread.push(...interactions);
+    await this.chatRepository.save(thread);
+  }
+
   create(createChatDto: CreateChatDto) {
     return 'This action adds a new chat';
   }

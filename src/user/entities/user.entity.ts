@@ -29,7 +29,7 @@ export class User extends BaseTimestampsEntity {
   @Column({ type: 'varchar', length: 255, nullable: true })
   imageUrl!: string | null;
 
-  @OneToMany(() => Chat, (chat) => chat.users)
+  @OneToMany(() => Chat, (chat) => chat.user)
   chats!: Chat[];
 
   @OneToMany(() => UsersMedals, (userMedal) => userMedal.user)
