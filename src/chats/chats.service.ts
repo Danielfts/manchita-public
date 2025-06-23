@@ -45,8 +45,9 @@ export class ChatsService {
     return await this.chatRepository.findBy({ userId });
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} chat`;
+  findOne(id: string) {
+    const thread = this.chatRepository.findOneByOrFail({ id });
+    return thread;
   }
 
   update(id: number, updateChatDto: UpdateChatDto) {
