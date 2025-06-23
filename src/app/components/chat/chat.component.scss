@@ -7,6 +7,7 @@
   top: 0%;
   height: 100%;
   max-height: 100vh;
+  max-width: 48rem;
 }
 
 .thread-row {
@@ -16,10 +17,6 @@
 .prompt-row {
   height: 20%;
   justify-content: center;
-}
-
-.prompt-container {
-  max-width: 40rem;
 }
 
 .prompt-button {
