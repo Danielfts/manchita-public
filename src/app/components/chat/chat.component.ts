@@ -10,8 +10,8 @@ import { ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { ChatService } from '../../services';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { ApiLlmResponse } from '../../services/chat.service';
 import { ChatBubbleComponent } from './chat-bubble/chat-bubble.component';
+import { Interaction } from '../../domain/chat-detail.dto';
 
 @Component({
   selector: 'app-chat',
@@ -28,7 +28,7 @@ export class ChatComponent implements OnInit, OnDestroy {
   private paramSuscripion = new Subscription();
   chatId: string | null = null;
   prompt = new FormControl<string>('', { nonNullable: true });
-  messages = signal<ApiLlmResponse[]>([]);
+  messages = signal<Interaction[]>([]);
   contentLoaded = signal<boolean>(false);
   promptValid = signal<boolean>(false);
   responsePending = signal<boolean>(false);
@@ -43,8 +43,9 @@ export class ChatComponent implements OnInit, OnDestroy {
   private async loadChatData(): Promise<void> {
     if (!this.chatId) return;
     const response = await this.service.getChatDetail(this.chatId);
-    this.contentLoaded.set(true);
     console.debug(response);
+    this.messages.set([...response.data.thread]);
+    this.contentLoaded.set(true);
   }
 
   handlePromptSend() {

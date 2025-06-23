@@ -3,12 +3,7 @@ import { inject, Injectable, NgZone } from '@angular/core';
 import { environment } from '../../environments/environment';
 import { ApiResponse, ChatChunkDto, ChatSessionDTO } from '../domain';
 import { firstValueFrom, Observable } from 'rxjs';
-import { ChatDetailDto } from '../domain/chat-detail.dto';
-
-export type ApiLlmResponse = {
-  content: string;
-  type: string;
-};
+import { ChatDetailDto, Interaction } from '../domain/chat-detail.dto';
 
 @Injectable({
   providedIn: 'root',
@@ -39,12 +34,12 @@ export class ChatService {
   requestLlmInteracion(
     chatId: string,
     prompt: string
-  ): Observable<ApiLlmResponse> {
+  ): Observable<Interaction> {
     console.debug('LLM interaction requested');
     const encodedPrompt = encodeURIComponent(prompt);
     const isDummy = true;
     const url = `${this.apiUrl}/chats/${chatId}/prompt?prompt=${encodedPrompt}&isDummy=${isDummy}`;
-    const response = new Observable<ApiLlmResponse>((observer) => {
+    const response = new Observable<Interaction>((observer) => {
       const eventSource = new EventSource(url);
 
       eventSource.onmessage = (event: MessageEvent<string>) => {

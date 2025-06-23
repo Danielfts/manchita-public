@@ -1,5 +1,5 @@
 import { Component, computed, input } from '@angular/core';
-import { ApiLlmResponse } from '../../../services/chat.service';
+import { Interaction } from '../../../domain/chat-detail.dto';
 
 @Component({
   selector: 'app-chat-bubble',
@@ -9,7 +9,7 @@ import { ApiLlmResponse } from '../../../services/chat.service';
   styleUrl: './chat-bubble.component.scss',
 })
 export class ChatBubbleComponent {
-  message = input<ApiLlmResponse>();
+  message = input<Interaction>();
   bubbleClass = computed(() => [
     'chat-bubble',
     this.message()?.type === 'ai' ? 'ai-message' : 'human-message',
