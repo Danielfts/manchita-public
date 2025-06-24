@@ -57,6 +57,12 @@ export class SidebarComponent implements OnInit {
     });
   }
 
+  deleteChat(chatId: string) {
+    this.chatService.deleteChat(chatId).then((response) => {
+      console.debug('Chat deleted successfully');
+    });
+  }
+
   logout = () => this.authService.logout();
 
   // Component lifecycle methods

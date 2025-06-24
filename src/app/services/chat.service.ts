@@ -40,6 +40,15 @@ export class ChatService {
     return firstValueFrom(this.requestCreateChat());
   }
 
+  requestDeleteChat(chatId: string) {
+    const url = `${this.apiUrl}/chats/${chatId}`;
+    return this.http.delete(url);
+  }
+
+  deleteChat(chatId: string) {
+    return firstValueFrom(this.requestChatDetail(chatId));
+  }
+
   requestLlmInteracion(
     chatId: string,
     prompt: string
