@@ -10,8 +10,22 @@ import { Interaction } from '../../../domain/chat-detail.dto';
 })
 export class ChatBubbleComponent {
   message = input<Interaction>();
-  bubbleClass = computed(() => [
-    'chat-bubble',
-    this.message()?.type === 'ai' ? 'ai-message' : 'human-message',
-  ]);
+  bubbleClass = computed(() => {
+    let bubbleClass = '';
+    switch (this.message()?.type) {
+      case 'human':
+        bubbleClass = 'human-message';
+        break;
+      case 'ai':
+        bubbleClass = 'ai-message';
+        break;
+      case 'tool':
+        bubbleClass = 'tool-message';
+        break;
+
+      default:
+        break;
+    }
+    return ['chat-bubble', bubbleClass];
+  });
 }

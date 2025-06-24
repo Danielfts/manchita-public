@@ -8,6 +8,7 @@
   padding: 10px 20px;
   width: max-content;
   max-width: 60%;
+  margin-bottom: 1rem;
 }
 
 .message {
@@ -22,4 +23,8 @@
 .ai-message {
   align-self: flex-start;
   background-color: aquamarine;
+}
+
+.tool-message {
+  display: none;
 }
