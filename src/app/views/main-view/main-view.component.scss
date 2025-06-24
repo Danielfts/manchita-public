@@ -1,13 +1,13 @@
 .main-container {
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
 }
 
 .main-row {
-    flex-grow: 1;
+  flex-grow: 1;
 }
 
 .sidebar-col {
-  overflow-x: hidden;
+  overflow-x: visible;
 }

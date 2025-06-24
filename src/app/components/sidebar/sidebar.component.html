@@ -35,17 +35,38 @@
       <i class="bi bi-pencil-square"></i> Nuevo Chat
     </button>
     <hr />
-    <div id="chats-section">
-      <ul class="nav nav-pills flex-column mb-auto">
+    <div id="chats-section" class="chats-section">
+      <ul class="nav nav-pills flex-column mb-auto overflow-visible">
         @for (item of chatSummaries; track item.id ; let i = $index) {
-        <li class="nav-item">
+        <li
+          class="nav-item"
+          ngbDropdown
+          placement="end-top"
+          #dropdown="ngbDropdown"
+        >
           <a
-            class="nav-link text-white"
+            ngbDropdownAnchor
+            class="nav-link text-white position-relative"
             routerLinkActive="active"
             [routerLink]="['chat', item.id]"
           >
             {{ item.name | titlecase }}
+            <span
+              [id]="'dropdowntrigger' + i"
+              class="chat-context-menu"
+              (click)="
+                $event.stopPropagation();
+                $event.preventDefault();
+                dropdown.toggle()
+              "
+              ><i class="bi bi-three-dots"></i
+            ></span>
           </a>
+          <div ngbDropdownMenu>
+            <button ngbDropdownItem>Action - 1</button>
+            <button ngbDropdownItem>Another Action</button>
+            <button ngbDropdownItem>Something else is here</button>
+          </div>
         </li>
         }
       </ul>

@@ -25,7 +25,6 @@
   display: flex;
   flex-direction: column;
   flex-grow: 1;
-
   hr {
     margin: 1rem 0px;
   }
@@ -72,4 +71,14 @@
 .new-chat:hover {
   background-color: #d2f4ea !important;
   color: black !important;
+}
+
+.chat-context-menu {
+  position: absolute;
+  right: 1rem;
+}
+
+// Prevent ngbDropdownToggle from adding default dropdown styling
+::ng-deep .nav-link.dropdown-toggle::after {
+  display: none !important;
 }

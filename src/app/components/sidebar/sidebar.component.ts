@@ -17,11 +17,12 @@ import { ChatSessionDTO } from '../../domain';
 import { ChatService } from '../../services';
 import { TitleCasePipe } from '@angular/common';
 import { AuthService } from '../../services/auth.service';
+import { NgbDropdownModule } from '@ng-bootstrap/ng-bootstrap';
 
 @Component({
   selector: 'app-sidebar',
   standalone: true,
-  imports: [RouterLink, TitleCasePipe, RouterLinkActive],
+  imports: [RouterLink, TitleCasePipe, RouterLinkActive, NgbDropdownModule],
   templateUrl: './sidebar.component.html',
   styleUrl: './sidebar.component.scss',
 })
