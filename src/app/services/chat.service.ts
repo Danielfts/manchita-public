@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { inject, Injectable, NgZone } from '@angular/core';
+import { inject, Injectable, NgZone, signal } from '@angular/core';
 import { environment } from '../../environments/environment';
 import { ApiResponse, ChatChunkDto, ChatSessionDTO } from '../domain';
 import { firstValueFrom, Observable } from 'rxjs';
@@ -13,6 +13,25 @@ export class ChatService {
   private zone = inject(NgZone);
   readonly apiUrl = environment.apiUrl;
   constructor() {}
+
+  private _chatSummaries = signal<ChatSessionDTO[]>([]);
+
+  chatSummaries = this._chatSummaries.asReadonly();
+
+  addChatSummary(chat: ChatSessionDTO) {
+    this._chatSummaries.update((summaries) => [...summaries, chat]);
+  }
+
+  removeChatSummary(chatId: string) {
+    this._chatSummaries.update((summaries) =>
+      summaries.filter((chat) => chat.id !== chatId)
+    );
+  }
+
+  setChatSummaries(summaries: ChatSessionDTO[]) {
+    this._chatSummaries.set(summaries);
+  }
+
   requestChatHistory() {
     const url = `${this.apiUrl}/chats`;
     return this.http.get<ApiResponse<ChatSessionDTO[]>>(url);

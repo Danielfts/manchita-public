@@ -6,7 +6,7 @@ import {
   OnInit,
   signal,
 } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { ChatService } from '../../services';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -23,17 +23,23 @@ import { Interaction } from '../../domain/chat-detail.dto';
 export class ChatComponent implements OnInit, OnDestroy {
   // Injects
   private readonly activatedRoute = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly service = inject(ChatService);
   // Component state
   private paramSuscripion = new Subscription();
   chatId: string | null = null;
   prompt = new FormControl<string>('', { nonNullable: true });
   messages = signal<Interaction[]>([]);
+  isNewChat = signal<boolean>(false);
   contentLoaded = signal<boolean>(false);
   promptValid = signal<boolean>(false);
   responsePending = signal<boolean>(false);
   allowSubmit = computed(() => {
-    if (this.promptValid() && !this.responsePending() && this.contentLoaded())
+    if (
+      this.promptValid() &&
+      !this.responsePending() &&
+      (this.contentLoaded() || this.isNewChat())
+    )
       return true;
     else return false;
   });
@@ -48,12 +54,23 @@ export class ChatComponent implements OnInit, OnDestroy {
     this.contentLoaded.set(true);
   }
 
-  handlePromptSend() {
+  async handlePromptSend() {
     if (!this.chatId || this.prompt.value.trim() === '' || !this.allowSubmit())
       return;
     this.responsePending.set(true);
     let latestPrompt = this.prompt.value;
     this.prompt.setValue('');
+    if (this.isNewChat() && !this.contentLoaded()) {
+      const response = await this.service.createChat();
+      this.chatId = response.data.id;
+      this.service.addChatSummary(response.data);
+      const navigation_complete = await this.router.navigate([
+        'home',
+        'chat',
+        this.chatId,
+      ]);
+      if (!navigation_complete) return;
+    }
     this.service.requestLlmInteracion(this.chatId, latestPrompt).subscribe({
       next: (data) => {
         this.messages.update((current) => {
@@ -76,6 +93,7 @@ export class ChatComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    console.debug('initializing component');
     const routeSnapshot = this.activatedRoute.snapshot;
     console.debug(routeSnapshot.url);
     this.paramSuscripion = this.activatedRoute.paramMap.subscribe({
@@ -83,8 +101,17 @@ export class ChatComponent implements OnInit, OnDestroy {
         console.debug(params);
         this.contentLoaded.set(false);
         this.chatId = params.get('chatId');
-        if (this.chatId) {
+        const isNew = this.chatId === 'new';
+        if (!isNew) {
+          if (this.isNewChat()) {
+            this.isNewChat.set(false);
+            console.debug('Changed to existing chat');
+            return;
+          }
           this.loadChatData();
+        } else {
+          this.messages.set([]);
+          this.isNewChat.set(true);
         }
       },
     });

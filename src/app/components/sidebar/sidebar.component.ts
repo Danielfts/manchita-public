@@ -35,8 +35,7 @@ export class SidebarComponent implements OnInit {
   private readonly router = inject(Router);
   activeChatId = signal<string | null>(null);
   // inputs
-  // chatSummaries = input<ChatSessionDTO[]>([]);
-  chatSummaries: ChatSessionDTO[] = [];
+  chatSummaries = this.chatService.chatSummaries;
   // state
   profile = this.authService.profile;
   userName = computed(() => {
@@ -49,7 +48,7 @@ export class SidebarComponent implements OnInit {
 
   getChatHistory() {
     this.chatService.getChatHistory().then((response) => {
-      this.chatSummaries = response.data;
+      this.chatService.setChatSummaries(response.data);
     });
   }
 
@@ -58,7 +57,7 @@ export class SidebarComponent implements OnInit {
       const data = response.data;
       console.debug('Chat Created successfully');
       this.toastService.show('Chat creado exitosamente', '');
-      this.chatSummaries.push(data);
+      this.chatService.addChatSummary(response.data);
       this.router.navigate(['home', 'chat', data.id]);
     });
   }
@@ -67,11 +66,8 @@ export class SidebarComponent implements OnInit {
     this.chatService.deleteChat(chatId).then((response) => {
       console.debug('Chat deleted successfully');
       this.toastService.show('Chat eliminado exitosamente', '');
-      const indexToRemove = this.chatSummaries.findIndex(
-        (item) => item.id === chatId
-      );
-      this.chatSummaries.splice(indexToRemove);
-      this.router.navigate(['home', 'chat']);
+      this.chatService.removeChatSummary(chatId);
+      this.router.navigate(['home', 'chat', 'new']);
     });
   }
 
