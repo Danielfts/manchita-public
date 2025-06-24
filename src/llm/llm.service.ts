@@ -222,9 +222,9 @@ export class LlmService {
     console.debug(txt);
   };
 
-  public async invoke(
+  public invoke = async (
     message: string,
-  ): Promise<Observable<{ content: string; type: string }>> {
+  ): Promise<Observable<{ content: string; type: string }>> => {
     const humanMessage = { messages: [{ role: 'user', content: message }] };
     const stream = await this.graph.stream(humanMessage, {
       streamMode: 'values',
@@ -248,7 +248,7 @@ export class LlmService {
       })();
     });
     return streamObservable as Observable<{ content: string; type: string }>;
-  }
+  };
 
   public async dummyInvoke(message: string) {
     const messages = [
