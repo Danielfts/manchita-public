@@ -33,7 +33,7 @@ export class SidebarComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly toastService = inject(AppToastService);
   private readonly router = inject(Router);
-  activeChatId = signal<string | null>(null);
+  private readonly route = inject(ActivatedRoute);
   // inputs
   chatSummaries = this.chatService.chatSummaries;
   // state
@@ -67,7 +67,12 @@ export class SidebarComponent implements OnInit {
       console.debug('Chat deleted successfully');
       this.toastService.show('Chat eliminado exitosamente', '');
       this.chatService.removeChatSummary(chatId);
-      this.router.navigate(['home', 'chat', 'new']);
+      console.debug(this.route.snapshot.firstChild?.paramMap);
+      const activatedChatId =
+        this.route.snapshot.firstChild?.paramMap.get('chatId');
+      if (activatedChatId === chatId) {
+        this.router.navigate(['home', 'chat', 'new']);
+      }
     });
   }
 
