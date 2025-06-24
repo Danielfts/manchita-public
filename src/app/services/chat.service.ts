@@ -46,7 +46,7 @@ export class ChatService {
   }
 
   deleteChat(chatId: string) {
-    return firstValueFrom(this.requestChatDetail(chatId));
+    return firstValueFrom(this.requestDeleteChat(chatId));
   }
 
   requestLlmInteracion(
