@@ -1,5 +1,8 @@
 import { PDFLoader } from '@langchain/community/document_loaders/fs/pdf';
-import { PGVectorStore } from '@langchain/community/vectorstores/pgvector';
+import {
+  DistanceStrategy,
+  PGVectorStore,
+} from '@langchain/community/vectorstores/pgvector';
 import {
   AIMessage,
   BaseMessage,
@@ -37,6 +40,7 @@ import * as path from 'path';
 import { concatMap, delay, Observable, of } from 'rxjs';
 import { IConfiguration } from 'src/config/configuration';
 import { z } from 'zod';
+import { PoolConfig } from 'pg';
 
 interface AzureConfig {
   azureOpenAIApiDeploymentName: string;
@@ -83,7 +87,26 @@ export class LlmService {
     this.embeddings = new AzureOpenAIEmbeddings(
       this.azureOpenAiEmbeddingsParameters,
     );
-    this.vectorStore = new MemoryVectorStore(this.embeddings);
+    const config = {
+      postgresConnectionOptions: {
+        type: 'postgres',
+        host: '127.0.0.1',
+        port: 5433,
+        user: 'myuser',
+        password: 'ChangeMe',
+        database: 'api',
+      } as PoolConfig,
+      tableName: 'testlangchainjs',
+      columns: {
+        idColumnName: 'id',
+        vectorColumnName: 'vector',
+        contentColumnName: 'content',
+        metadataColumnName: 'metadata',
+      },
+      // supported distance strategies: cosine (default), innerProduct, or euclidean
+      distanceStrategy: 'cosine' as DistanceStrategy,
+    };
+    this.vectorStore = new PGVectorStore(this.embeddings, config);
     this.checkPointer = new MemorySaver();
   }
 
