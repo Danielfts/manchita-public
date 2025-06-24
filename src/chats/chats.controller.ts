@@ -53,8 +53,8 @@ export class ChatsController {
   }
 
   @Post()
-  create(@Body() createChatDto: CreateChatDto) {
-    return this.chatsService.create(createChatDto);
+  create() {
+    return this.chatsService.create();
   }
 
   @Get()

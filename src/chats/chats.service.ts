@@ -38,7 +38,7 @@ export class ChatsService {
     await this.chatRepository.save(thread);
   }
 
-  create(createChatDto: CreateChatDto) {
+  create() {
     return 'This action adds a new chat';
   }
 
