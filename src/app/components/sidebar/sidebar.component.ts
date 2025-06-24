@@ -18,6 +18,7 @@ import { ChatService } from '../../services';
 import { TitleCasePipe } from '@angular/common';
 import { AuthService } from '../../services/auth.service';
 import { NgbDropdownModule } from '@ng-bootstrap/ng-bootstrap';
+import { AppToastService } from '../../services/app-toast.service';
 
 @Component({
   selector: 'app-sidebar',
@@ -30,7 +31,8 @@ export class SidebarComponent implements OnInit {
   // injections
   private readonly chatService = inject(ChatService);
   private readonly authService = inject(AuthService);
-  private router = inject(Router);
+  private readonly toastService = inject(AppToastService);
+  private readonly router = inject(Router);
   activeChatId = signal<string | null>(null);
   // inputs
   // chatSummaries = input<ChatSessionDTO[]>([]);
@@ -52,14 +54,24 @@ export class SidebarComponent implements OnInit {
   }
 
   createNewChat() {
-    this.chatService.createChat().then(() => {
+    this.chatService.createChat().then((response) => {
+      const data = response.data;
       console.debug('Chat Created successfully');
+      this.toastService.show('Chat creado exitosamente', '');
+      this.chatSummaries.push(data);
+      this.router.navigate(['home', 'chat', data.id]);
     });
   }
 
   deleteChat(chatId: string) {
     this.chatService.deleteChat(chatId).then((response) => {
       console.debug('Chat deleted successfully');
+      this.toastService.show('Chat eliminado exitosamente', '');
+      const indexToRemove = this.chatSummaries.findIndex(
+        (item) => item.id === chatId
+      );
+      this.chatSummaries.splice(indexToRemove);
+      this.router.navigate(['home', 'chat']);
     });
   }
 

@@ -26,6 +26,7 @@ export const routes: Routes = [
         component: MainViewComponent,
         children: [
           { path: 'profile', component: ProfileComponent },
+          { path: 'chat', component: ChatComponent },
           { path: 'chat/:chatId', component: ChatComponent },
         ],
       },

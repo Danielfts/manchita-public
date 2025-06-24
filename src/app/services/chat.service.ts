@@ -42,7 +42,7 @@ export class ChatService {
 
   requestDeleteChat(chatId: string) {
     const url = `${this.apiUrl}/chats/${chatId}`;
-    return this.http.delete(url);
+    return this.http.delete<ApiResponse<null>>(url);
   }
 
   deleteChat(chatId: string) {

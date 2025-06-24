@@ -83,7 +83,9 @@ export class ChatComponent implements OnInit, OnDestroy {
         console.debug(params);
         this.contentLoaded.set(false);
         this.chatId = params.get('chatId');
-        this.loadChatData();
+        if (this.chatId) {
+          this.loadChatData();
+        }
       },
     });
   }
