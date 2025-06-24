@@ -104,6 +104,7 @@ export class ChatComponent implements OnInit, OnDestroy {
         const isNew = this.chatId === 'new';
         if (!isNew) {
           if (this.isNewChat()) {
+            this.contentLoaded.set(true);
             this.isNewChat.set(false);
             console.debug('Changed to existing chat');
             return;
