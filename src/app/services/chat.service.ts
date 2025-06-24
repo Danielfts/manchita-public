@@ -37,7 +37,7 @@ export class ChatService {
   ): Observable<Interaction> {
     console.debug('LLM interaction requested');
     const encodedPrompt = encodeURIComponent(prompt);
-    const isDummy = true;
+    const isDummy = false;
     const url = `${this.apiUrl}/chats/${chatId}/prompt?prompt=${encodedPrompt}&isDummy=${isDummy}`;
     const response = new Observable<Interaction>((observer) => {
       const eventSource = new EventSource(url);

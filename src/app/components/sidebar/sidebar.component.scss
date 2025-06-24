@@ -1,24 +1,23 @@
 :host {
-    display: contents;
+  display: contents;
 }
 .sidebar {
-    display: flex;
-    flex-grow: 1;
-    flex-direction: column;
-    background-color: #083BA9;
+  display: flex;
+  flex-grow: 1;
+  flex-direction: column;
+  background-color: #083ba9;
 }
 
 .logo-container {
   display: flex;
   justify-content: center;
   align-items: center;
-  background-color: #ADE6FF;
+  background-color: #ade6ff;
   min-height: 10rem;
   .logo {
     width: 90%;
     max-width: 10rem;
   }
-
 }
 
 .sidebar-content {
@@ -61,11 +60,16 @@
 }
 
 .nav-link:hover {
-  background-color:  #d2f4ea;
+  background-color: #d2f4ea;
   color: black !important;
 }
 
 .profile-pic-col {
   display: flex;
   align-items: center;
+}
+
+.new-chat:hover {
+  background-color: #d2f4ea !important;
+  color: black !important;
 }

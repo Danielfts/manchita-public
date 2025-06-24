@@ -17,7 +17,6 @@ import { ChatSessionDTO } from '../../domain';
 import { ChatService } from '../../services';
 import { TitleCasePipe } from '@angular/common';
 import { AuthService } from '../../services/auth.service';
-import { filter } from 'rxjs';
 
 @Component({
   selector: 'app-sidebar',
