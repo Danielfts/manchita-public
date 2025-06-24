@@ -28,7 +28,6 @@ export class ChatsController {
   ) {}
 
   @Sse(':id/prompt')
-  @SkipJwt() // REMOVE
   async promptLlm(
     @Param('id') id: string,
     @Query() query: PromptDto,
