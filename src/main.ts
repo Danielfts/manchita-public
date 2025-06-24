@@ -4,12 +4,14 @@ import { ConfigService } from '@nestjs/config';
 import { IConfiguration } from './config/configuration';
 import { TransformResponseInterceptor } from './interceptors/response.interceptor';
 import { ValidationPipe } from '@nestjs/common';
+import { NotFoundFilter } from './filters/not-found.filter';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   app.useGlobalPipes(new ValidationPipe({ transform: true }));
   app.setGlobalPrefix('api');
   app.useGlobalInterceptors(new TransformResponseInterceptor());
+  app.useGlobalFilters(new NotFoundFilter());
   app.enableCors({
     origin: 'http://localhost:4200',
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
