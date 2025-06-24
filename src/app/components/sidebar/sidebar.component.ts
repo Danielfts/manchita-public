@@ -30,7 +30,6 @@ export class SidebarComponent implements OnInit {
   private readonly chatService = inject(ChatService);
   private readonly authService = inject(AuthService);
   private router = inject(Router);
-  constructor() {}
   activeChatId = signal<string | null>(null);
   // inputs
   // chatSummaries = input<ChatSessionDTO[]>([]);
@@ -50,9 +49,19 @@ export class SidebarComponent implements OnInit {
       this.chatSummaries = response.data;
     });
   }
-  ngOnInit(): void {
-    this.getChatHistory();
+
+  createNewChat() {
+    this.chatService.createChat().then(() => {
+      console.debug('Chat Created successfully');
+    });
   }
 
   logout = () => this.authService.logout();
+
+  // Component lifecycle methods
+  constructor() {}
+
+  ngOnInit(): void {
+    this.getChatHistory();
+  }
 }

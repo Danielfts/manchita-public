@@ -31,6 +31,15 @@ export class ChatService {
     return await firstValueFrom(this.requestChatDetail(chatId));
   }
 
+  requestCreateChat() {
+    const url = `${this.apiUrl}/chats`;
+    return this.http.post<ApiResponse<ChatSessionDTO>>(url, null);
+  }
+
+  createChat() {
+    return firstValueFrom(this.requestCreateChat());
+  }
+
   requestLlmInteracion(
     chatId: string,
     prompt: string
