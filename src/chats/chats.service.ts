@@ -38,8 +38,16 @@ export class ChatsService {
     await this.chatRepository.save(thread);
   }
 
-  create() {
-    return 'This action adds a new chat';
+  async create(dto: CreateChatDto, userId: string) {
+    let chatName = dto.name || '';
+    if (!chatName.trim()) {
+      const [chats, count] = await this.chatRepository.findAndCount({
+        where: { userId },
+      });
+      chatName = `Chat # ${count + 1}`;
+    }
+    const chat = this.chatRepository.create({ name: chatName, userId });
+    return this.chatRepository.save(chat);
   }
 
   async findAll(userId: string) {
