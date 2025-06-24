@@ -73,7 +73,7 @@ export class ChatsController {
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.chatsService.remove(+id);
+  remove(@Param('id') id: string, @RequestUserId() doneBy: string) {
+    return this.chatsService.remove(id, doneBy);
   }
 }

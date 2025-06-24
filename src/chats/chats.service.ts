@@ -63,7 +63,8 @@ export class ChatsService {
     return `This action updates a #${id} chat`;
   }
 
-  remove(id: number) {
-    return `This action removes a #${id} chat`;
+  async remove(id: string, userId: string) {
+    const chat = await this.chatRepository.findOneByOrFail({ id, userId });
+    return this.chatRepository.remove(chat);
   }
 }
