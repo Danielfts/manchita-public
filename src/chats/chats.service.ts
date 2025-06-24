@@ -5,7 +5,7 @@ import { Repository } from 'typeorm';
 import { Chat } from './entities/chat.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { LlmService } from 'src/llm/llm.service';
-import { finalize, tap } from 'rxjs';
+import { filter, finalize, tap } from 'rxjs';
 import { Interaction } from './dto/interaction';
 
 @Injectable()
@@ -24,8 +24,9 @@ export class ChatsService {
     const buffer: Interaction[] = [];
     const responseObservable = (await promptFunction(prompt)).pipe(
       tap((value) => {
-        buffer.push(value);
+        if (value.content.trim().length !== 0) buffer.push(value);
       }),
+      filter((value) => value.content.trim().length > 0),
       finalize(() => void this.pushInteractions(thread.id, buffer)),
     );
     return responseObservable;
