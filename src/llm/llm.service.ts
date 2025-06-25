@@ -20,7 +20,11 @@ import {
   StateGraph,
 } from '@langchain/langgraph';
 import { PostgresSaver } from '@langchain/langgraph-checkpoint-postgres';
-import { ToolNode, toolsCondition } from '@langchain/langgraph/prebuilt';
+import {
+  createReactAgent,
+  ToolNode,
+  toolsCondition,
+} from '@langchain/langgraph/prebuilt';
 import {
   AzureChatOpenAI,
   AzureOpenAIEmbeddings,
@@ -64,6 +68,7 @@ export class LlmService {
   private checkPointer;
   private pgPool;
   private graph;
+  private agentGraph;
 
   constructor(private configService: ConfigService<IConfiguration>) {
     this.azureConfig = this.configService.get('azureOpenAI', { infer: true })!;
@@ -123,6 +128,11 @@ export class LlmService {
       .then(() => console.debug('Vector store set up correctly'))
       .catch(() => console.error('Error seting up Vector store'));
     this.graph = this.graphBuilder.compile({ checkpointer: this.checkPointer });
+    this.agentGraph = createReactAgent({
+      llm: this.llm,
+      tools: [this.retrieve],
+      checkpointer: this.checkPointer,
+    });
   }
 
   private getIsReady() {
@@ -270,10 +280,12 @@ export class LlmService {
   public invoke = async (
     message: string,
     chatId: string,
+    agent: boolean = true,
   ): Promise<Observable<{ content: string; type: string }>> => {
     this.getIsReady();
     const humanMessage = { messages: [{ role: 'user', content: message }] };
-    const stream = await this.graph.stream(humanMessage, {
+    const graph = agent ? this.agentGraph : this.graph;
+    const stream = await graph.stream(humanMessage, {
       streamMode: 'values',
       configurable: { thread_id: chatId },
     });
