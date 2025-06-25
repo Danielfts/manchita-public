@@ -174,7 +174,7 @@ export class LlmService {
       const serialized = retrievedDocs
         .map(
           (doc) =>
-            `Source: ${doc.metadata.source}\nContent: ${doc.pageContent}`,
+            `Loc: ${JSON.stringify(doc.metadata.loc)}\nSource: ${doc.metadata.source}\nContent: ${doc.pageContent}`,
         )
         .join('\n');
       return [serialized, retrievedDocs];
