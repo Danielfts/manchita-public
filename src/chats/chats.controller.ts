@@ -3,19 +3,15 @@ import {
   Get,
   Post,
   Body,
-  Patch,
   Param,
   Delete,
   Sse,
   Query,
   MessageEvent,
-  Headers,
-  Header,
   Res,
 } from '@nestjs/common';
 import { ChatsService } from './chats.service';
 import { CreateChatDto } from './dto/create-chat.dto';
-import { UpdateChatDto } from './dto/update-chat.dto';
 import { Chat } from './entities/chat.entity';
 import { RequestUserId } from 'src/shared/decorators/request-user-id.decorator';
 import { PromptDto } from './dto/prompt.dto';
