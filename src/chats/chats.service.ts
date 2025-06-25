@@ -41,10 +41,12 @@ export class ChatsService {
   async create(dto: CreateChatDto, userId: string) {
     let chatName = dto.name || '';
     if (!chatName.trim()) {
-      const [chats, count] = await this.chatRepository.findAndCount({
-        where: { userId },
+      const today = new Date();
+      const formattedDate = today.toLocaleDateString('es-ES', {
+        month: 'short',
+        day: 'numeric',
       });
-      chatName = `Chat # ${count + 1}`;
+      chatName = `Nuevo chat - ${formattedDate}`;
     }
     const chat = this.chatRepository.create({ name: chatName, userId });
     return this.chatRepository.save(chat);
