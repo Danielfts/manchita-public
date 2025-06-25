@@ -2,6 +2,7 @@ import { PDFLoader } from '@langchain/community/document_loaders/fs/pdf';
 import {
   DistanceStrategy,
   PGVectorStore,
+  PGVectorStoreArgs,
 } from '@langchain/community/vectorstores/pgvector';
 import {
   AIMessage,
@@ -32,7 +33,11 @@ import {
   AzureOpenAIInput,
 } from '@langchain/openai';
 import { RecursiveCharacterTextSplitter } from '@langchain/textsplitters';
-import { Injectable } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as fs from 'fs';
 import { MemoryVectorStore } from 'langchain/vectorstores/memory';
@@ -54,17 +59,20 @@ interface AzureConfig {
 @Injectable()
 export class LlmService {
   private readonly azureConfig: AzureConfig;
+  private readonly dbConfig: PoolConfig;
   private readonly documentsPath: string;
   private readonly documentIndexPath: string;
   private readonly azureOpenAiO4Parameters: AzureOpenAIInput;
   private readonly azureOpenAiEmbeddingsParameters: AzureOpenAIInput;
   private llm: AzureChatOpenAI;
   private embeddings;
-  private vectorStore;
+  private vectorStore: PGVectorStore | null = null;
   private checkPointer;
 
   constructor(private configService: ConfigService<IConfiguration>) {
     this.azureConfig = this.configService.get('azureOpenAI', { infer: true })!;
+    const dbConfig = this.configService.get('database', { infer: true })!;
+    this.dbConfig = dbConfig;
     this.documentsPath = this.configService.get('documentsPath', {
       infer: true,
     })!;
@@ -87,16 +95,16 @@ export class LlmService {
     this.embeddings = new AzureOpenAIEmbeddings(
       this.azureOpenAiEmbeddingsParameters,
     );
-    const config = {
+    const config: PGVectorStoreArgs = {
       postgresConnectionOptions: {
         type: 'postgres',
-        host: '127.0.0.1',
-        port: 5433,
-        user: 'myuser',
-        password: 'ChangeMe',
-        database: 'api',
+        host: dbConfig.host,
+        port: dbConfig.port,
+        user: dbConfig.username,
+        password: dbConfig.password,
+        database: dbConfig.database,
       } as PoolConfig,
-      tableName: 'testlangchainjs',
+      tableName: 'vector_store',
       columns: {
         idColumnName: 'id',
         vectorColumnName: 'vector',
@@ -106,19 +114,31 @@ export class LlmService {
       // supported distance strategies: cosine (default), innerProduct, or euclidean
       distanceStrategy: 'cosine' as DistanceStrategy,
     };
-    this.vectorStore = new PGVectorStore(this.embeddings, config);
     this.checkPointer = new MemorySaver();
+    this.vectorStore = new PGVectorStore(this.embeddings, config);
+    this.vectorStore
+      .ensureTableInDatabase(1536)
+      .then(() => console.debug('Vector store set up correctly'))
+      .catch(() => console.error('Error seting up Vector store'));
+  }
+
+  getIsReady() {
+    if (this.vectorStore === null)
+      throw new ConflictException('Vector store is not ready');
+    return true;
   }
 
   async loadDocuments() {
-    const isEmpty = this.vectorStore.memoryVectors.length === 0;
+    this.getIsReady();
+    const isEmpty = false;
     if (!isEmpty) {
       try {
-        await this.vectorStore.delete();
+        await this.vectorStore!.delete({ filter: {} });
         console.debug('Deleted vector store');
       } catch (error) {
-        console.error('Could not delete documents, creating new instance');
-        this.vectorStore = new MemoryVectorStore(this.embeddings);
+        console.error('Could not delete documents');
+        // this.vectorStore = new MemoryVectorStore(this.embeddings);
+        throw new InternalServerErrorException('Could not reset Vector Store');
       }
     }
     const fileList: string[] = JSON.parse(
@@ -128,7 +148,7 @@ export class LlmService {
     const loadPromises = [];
     for (const file of fileList) {
       const filePath = path.join(this.documentsPath, file);
-      const loader = new PDFLoader(filePath);
+      const loader = new PDFLoader(filePath); // TODO currently only supports pdf docs
       const load = loader.load();
       loadPromises.push(load);
     }
@@ -140,7 +160,7 @@ export class LlmService {
     });
     for (const docList of loadedDocuments) {
       const allSplits = await splitter.splitDocuments(docList);
-      await this.vectorStore.addDocuments(allSplits);
+      await this.vectorStore!.addDocuments(allSplits);
     }
   }
 
@@ -150,7 +170,7 @@ export class LlmService {
 
   private retrieve = tool(
     async ({ query }) => {
-      const retrievedDocs = await this.vectorStore.similaritySearch(query, 4);
+      const retrievedDocs = await this.vectorStore!.similaritySearch(query, 4);
       const serialized = retrievedDocs
         .map(
           (doc) =>
@@ -248,6 +268,7 @@ export class LlmService {
   public invoke = async (
     message: string,
   ): Promise<Observable<{ content: string; type: string }>> => {
+    this.getIsReady();
     const humanMessage = { messages: [{ role: 'user', content: message }] };
     const stream = await this.graph.stream(humanMessage, {
       streamMode: 'values',
