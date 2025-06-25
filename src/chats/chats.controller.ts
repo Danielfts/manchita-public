@@ -9,6 +9,9 @@ import {
   Sse,
   Query,
   MessageEvent,
+  Headers,
+  Header,
+  Res,
 } from '@nestjs/common';
 import { ChatsService } from './chats.service';
 import { CreateChatDto } from './dto/create-chat.dto';
@@ -19,6 +22,7 @@ import { PromptDto } from './dto/prompt.dto';
 import { concat, map, Observable, of } from 'rxjs';
 import { SkipJwt } from 'src/auth/decorators/public.decorator';
 import { LlmService } from 'src/llm/llm.service';
+import { Response } from 'express';
 
 @Controller('chats')
 export class ChatsController {
@@ -51,6 +55,15 @@ export class ChatsController {
     return 'Documents loaded successfully';
   }
 
+  @Get('graph')
+  @SkipJwt()
+  async getLlmGraph(@Res() res: Response) {
+    const mermaidCode = await this.llmService.getGraphImage();
+    res.setHeader('Content-Type', 'text/plain');
+    res.setHeader('Content-Disposition', 'attachment; filename="graph.mmd"');
+    res.send(mermaidCode);
+  }
+
   @Post()
   create(@Body() dto: CreateChatDto, @RequestUserId() doneBy: string) {
     return this.chatsService.create(dto, doneBy);
@@ -64,11 +77,6 @@ export class ChatsController {
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.chatsService.findOne(id);
-  }
-
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updateChatDto: UpdateChatDto) {
-    return this.chatsService.update(+id, updateChatDto);
   }
 
   @Delete(':id')

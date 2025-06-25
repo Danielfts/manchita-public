@@ -62,7 +62,7 @@ export class LlmService {
   private readonly dbConfig: PoolConfig;
   private readonly documentsPath: string;
   private readonly documentIndexPath: string;
-  private readonly azureOpenAiO4Parameters: AzureOpenAIInput;
+  private readonly azureOpenAiCompletionParameters: AzureOpenAIInput;
   private readonly azureOpenAiEmbeddingsParameters: AzureOpenAIInput;
   private llm: AzureChatOpenAI;
   private embeddings;
@@ -77,7 +77,7 @@ export class LlmService {
       infer: true,
     })!;
     this.documentIndexPath = this.configService.get('documentIndexPath')!;
-    this.azureOpenAiO4Parameters = {
+    this.azureOpenAiCompletionParameters = {
       azureOpenAIApiKey: this.azureConfig.azureOpenAIApiKey,
       azureOpenAIEndpoint: this.azureConfig.azureOpenAIEndpoint,
       azureOpenAIApiVersion: this.azureConfig.azureOpenAIApiVersion,
@@ -91,7 +91,7 @@ export class LlmService {
       azureOpenAIApiInstanceName: this.azureConfig.azureOpenAIApiInstanceName,
       azureOpenAIApiVersion: this.azureConfig.azureOpenAIApiVersion,
     };
-    this.llm = new AzureChatOpenAI(this.azureOpenAiO4Parameters);
+    this.llm = new AzureChatOpenAI(this.azureOpenAiCompletionParameters);
     this.embeddings = new AzureOpenAIEmbeddings(
       this.azureOpenAiEmbeddingsParameters,
     );
@@ -122,13 +122,13 @@ export class LlmService {
       .catch(() => console.error('Error seting up Vector store'));
   }
 
-  getIsReady() {
+  private getIsReady() {
     if (this.vectorStore === null)
       throw new ConflictException('Vector store is not ready');
     return true;
   }
 
-  async loadDocuments() {
+  public async loadDocuments() {
     this.getIsReady();
     const isEmpty = false;
     if (!isEmpty) {
@@ -310,5 +310,11 @@ export class LlmService {
     );
 
     return streamObservable;
+  }
+
+  public async getGraphImage() {
+    const graphToDraw = await this.graph.getGraphAsync();
+    const mermaidGraph: string = graphToDraw.drawMermaid();
+    return mermaidGraph;
   }
 }
