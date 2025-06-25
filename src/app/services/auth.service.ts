@@ -25,11 +25,15 @@ export class AuthService {
     return this.http.post<ApiResponse<AccessTokenDto>>(url, body);
   }
 
-  async getAccessToken(username: string, password: string) {
+  async getNewAccessToken(username: string, password: string) {
     const result = await firstValueFrom(this.requestLogin(username, password));
     localStorage.setItem(this.tokenKey, result.data.token);
     await this.requestProfile();
     return result;
+  }
+
+  getAccessToken() {
+    return localStorage.getItem(this.tokenKey);
   }
 
   logout() {

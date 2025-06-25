@@ -29,7 +29,7 @@ export class LoginComponent {
     const formValue = this.loginForm.value;
     console.log(formValue);
     try {
-      const result = await this.authService.getAccessToken(
+      const result = await this.authService.getNewAccessToken(
         formValue.username!,
         formValue.password!
       );

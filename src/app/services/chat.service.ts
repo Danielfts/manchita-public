@@ -4,6 +4,7 @@ import { environment } from '../../environments/environment';
 import { ApiResponse, ChatChunkDto, ChatSessionDTO } from '../domain';
 import { firstValueFrom, Observable } from 'rxjs';
 import { ChatDetailDto, Interaction } from '../domain/chat-detail.dto';
+import { AuthService } from './auth.service';
 
 @Injectable({
   providedIn: 'root',
@@ -11,6 +12,7 @@ import { ChatDetailDto, Interaction } from '../domain/chat-detail.dto';
 export class ChatService {
   readonly http = inject(HttpClient);
   private zone = inject(NgZone);
+  private auth = inject(AuthService);
   readonly apiUrl = environment.apiUrl;
   constructor() {}
 
@@ -74,8 +76,9 @@ export class ChatService {
   ): Observable<Interaction> {
     console.debug('LLM interaction requested');
     const encodedPrompt = encodeURIComponent(prompt);
+    const at = this.auth.getAccessToken()!;
     const isDummy = false;
-    const url = `${this.apiUrl}/chats/${chatId}/prompt?prompt=${encodedPrompt}&isDummy=${isDummy}`;
+    const url = `${this.apiUrl}/chats/${chatId}/prompt?token=${at}&prompt=${encodedPrompt}&isDummy=${isDummy}`;
     const response = new Observable<Interaction>((observer) => {
       const eventSource = new EventSource(url);
 
