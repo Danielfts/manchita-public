@@ -1,35 +1,6 @@
 import { PDFLoader } from '@langchain/community/document_loaders/fs/pdf';
-import {
-  DistanceStrategy,
-  PGVectorStore,
-  PGVectorStoreArgs,
-} from '@langchain/community/vectorstores/pgvector';
-import {
-  AIMessage,
-  BaseMessage,
-  HumanMessage,
-  isAIMessage,
-  SystemMessage,
-  ToolMessage,
-} from '@langchain/core/messages';
-import { tool } from '@langchain/core/tools';
-import {
-  END,
-  MessagesAnnotation,
-  START,
-  StateGraph,
-} from '@langchain/langgraph';
-import { PostgresSaver } from '@langchain/langgraph-checkpoint-postgres';
-import {
-  createReactAgent,
-  ToolNode,
-  toolsCondition,
-} from '@langchain/langgraph/prebuilt';
-import {
-  AzureChatOpenAI,
-  AzureOpenAIEmbeddings,
-  AzureOpenAIInput,
-} from '@langchain/openai';
+import { PGVectorStore } from '@langchain/community/vectorstores/pgvector';
+import { AIMessage, BaseMessage, isAIMessage } from '@langchain/core/messages';
 import { RecursiveCharacterTextSplitter } from '@langchain/textsplitters';
 import {
   ConflictException,
@@ -39,100 +10,47 @@ import {
 import { ConfigService } from '@nestjs/config';
 import * as fs from 'fs';
 import * as path from 'path';
-import * as pg from 'pg';
-import { PoolConfig } from 'pg';
 import { concatMap, delay, Observable, of } from 'rxjs';
 import { IConfiguration } from 'src/config/configuration';
-import { z } from 'zod';
-
-interface AzureConfig {
-  azureOpenAIApiDeploymentName: string;
-  azureOpenAIApiKey: string;
-  azureOpenAIApiInstanceName: string;
-  azureOpenAIApiVersion: string;
-  azureOpenAIEndpoint: string;
-  azureOpenAIApiEmbeddingsDeploymentName: string;
-}
+import { getLlmComponents } from './graphs/llm';
+import { stateGraphFactory } from './graphs/custom-agents';
+import { reactAgentFactory } from './graphs/react-agent';
 
 @Injectable()
 export class LlmService {
-  private readonly azureConfig: AzureConfig;
-  private readonly dbConfig: PoolConfig;
   private readonly documentsPath: string;
   private readonly documentIndexPath: string;
-  private readonly azureOpenAiCompletionParameters: AzureOpenAIInput;
-  private readonly azureOpenAiEmbeddingsParameters: AzureOpenAIInput;
-  private llm: AzureChatOpenAI;
-  private embeddings;
-  private vectorStore: PGVectorStore | null = null;
-  private checkPointer;
-  private pgPool;
   private graph;
   private agentGraph;
+  private vectorStore: PGVectorStore;
 
   constructor(private configService: ConfigService<IConfiguration>) {
-    this.azureConfig = this.configService.get('azureOpenAI', { infer: true })!;
+    const azureConfig = this.configService.get('azureOpenAI', { infer: true })!;
     const dbConfig = this.configService.get('database', { infer: true })!;
-    this.dbConfig = dbConfig;
+
     this.documentsPath = this.configService.get('documentsPath', {
       infer: true,
     })!;
     this.documentIndexPath = this.configService.get('documentIndexPath')!;
-    this.azureOpenAiCompletionParameters = {
-      azureOpenAIApiKey: this.azureConfig.azureOpenAIApiKey,
-      azureOpenAIEndpoint: this.azureConfig.azureOpenAIEndpoint,
-      azureOpenAIApiVersion: this.azureConfig.azureOpenAIApiVersion,
-      azureOpenAIApiDeploymentName:
-        this.azureConfig.azureOpenAIApiDeploymentName,
-    };
-    this.azureOpenAiEmbeddingsParameters = {
-      azureOpenAIApiKey: this.azureConfig.azureOpenAIApiKey,
-      azureOpenAIApiDeploymentName:
-        this.azureConfig.azureOpenAIApiEmbeddingsDeploymentName,
-      azureOpenAIApiInstanceName: this.azureConfig.azureOpenAIApiInstanceName,
-      azureOpenAIApiVersion: this.azureConfig.azureOpenAIApiVersion,
-    };
-    this.llm = new AzureChatOpenAI(this.azureOpenAiCompletionParameters);
-    this.embeddings = new AzureOpenAIEmbeddings(
-      this.azureOpenAiEmbeddingsParameters,
-    );
-    const poolConfig = {
-      type: 'postgres',
+    const { llm, checkPointer, vectorStore } = getLlmComponents(azureConfig, {
       host: dbConfig.host,
-      port: dbConfig.port,
+      database: dbConfig.database,
       user: dbConfig.username,
       password: dbConfig.password,
-      database: dbConfig.database,
-    } as PoolConfig;
-    this.pgPool = new pg.Pool(poolConfig);
-    const config: PGVectorStoreArgs = {
-      pool: this.pgPool,
-      tableName: 'vector_store',
-      columns: {
-        idColumnName: 'id',
-        vectorColumnName: 'vector',
-        contentColumnName: 'content',
-        metadataColumnName: 'metadata',
-      },
-      // supported distance strategies: cosine (default), innerProduct, or euclidean
-      distanceStrategy: 'cosine' as DistanceStrategy,
-    };
-    this.checkPointer = new PostgresSaver(this.pgPool);
-    this.checkPointer
+      port: dbConfig.port,
+    });
+    checkPointer
       .setup()
       .then(() => console.debug('Checkpointer set up properly'))
       .catch(() => console.debug('Error seting up checkpointer'));
-    this.vectorStore = new PGVectorStore(this.embeddings, config);
+    this.vectorStore = vectorStore;
     this.vectorStore
       .ensureTableInDatabase(1536)
       .then(() => console.debug('Vector store set up correctly'))
       .catch(() => console.error('Error seting up Vector store'));
-    this.graph = this.graphBuilder.compile({ checkpointer: this.checkPointer });
-    this.agentGraph = createReactAgent({
-      llm: this.llm,
-      tools: [this.retrieve],
-      checkpointer: this.checkPointer,
-    });
+    const graph = stateGraphFactory(llm, vectorStore, checkPointer);
+    this.graph = graph;
+    this.agentGraph = reactAgentFactory(llm, vectorStore, checkPointer);
   }
 
   private getIsReady() {
@@ -177,93 +95,6 @@ export class LlmService {
     }
   }
 
-  private retrieveSchema = z.object({
-    query: z.string(),
-  });
-
-  private retrieve = tool(
-    async ({ query }) => {
-      const retrievedDocs = await this.vectorStore!.similaritySearch(query, 4);
-      const serialized = retrievedDocs
-        .map(
-          (doc) =>
-            `Loc: ${JSON.stringify(doc.metadata.loc)}\nSource: ${doc.metadata.source}\nContent: ${doc.pageContent}`,
-        )
-        .join('\n');
-      return [serialized, retrievedDocs];
-    },
-    {
-      name: 'retrieve',
-      description: 'Retrieve information related to a query',
-      schema: this.retrieveSchema,
-      responseFormat: 'content_and_artifact',
-    },
-  );
-
-  // Step 1: Generate an AIMessage that may include a tool-call to be sent.
-
-  private queryOrRespond = async (state: typeof MessagesAnnotation.State) => {
-    const llmWithTools = this.llm.bindTools([this.retrieve]);
-    const response = await llmWithTools.invoke(state.messages);
-    return { messages: [response] };
-  };
-
-  // Step 2: execute the retrieval
-  private tools = new ToolNode([this.retrieve]);
-
-  // Step 3: Generate a response using the retrieved content
-  private generate = async (state: typeof MessagesAnnotation.State) => {
-    // get generated tool messages
-    let recentToolMessages = [];
-    for (let i = state['messages'].length - 1; i >= 0; i--) {
-      let message = state['messages'][i];
-      if (message instanceof ToolMessage) {
-        recentToolMessages.push(message);
-      } else {
-        break;
-      }
-    }
-    // sort from oldest to newest
-    let toolMessages = recentToolMessages.reverse();
-
-    // Format into prompt
-    const docsContent = toolMessages.map((doc) => doc.content).join('\n');
-    const systemMessageContent =
-      'You are an assistant for question-answering tasks. ' +
-      'Use the following pieces of retrieved context to answer' +
-      "the question. If you don't know the answer, say that you " +
-      "don't know. Use three sentences maximum and keep the answer concise. " +
-      'You must answer in spanish. ' +
-      '\n\n' +
-      `${docsContent}`;
-    const conversationMessages = state.messages.filter((message) => {
-      return (
-        message instanceof HumanMessage ||
-        message instanceof SystemMessage ||
-        (message instanceof AIMessage && message.tool_calls?.length == 0)
-      );
-    });
-    const prompt = [
-      new SystemMessage(systemMessageContent),
-      ...conversationMessages,
-    ];
-    // Run
-    const response = await this.llm.invoke(prompt);
-    return { messages: [response] };
-  };
-
-  private graphBuilder = new StateGraph(MessagesAnnotation)
-    .addNode('queryOrRespond', this.queryOrRespond)
-    .addNode('tools', this.tools)
-    .addNode('generate', this.generate)
-    .addEdge(START, 'queryOrRespond')
-    .addConditionalEdges('queryOrRespond', toolsCondition, {
-      __end__: '__end__',
-      tools: 'tools',
-    })
-    .addEdge('tools', 'generate')
-    .addEdge('generate', END);
-
   private prettyPrint = (message: BaseMessage) => {
     let txt = `[${message.getType()}]: ${message.content}`;
     if ((isAIMessage(message) && message.tool_calls?.length) || 0 > 0) {
@@ -280,7 +111,7 @@ export class LlmService {
   public invoke = async (
     message: string,
     chatId: string,
-    agent: boolean = true,
+    agent: boolean = false,
   ): Promise<Observable<{ content: string; type: string }>> => {
     this.getIsReady();
     const humanMessage = { messages: [{ role: 'user', content: message }] };
@@ -324,7 +155,6 @@ export class LlmService {
     const streamObservable = of(...messages).pipe(
       concatMap((value, index) => of(value).pipe(delay(500))),
     );
-
     return streamObservable;
   }
 
