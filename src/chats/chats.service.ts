@@ -51,7 +51,10 @@ export class ChatsService {
   }
 
   async findAll(userId: string) {
-    return await this.chatRepository.findBy({ userId });
+    return await this.chatRepository.find({
+      where: { userId },
+      order: { updatedAt: 'DESC' },
+    });
   }
 
   findOne(id: string) {
