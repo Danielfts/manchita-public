@@ -16,13 +16,13 @@ export class ChatsService {
     private readonly llmService: LlmService,
   ) {}
 
-  async prompt(id: string, prompt: string, isDummy: boolean = false) {
-    const thread = await this.chatRepository.findOneByOrFail({ id });
+  async prompt(chatId: string, prompt: string, isDummy: boolean = false) {
+    const thread = await this.chatRepository.findOneByOrFail({ id: chatId });
     const promptFunction = isDummy
       ? this.llmService.dummyInvoke
       : this.llmService.invoke;
     const buffer: Interaction[] = [];
-    const responseObservable = (await promptFunction(prompt)).pipe(
+    const responseObservable = (await promptFunction(prompt, chatId)).pipe(
       tap((value) => {
         if (value.content.trim().length !== 0) buffer.push(value);
       }),

@@ -9,24 +9,18 @@ import {
   BaseMessage,
   HumanMessage,
   isAIMessage,
-  MessageContent,
   SystemMessage,
   ToolMessage,
 } from '@langchain/core/messages';
 import { tool } from '@langchain/core/tools';
 import {
   END,
-  InMemoryStore,
-  MemorySaver,
   MessagesAnnotation,
   START,
   StateGraph,
 } from '@langchain/langgraph';
-import {
-  createReactAgent,
-  ToolNode,
-  toolsCondition,
-} from '@langchain/langgraph/prebuilt';
+import { PostgresSaver } from '@langchain/langgraph-checkpoint-postgres';
+import { ToolNode, toolsCondition } from '@langchain/langgraph/prebuilt';
 import {
   AzureChatOpenAI,
   AzureOpenAIEmbeddings,
@@ -40,12 +34,12 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as fs from 'fs';
-import { MemoryVectorStore } from 'langchain/vectorstores/memory';
 import * as path from 'path';
+import * as pg from 'pg';
+import { PoolConfig } from 'pg';
 import { concatMap, delay, Observable, of } from 'rxjs';
 import { IConfiguration } from 'src/config/configuration';
 import { z } from 'zod';
-import { PoolConfig } from 'pg';
 
 interface AzureConfig {
   azureOpenAIApiDeploymentName: string;
@@ -68,6 +62,8 @@ export class LlmService {
   private embeddings;
   private vectorStore: PGVectorStore | null = null;
   private checkPointer;
+  private pgPool;
+  private graph;
 
   constructor(private configService: ConfigService<IConfiguration>) {
     this.azureConfig = this.configService.get('azureOpenAI', { infer: true })!;
@@ -95,15 +91,17 @@ export class LlmService {
     this.embeddings = new AzureOpenAIEmbeddings(
       this.azureOpenAiEmbeddingsParameters,
     );
+    const poolConfig = {
+      type: 'postgres',
+      host: dbConfig.host,
+      port: dbConfig.port,
+      user: dbConfig.username,
+      password: dbConfig.password,
+      database: dbConfig.database,
+    } as PoolConfig;
+    this.pgPool = new pg.Pool(poolConfig);
     const config: PGVectorStoreArgs = {
-      postgresConnectionOptions: {
-        type: 'postgres',
-        host: dbConfig.host,
-        port: dbConfig.port,
-        user: dbConfig.username,
-        password: dbConfig.password,
-        database: dbConfig.database,
-      } as PoolConfig,
+      pool: this.pgPool,
       tableName: 'vector_store',
       columns: {
         idColumnName: 'id',
@@ -114,12 +112,17 @@ export class LlmService {
       // supported distance strategies: cosine (default), innerProduct, or euclidean
       distanceStrategy: 'cosine' as DistanceStrategy,
     };
-    this.checkPointer = new MemorySaver();
+    this.checkPointer = new PostgresSaver(this.pgPool);
+    this.checkPointer
+      .setup()
+      .then(() => console.debug('Checkpointer set up properly'))
+      .catch(() => console.debug('Error seting up checkpointer'));
     this.vectorStore = new PGVectorStore(this.embeddings, config);
     this.vectorStore
       .ensureTableInDatabase(1536)
       .then(() => console.debug('Vector store set up correctly'))
       .catch(() => console.error('Error seting up Vector store'));
+    this.graph = this.graphBuilder.compile({ checkpointer: this.checkPointer });
   }
 
   private getIsReady() {
@@ -250,7 +253,6 @@ export class LlmService {
     })
     .addEdge('tools', 'generate')
     .addEdge('generate', END);
-  private graph = this.graphBuilder.compile();
 
   private prettyPrint = (message: BaseMessage) => {
     let txt = `[${message.getType()}]: ${message.content}`;
@@ -267,11 +269,13 @@ export class LlmService {
 
   public invoke = async (
     message: string,
+    chatId: string,
   ): Promise<Observable<{ content: string; type: string }>> => {
     this.getIsReady();
     const humanMessage = { messages: [{ role: 'user', content: message }] };
     const stream = await this.graph.stream(humanMessage, {
       streamMode: 'values',
+      configurable: { thread_id: chatId },
     });
     const streamObservable = new Observable<unknown>((observer) => {
       (async () => {
@@ -294,7 +298,7 @@ export class LlmService {
     return streamObservable as Observable<{ content: string; type: string }>;
   };
 
-  public async dummyInvoke(message: string) {
+  public async dummyInvoke(message: string, chatId: string) {
     const messages = [
       {
         content: message,
