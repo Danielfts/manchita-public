@@ -128,9 +128,11 @@ export class LlmService {
             const lastMessage: BaseMessage =
               step.messages[step.messages.length - 1];
             if (streamedMessageIds.has(lastMessage.id)) continue;
+            const type =
+              lastMessage.name === 'title' ? 'title' : lastMessage.getType();
             observer.next({
               content: lastMessage.content,
-              type: lastMessage.getType(),
+              type: type,
             });
             streamedMessageIds.add(lastMessage.id);
           }
