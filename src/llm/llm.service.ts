@@ -121,16 +121,18 @@ export class LlmService {
       configurable: { thread_id: chatId },
     });
     const streamObservable = new Observable<unknown>((observer) => {
+      const streamedMessageIds = new Set();
       (async () => {
         try {
           for await (const step of stream) {
             const lastMessage: BaseMessage =
               step.messages[step.messages.length - 1];
-            this.prettyPrint(lastMessage);
+            if (streamedMessageIds.has(lastMessage.id)) continue;
             observer.next({
               content: lastMessage.content,
               type: lastMessage.getType(),
             });
+            streamedMessageIds.add(lastMessage.id);
           }
           observer.complete();
         } catch (error) {
