@@ -23,10 +23,6 @@ export function stateGraphFactory(
   vectorStore: PGVectorStore,
   checkpointer: PostgresSaver,
 ) {
-  const retrieveSchema = z.object({
-    query: z.string(),
-  });
-
   const retrieve = tool(
     async ({ query }) => {
       const retrievedDocs = await vectorStore!.similaritySearch(query, 4);
@@ -41,10 +37,53 @@ export function stateGraphFactory(
     {
       name: 'retrieve',
       description: 'Retrieve information related to a query',
-      schema: retrieveSchema,
+      schema: z.object({
+        query: z.string(),
+      }),
       responseFormat: 'content_and_artifact',
     },
   );
+
+  const generateTitle = async ({
+    humanMessage,
+    binaryScore,
+  }: {
+    humanMessage: string;
+    binaryScore: 'yes' | 'no';
+  }) => {
+    if (binaryScore === 'no') return ['', null];
+    const prompt = ChatPromptTemplate.fromTemplate(
+      `You are a system that generates short, descriptive titles for conversations
+      Given the following message from a user:
+      "{message}"
+      Generate a short and descriptive title that summarizes the main topic 
+      of the conversation. The title should be:
+      - Brief (3 to 5 words)
+      - Clear and specific
+      - Title-case (capitalize major words)
+      - No punctuation
+      - No quotes or labels like "Topic:" or "Title:" 
+      `,
+    );
+    const model = llm;
+    const chain = prompt.pipe(model);
+    const aiResponse = await chain.invoke({
+      message: humanMessage,
+    });
+    return ['', aiResponse.content];
+  };
+
+  const generateTitleTool = tool(generateTitle, {
+    name: 'generate_title_tool',
+    description: 'Generates a title based a message from the user',
+    responseFormat: 'content_and_artifact',
+    schema: z.object({
+      humanMessage: z.string().describe('The human message to be summarized'),
+      binaryScore: z
+        .enum(['yes', 'no'])
+        .describe("Relevance score 'yes' or 'no'"),
+    }),
+  });
 
   const checkSubstantiveness = async (
     state: typeof MessagesAnnotation.State,
@@ -56,14 +95,9 @@ export function stateGraphFactory(
         "The 'checkSubstantiveness' node requires the most recent message to be human",
       );
     }
-    const tool = {
-      name: 'give_substantiveness_score',
-      description: 'give a substantiveness score to the user message',
-      schema: z.object({
-        binaryScore: z.string().describe("Relevance score 'yes' or 'no'"),
-      }),
-    };
-    const model = llm.bindTools([tool], { tool_choice: tool.name });
+    const model = llm.bindTools([generateTitleTool], {
+      tool_choice: generateTitleTool.name,
+    });
     const prompt = ChatPromptTemplate.fromTemplate(
       `You are a grader assessing relevance substantiveness of a user message.
     A substantive message:
@@ -79,28 +113,24 @@ export function stateGraphFactory(
       userMessage: lastMessage.content as string,
     });
 
-    const score = aiResponse.tool_calls![0].args.binaryScore;
+    const toolCall = aiResponse.tool_calls![0];
+    const score = toolCall.args.binaryScore;
     if (score === 'yes') {
       console.debug('Is relevant');
     } else if (score === 'no') {
-      console.debug('Is relevant');
+      console.debug('Is Not relevant');
     }
-    return { messages: [aiResponse] };
-  };
-
-  const generateTitle = async (state: typeof MessagesAnnotation.State) => {
-    const { messages } = state;
-    const lastMessage = messages.at(-1)!;
-    if (lastMessage.getType() !== 'ai') {
-      throw new Error(
-        "The 'generateTitle' node requires the most recent message to be human",
-      );
-    }
-    const toolCalls = (lastMessage as AIMessage).tool_calls;
-    if (!toolCalls || !toolCalls.length) {
-      throw new Error('Last message was not a function message');
-    }
-    const score = toolCalls![0].args.binaryScore;
+    const toolResponse: ToolMessage = await generateTitleTool.invoke(toolCall);
+    const resultMessage =
+      score === 'yes'
+        ? [
+            new AIMessage({
+              content: toolResponse.artifact,
+              name: 'title',
+            }),
+          ]
+        : [];
+    return { messages: resultMessage };
   };
 
   const queryOrRespond = async (state: typeof MessagesAnnotation.State) => {
@@ -153,13 +183,11 @@ export function stateGraphFactory(
 
   const graphBuilder = new StateGraph(MessagesAnnotation)
     .addNode('checkSubstantiveness', checkSubstantiveness)
-    .addNode('generateTitle', generateTitle)
     .addNode('queryOrRespond', queryOrRespond)
     .addNode('tools', tools)
     .addNode('generate', generate)
     .addEdge(START, 'checkSubstantiveness')
-    .addEdge('checkSubstantiveness', 'generateTitle')
-    .addEdge('generateTitle', 'queryOrRespond')
+    .addEdge('checkSubstantiveness', 'queryOrRespond')
     .addConditionalEdges('queryOrRespond', toolsCondition, {
       __end__: '__end__',
       tools: 'tools',
