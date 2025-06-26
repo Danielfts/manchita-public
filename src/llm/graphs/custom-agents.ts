@@ -15,6 +15,7 @@ import {
 import { PostgresSaver } from '@langchain/langgraph-checkpoint-postgres';
 import { ToolNode, toolsCondition } from '@langchain/langgraph/prebuilt';
 import { AzureChatOpenAI } from '@langchain/openai';
+import { ChatPromptTemplate } from '@langchain/core/prompts';
 import { z } from 'zod';
 
 export function stateGraphFactory(
@@ -44,6 +45,63 @@ export function stateGraphFactory(
       responseFormat: 'content_and_artifact',
     },
   );
+
+  const checkSubstantiveness = async (
+    state: typeof MessagesAnnotation.State,
+  ) => {
+    const { messages } = state;
+    const lastMessage = messages.at(-1)!;
+    if (lastMessage.getType() !== 'human') {
+      throw new Error(
+        "The 'checkSubstantiveness' node requires the most recent message to be human",
+      );
+    }
+    const tool = {
+      name: 'give_substantiveness_score',
+      description: 'give a substantiveness score to the user message',
+      schema: z.object({
+        binaryScore: z.string().describe("Relevance score 'yes' or 'no'"),
+      }),
+    };
+    const model = llm.bindTools([tool], { tool_choice: tool.name });
+    const prompt = ChatPromptTemplate.fromTemplate(
+      `You are a grader assessing relevance substantiveness of a user message.
+    A substantive message:
+      - Introduces a clear topic, question, or task
+      - Goes beyond greetings, small talk, or filler
+      - Indicates intent for meaningful interaction or action
+    Here is the user's message: {userMessage}
+    Respond with one word only: 'yes' or 'no'
+    `,
+    );
+    const chain = prompt.pipe(model);
+    const aiResponse = await chain.invoke({
+      userMessage: lastMessage.content as string,
+    });
+
+    const score = aiResponse.tool_calls![0].args.binaryScore;
+    if (score === 'yes') {
+      console.debug('Is relevant');
+    } else if (score === 'no') {
+      console.debug('Is relevant');
+    }
+    return { messages: [aiResponse] };
+  };
+
+  const generateTitle = async (state: typeof MessagesAnnotation.State) => {
+    const { messages } = state;
+    const lastMessage = messages.at(-1)!;
+    if (lastMessage.getType() !== 'ai') {
+      throw new Error(
+        "The 'generateTitle' node requires the most recent message to be human",
+      );
+    }
+    const toolCalls = (lastMessage as AIMessage).tool_calls;
+    if (!toolCalls || !toolCalls.length) {
+      throw new Error('Last message was not a function message');
+    }
+    const score = toolCalls![0].args.binaryScore;
+  };
 
   const queryOrRespond = async (state: typeof MessagesAnnotation.State) => {
     const llmWithTools = llm.bindTools([retrieve]);
@@ -94,10 +152,14 @@ export function stateGraphFactory(
   };
 
   const graphBuilder = new StateGraph(MessagesAnnotation)
+    .addNode('checkSubstantiveness', checkSubstantiveness)
+    .addNode('generateTitle', generateTitle)
     .addNode('queryOrRespond', queryOrRespond)
     .addNode('tools', tools)
     .addNode('generate', generate)
-    .addEdge(START, 'queryOrRespond')
+    .addEdge(START, 'checkSubstantiveness')
+    .addEdge('checkSubstantiveness', 'generateTitle')
+    .addEdge('generateTitle', 'queryOrRespond')
     .addConditionalEdges('queryOrRespond', toolsCondition, {
       __end__: '__end__',
       tools: 'tools',
