@@ -34,6 +34,15 @@ export class ChatService {
     this._chatSummaries.set(summaries);
   }
 
+  updateChatTitle(chatId: string, title: string) {
+    this._chatSummaries.update((summaries) =>
+      summaries.map((item) => {
+        if (item.id === chatId) item.name = title;
+        return item;
+      })
+    );
+  }
+
   requestChatHistory() {
     const url = `${this.apiUrl}/chats`;
     return this.http.get<ApiResponse<ChatSessionDTO[]>>(url);

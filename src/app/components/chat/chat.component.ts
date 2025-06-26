@@ -55,7 +55,8 @@ export class ChatComponent implements OnInit, OnDestroy {
   }
 
   async handlePromptSend() {
-    if (!this.chatId || this.prompt.value.trim() === '' || !this.allowSubmit())
+    const chatId = this.chatId;
+    if (!chatId || this.prompt.value.trim() === '' || !this.allowSubmit())
       return;
     this.responsePending.set(true);
     let latestPrompt = this.prompt.value;
@@ -71,12 +72,15 @@ export class ChatComponent implements OnInit, OnDestroy {
       ]);
       if (!navigation_complete) return;
     }
-    this.service.requestLlmInteracion(this.chatId, latestPrompt).subscribe({
+    this.service.requestLlmInteracion(chatId, latestPrompt).subscribe({
       next: (data) => {
         this.messages.update((current) => {
           current.push(data);
           return current;
         });
+        if (data.type === 'title') {
+          this.service.updateChatTitle(chatId!, data.content);
+        }
       },
       complete: () => {
         this.responsePending.set(false);

@@ -22,6 +22,9 @@ export class ChatBubbleComponent {
       case 'tool':
         bubbleClass = 'tool-message';
         break;
+      case 'title':
+        bubbleClass = 'title-message';
+        break;
 
       default:
         break;

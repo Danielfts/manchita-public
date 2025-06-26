@@ -37,7 +37,7 @@
     <hr />
     <div id="chats-section" class="chats-section">
       <ul class="nav nav-pills flex-column mb-auto overflow-visible">
-        @for (item of chatSummaries(); track item.id ; let i = $index) {
+        @for (item of chatSummaries(); track item ; let i = $index) {
         <li
           class="nav-item"
           ngbDropdown
