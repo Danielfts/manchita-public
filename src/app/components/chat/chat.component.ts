@@ -12,11 +12,17 @@ import { ChatService } from '../../services';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ChatBubbleComponent } from './chat-bubble/chat-bubble.component';
 import { Interaction } from '../../domain/chat-detail.dto';
+import { ToolBubbleComponent } from './tool-bubble/tool-bubble.component';
 
 @Component({
   selector: 'app-chat',
   standalone: true,
-  imports: [FormsModule, ChatBubbleComponent, ReactiveFormsModule],
+  imports: [
+    FormsModule,
+    ChatBubbleComponent,
+    ReactiveFormsModule,
+    ToolBubbleComponent,
+  ],
   templateUrl: './chat.component.html',
   styleUrl: './chat.component.scss',
 })

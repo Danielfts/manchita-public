@@ -5,8 +5,6 @@ import { Component } from '@angular/core';
   standalone: true,
   imports: [],
   templateUrl: './tool-bubble.component.html',
-  styleUrl: './tool-bubble.component.scss'
+  styleUrl: './tool-bubble.component.scss',
 })
-export class ToolBubbleComponent {
-
-}
+export class ToolBubbleComponent {}

@@ -1,8 +1,10 @@
 <div class="container-sm chat-container">
   <div class="row thread-row">
-    @for (item of messages(); track $index) {
+    @for (item of messages(); track $index) { @if (item.type !== "tool") {
     <app-chat-bubble [message]="item"></app-chat-bubble>
-    }
+    } @else {
+    <app-tool-bubble></app-tool-bubble>
+    } }
   </div>
   <div class="row prompt-row mw-100 mb-3">
     <div class="mb-3 p-0">
