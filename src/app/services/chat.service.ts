@@ -20,8 +20,8 @@ export class ChatService {
 
   chatSummaries = this._chatSummaries.asReadonly();
 
-  addChatSummary(chat: ChatSessionDTO) {
-    this._chatSummaries.update((summaries) => [...summaries, chat]);
+  addChatSummaryToStart(chat: ChatSessionDTO) {
+    this._chatSummaries.update((summaries) => [chat, ...summaries]);
   }
 
   removeChatSummary(chatId: string) {

@@ -78,6 +78,13 @@
   right: 1rem;
 }
 
+.chat-title {
+  display: inline-block;
+  max-width: 90%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 // Prevent ngbDropdownToggle from adding default dropdown styling
 ::ng-deep .nav-link.dropdown-toggle::after {
   display: none !important;

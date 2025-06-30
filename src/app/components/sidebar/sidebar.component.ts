@@ -57,7 +57,7 @@ export class SidebarComponent implements OnInit {
       const data = response.data;
       console.debug('Chat Created successfully');
       this.toastService.show('Chat creado exitosamente', '');
-      this.chatService.addChatSummary(response.data);
+      this.chatService.addChatSummaryToStart(response.data);
       this.router.navigate(['home', 'chat', data.id]);
     });
   }

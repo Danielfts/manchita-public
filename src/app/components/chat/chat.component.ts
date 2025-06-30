@@ -55,8 +55,7 @@ export class ChatComponent implements OnInit, OnDestroy {
   }
 
   async handlePromptSend() {
-    const chatId = this.chatId;
-    if (!chatId || this.prompt.value.trim() === '' || !this.allowSubmit())
+    if (!this.chatId || this.prompt.value.trim() === '' || !this.allowSubmit())
       return;
     this.responsePending.set(true);
     let latestPrompt = this.prompt.value;
@@ -64,7 +63,7 @@ export class ChatComponent implements OnInit, OnDestroy {
     if (this.isNewChat() && !this.contentLoaded()) {
       const response = await this.service.createChat();
       this.chatId = response.data.id;
-      this.service.addChatSummary(response.data);
+      this.service.addChatSummaryToStart(response.data);
       const navigation_complete = await this.router.navigate([
         'home',
         'chat',
@@ -72,14 +71,14 @@ export class ChatComponent implements OnInit, OnDestroy {
       ]);
       if (!navigation_complete) return;
     }
-    this.service.requestLlmInteracion(chatId, latestPrompt).subscribe({
+    this.service.requestLlmInteracion(this.chatId, latestPrompt).subscribe({
       next: (data) => {
         this.messages.update((current) => {
           current.push(data);
           return current;
         });
         if (data.type === 'title') {
-          this.service.updateChatTitle(chatId!, data.content);
+          this.service.updateChatTitle(this.chatId!, data.content);
         }
       },
       complete: () => {

@@ -50,7 +50,9 @@
             routerLinkActive="active"
             [routerLink]="['chat', item.id]"
           >
-            {{ item.name | titlecase }}
+            <span class="chat-title">
+              {{ item.name | titlecase }}
+            </span>
             <span
               [id]="'dropdowntrigger' + i"
               class="chat-context-menu"
