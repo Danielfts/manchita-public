@@ -1,6 +1,11 @@
 import { PDFLoader } from '@langchain/community/document_loaders/fs/pdf';
 import { PGVectorStore } from '@langchain/community/vectorstores/pgvector';
-import { AIMessage, BaseMessage, isAIMessage } from '@langchain/core/messages';
+import {
+  AIMessage,
+  BaseMessage,
+  isAIMessage,
+  ToolMessage,
+} from '@langchain/core/messages';
 import { RecursiveCharacterTextSplitter } from '@langchain/textsplitters';
 import {
   ConflictException,
@@ -15,6 +20,7 @@ import { IConfiguration } from 'src/config/configuration';
 import { getLlmComponents } from './graphs/llm';
 import { stateGraphFactory } from './graphs/custom-agents';
 import { reactAgentFactory } from './graphs/react-agent';
+import { Document } from '@langchain/core/documents';
 
 @Injectable()
 export class LlmService {
@@ -112,7 +118,14 @@ export class LlmService {
     message: string,
     chatId: string,
     agent: boolean = false,
-  ): Promise<Observable<{ content: string; type: string }>> => {
+  ): Promise<
+    Observable<{
+      content: string;
+      type: string;
+      name: string;
+      artifact: object;
+    }>
+  > => {
     this.getIsReady();
     const humanMessage = { messages: [{ role: 'user', content: message }] };
     const graph = agent ? this.agentGraph : this.graph;
@@ -130,9 +143,17 @@ export class LlmService {
             if (streamedMessageIds.has(lastMessage.id)) continue;
             const type =
               lastMessage.name === 'title' ? 'title' : lastMessage.getType();
+            let artifact: Document[] | undefined = undefined;
+            if (
+              lastMessage instanceof ToolMessage &&
+              lastMessage.name === 'retrieve'
+            )
+              artifact = lastMessage.artifact;
             observer.next({
+              name: lastMessage.name,
               content: lastMessage.content,
               type: type,
+              artifact,
             });
             streamedMessageIds.add(lastMessage.id);
           }
@@ -142,7 +163,12 @@ export class LlmService {
         }
       })();
     });
-    return streamObservable as Observable<{ content: string; type: string }>;
+    return streamObservable as Observable<{
+      content: string;
+      type: string;
+      name: string;
+      artifact: object;
+    }>;
   };
 
   public async dummyInvoke(message: string, chatId: string) {
