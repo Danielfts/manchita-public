@@ -5,7 +5,7 @@ import {
   SystemMessage,
   ToolMessage,
 } from '@langchain/core/messages';
-import { tool } from '@langchain/core/tools';
+import { Tool, tool } from '@langchain/core/tools';
 import {
   END,
   MessagesAnnotation,
@@ -143,20 +143,16 @@ export function stateGraphFactory(
 
   const generate = async (state: typeof MessagesAnnotation.State) => {
     // get generated tool messages
-    let recentToolMessages = [];
-    for (let i = state['messages'].length - 1; i >= 0; i--) {
-      let message = state['messages'][i];
-      if (message instanceof ToolMessage) {
-        recentToolMessages.push(message);
-      } else {
-        break;
-      }
-    }
-    // sort from oldest to newest
-    let toolMessages = recentToolMessages.reverse();
+    const stateMessages = state.messages;
+    let recentToolMessages: ToolMessage[] = stateMessages.filter(
+      (message): message is ToolMessage =>
+        message instanceof ToolMessage && message.name == 'retrieve',
+    );
 
     // Format into prompt
-    const docsContent = toolMessages.map((doc) => doc.content).join('\n');
+    const docsContent = recentToolMessages
+      .map((toolMessage) => toolMessage.content)
+      .join('\n');
     const systemMessageContent =
       'You are an assistant for question-answering tasks. ' +
       'Use the following pieces of retrieved context to answer' +
