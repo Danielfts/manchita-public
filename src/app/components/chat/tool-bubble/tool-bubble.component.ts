@@ -1,6 +1,7 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { SourcesModalComponent } from '../sources-modal/sources-modal.component';
+import { Interaction } from '../../../domain/chat-detail.dto';
 
 @Component({
   selector: 'app-tool-bubble',
@@ -11,7 +12,7 @@ import { SourcesModalComponent } from '../sources-modal/sources-modal.component'
 })
 export class ToolBubbleComponent {
   modalService = inject(NgbModal);
-
+  toolMessage = signal<Interaction | null>(null);
   open() {
     const modalRef = this.modalService.open(SourcesModalComponent);
   }
