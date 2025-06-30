@@ -80,6 +80,7 @@ export class ChatComponent implements OnInit, OnDestroy {
         if (data.type === 'title') {
           this.service.updateChatTitle(this.chatId!, data.content);
         }
+        this.service.moveChatSummaryToStart(this.chatId!);
       },
       complete: () => {
         this.responsePending.set(false);

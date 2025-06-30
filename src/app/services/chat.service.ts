@@ -24,6 +24,14 @@ export class ChatService {
     this._chatSummaries.update((summaries) => [chat, ...summaries]);
   }
 
+  moveChatSummaryToStart(chatId: string) {
+    this._chatSummaries.update((summaries) => {
+      const indexToMove = summaries.findIndex((item) => item.id === chatId);
+      const chatSummary = summaries.splice(indexToMove);
+      return [...chatSummary, ...summaries];
+    });
+  }
+
   removeChatSummary(chatId: string) {
     this._chatSummaries.update((summaries) =>
       summaries.filter((chat) => chat.id !== chatId)
