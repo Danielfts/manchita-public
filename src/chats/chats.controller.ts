@@ -9,6 +9,7 @@ import {
   Query,
   MessageEvent,
   Res,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import { ChatsService } from './chats.service';
 import { CreateChatDto } from './dto/create-chat.dto';
@@ -29,7 +30,7 @@ export class ChatsController {
 
   @Sse(':id/prompt')
   async promptLlm(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Query() query: PromptDto,
   ): Promise<Observable<MessageEvent>> {
     const stream = (
@@ -71,12 +72,15 @@ export class ChatsController {
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
+  findOne(@Param('id', ParseUUIDPipe) id: string) {
     return this.chatsService.findOne(id);
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string, @RequestUserId() doneBy: string) {
+  remove(
+    @Param('id', ParseUUIDPipe) id: string,
+    @RequestUserId() doneBy: string,
+  ) {
     return this.chatsService.remove(id, doneBy);
   }
 }
