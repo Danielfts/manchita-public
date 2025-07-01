@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, input, signal } from '@angular/core';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { SourcesModalComponent } from '../sources-modal/sources-modal.component';
 import { Interaction } from '../../../domain/chat-detail.dto';
@@ -12,8 +12,10 @@ import { Interaction } from '../../../domain/chat-detail.dto';
 })
 export class ToolBubbleComponent {
   modalService = inject(NgbModal);
-  toolMessage = signal<Interaction | null>(null);
+  toolMessage = input<Interaction | null>(null);
   open() {
     const modalRef = this.modalService.open(SourcesModalComponent);
+    console.debug(this.toolMessage()?.artifact);
+    modalRef.componentInstance.interaction.set(this.toolMessage());
   }
 }

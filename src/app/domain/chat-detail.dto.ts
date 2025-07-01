@@ -2,7 +2,7 @@ import UserDto from './user.dto';
 
 export interface Interaction {
   name?: string;
-  artifact?: { pageContent: string; metadata: Record<string, any> };
+  artifact?: { pageContent: string; metadata: Record<string, any> }[];
   content: string;
   type: 'human' | 'ai' | 'tool' | string;
 }

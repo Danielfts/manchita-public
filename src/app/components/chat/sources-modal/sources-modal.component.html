@@ -1,2 +1,24 @@
 <div class="modal-header"><h4>Fuentes</h4></div>
-<div class="modal-body">Hola</div>
+<div class="modal-body">
+  <div class="list-group list-group-flush">
+    @for (item of formattedSources(); track $index) {
+    <div class="list-group-item">
+      <div class="ms-2 me-auto">
+        <div class="fw-bold">
+          {{ item.filename }}
+        </div>
+        <a [href]="item.url">
+          {{ item.url }}
+        </a>
+      </div>
+      <ul class="list-group">
+        @for (section of item.sections; track $index) {
+        <li class="list-group-item">
+          Página: {{ section.pageNumber }} ({{ section.from }}-{{ section.to }})
+        </li>
+        }
+      </ul>
+    </div>
+    }
+  </div>
+</div>
