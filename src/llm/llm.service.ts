@@ -1,5 +1,7 @@
+import { DocxLoader } from '@langchain/community/document_loaders/fs/docx';
 import { PDFLoader } from '@langchain/community/document_loaders/fs/pdf';
 import { PGVectorStore } from '@langchain/community/vectorstores/pgvector';
+import { Document } from '@langchain/core/documents';
 import {
   AIMessage,
   BaseMessage,
@@ -17,10 +19,10 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { concatMap, delay, Observable, of } from 'rxjs';
 import { IConfiguration } from 'src/config/configuration';
-import { getLlmComponents } from './graphs/llm';
+import FileExtension from './file-extensions';
 import { stateGraphFactory } from './graphs/custom-agents';
+import { getLlmComponents } from './graphs/llm';
 import { reactAgentFactory } from './graphs/react-agent';
-import { Document } from '@langchain/core/documents';
 
 @Injectable()
 export class LlmService {
@@ -74,7 +76,6 @@ export class LlmService {
         console.debug('Deleted vector store');
       } catch (error) {
         console.error('Could not delete documents');
-        // this.vectorStore = new MemoryVectorStore(this.embeddings);
         throw new InternalServerErrorException('Could not reset Vector Store');
       }
     }
@@ -82,12 +83,31 @@ export class LlmService {
       fs.readFileSync(this.documentIndexPath, 'utf8'),
     );
     console.debug(fileList);
-    const loadPromises = [];
+    const loadPromises: Promise<Document[]>[] = [];
     for (const file of fileList) {
       const filePath = path.join(this.documentsPath, file);
-      const loader = new PDFLoader(filePath); // TODO currently only supports pdf docs
-      const load = loader.load();
-      loadPromises.push(load);
+      const fileExtension = file.split('.').pop();
+      switch (fileExtension) {
+        case FileExtension.PDF: {
+          const pdfLoader = new PDFLoader(filePath);
+          const load = pdfLoader.load();
+          loadPromises.push(load);
+          break;
+        }
+        case FileExtension.DOCX: {
+          const wordLoader = new DocxLoader(filePath);
+          const load = wordLoader.load();
+          loadPromises.push(load);
+          break;
+        }
+        case FileExtension.XLSX: {
+          break;
+        }
+
+        default: {
+          break;
+        }
+      }
     }
     const loadedDocuments = await Promise.all(loadPromises);
     console.debug(loadedDocuments[0][0]);
@@ -100,19 +120,6 @@ export class LlmService {
       await this.vectorStore!.addDocuments(allSplits);
     }
   }
-
-  private prettyPrint = (message: BaseMessage) => {
-    let txt = `[${message.getType()}]: ${message.content}`;
-    if ((isAIMessage(message) && message.tool_calls?.length) || 0 > 0) {
-      const tool_calls = (message as AIMessage)?.tool_calls
-        ?.map((tc) => {
-          return `- ${tc.name}(${JSON.stringify(tc.args)})`;
-        })
-        .join('\n');
-      txt += `\nTools: \n${tool_calls}`;
-    }
-    console.debug(txt);
-  };
 
   public invoke = async (
     message: string,
