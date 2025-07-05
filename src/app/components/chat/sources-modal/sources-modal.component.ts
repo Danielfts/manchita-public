@@ -28,14 +28,18 @@ interface FormattedSource {
   templateUrl: './sources-modal.component.html',
   styleUrl: './sources-modal.component.scss',
 })
-export class SourcesModalComponent implements OnChanges {
+export class SourcesModalComponent {
   public interaction = signal<Interaction | null>(null);
   formattedSources = computed(() => {
     const uniqueSources = new Map<string, FormattedSource>();
-    for (const doc of this.interaction()!.artifact!) {
+    const documents = this.interaction()!.artifact!;
+    for (const doc of documents) {
       const source = doc.metadata['source'];
       const filename = source.split('/').pop() || source;
-      const { lines, pageNumber } = doc.metadata['loc'];
+      const { lines, pageNumber } = doc.metadata.loc || {
+        lines: { from: 0, to: 0 },
+        pageNumber: 0,
+      };
       const { from, to } = lines;
       if (uniqueSources.has(source)) {
         uniqueSources.get(source)?.sections.push({ from, to, pageNumber });
@@ -51,10 +55,4 @@ export class SourcesModalComponent implements OnChanges {
       a.filename.localeCompare(b.filename)
     );
   });
-
-  ngOnChanges(changes: SimpleChanges): void {
-    console.debug(changes);
-    // if (changes['interaction']) {
-    // }
-  }
 }

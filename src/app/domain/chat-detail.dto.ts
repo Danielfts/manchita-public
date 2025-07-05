@@ -1,8 +1,24 @@
 import UserDto from './user.dto';
 
+export interface SourceMetadata {
+  source: string;
+  loc?: {
+    lines: {
+      from: number | string;
+      to: number | string;
+    };
+    pageNumber: string | number;
+  };
+}
+
+export interface SourceDocument {
+  pageContent: string;
+  metadata: SourceMetadata;
+}
+
 export interface Interaction {
   name?: string;
-  artifact?: { pageContent: string; metadata: Record<string, any> }[];
+  artifact?: SourceDocument[];
   content: string;
   type: 'human' | 'ai' | 'tool' | string;
 }
