@@ -68,6 +68,10 @@ export class LlmService {
   }
 
   public async loadDocuments() {
+    const splitter = new RecursiveCharacterTextSplitter({
+      chunkSize: 1000,
+      chunkOverlap: 200,
+    });
     this.getIsReady();
     const isEmpty = false;
     if (!isEmpty) {
@@ -90,13 +94,17 @@ export class LlmService {
       switch (fileExtension) {
         case FileExtension.PDF: {
           const pdfLoader = new PDFLoader(filePath);
-          const load = pdfLoader.load();
+          const load = pdfLoader
+            .load()
+            .then((docs) => splitter.splitDocuments(docs));
           loadPromises.push(load);
           break;
         }
         case FileExtension.DOCX: {
           const wordLoader = new DocxLoader(filePath);
-          const load = wordLoader.load();
+          const load = wordLoader
+            .load()
+            .then((docs) => splitter.splitDocuments(docs));
           loadPromises.push(load);
           break;
         }
@@ -125,15 +133,8 @@ export class LlmService {
       }
     }
     const loadedDocuments = await Promise.all(loadPromises);
+    await this.vectorStore!.addDocuments(loadedDocuments.flat());
     console.debug(loadedDocuments[0][0]);
-    const splitter = new RecursiveCharacterTextSplitter({
-      chunkSize: 1000,
-      chunkOverlap: 220, // TODO find optimal values, this are arbitrary for now
-    });
-    for (const docList of loadedDocuments) {
-      const allSplits = await splitter.splitDocuments(docList);
-      await this.vectorStore!.addDocuments(allSplits);
-    }
   }
 
   public invoke = async (
