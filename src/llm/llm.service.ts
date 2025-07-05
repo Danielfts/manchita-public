@@ -100,6 +100,21 @@ export class LlmService {
           loadPromises.push(load);
           break;
         }
+        case FileExtension.JSON: {
+          // Load pre-formatted documents
+          const documentList: Document[] = JSON.parse(
+            fs.readFileSync(filePath, 'utf-8'),
+          );
+          const documents = documentList.map(
+            (doc) =>
+              new Document({
+                pageContent: doc['pageContent'],
+                metadata: doc.metadata,
+              }),
+          );
+          loadPromises.push(Promise.resolve(documents));
+          break;
+        }
         case FileExtension.XLSX: {
           break;
         }
