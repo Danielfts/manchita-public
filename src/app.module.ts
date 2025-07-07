@@ -19,6 +19,8 @@ import { APP_GUARD } from '@nestjs/core';
 import { JwtAuthGuard } from './auth/guards/jwt-auth/jwt-auth.guard';
 import { LlmModule } from './llm/llm.module';
 import { MedalModule } from './medal/medal.module';
+import { ServeStaticModule } from '@nestjs/serve-static';
+import { join } from 'path';
 
 @Module({
   imports: [
@@ -26,6 +28,13 @@ import { MedalModule } from './medal/medal.module';
       load: [configuration],
       isGlobal: true,
       validationSchema: configSchema,
+    }),
+    ServeStaticModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (configServcie: ConfigService<IConfiguration>) => {
+        return [{ rootPath: configServcie.get('webAppPath') }];
+      },
     }),
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
