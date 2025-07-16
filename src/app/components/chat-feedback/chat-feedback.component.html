@@ -18,5 +18,43 @@
 </div>
 
 <ng-template #popContent>
-  <button class="btn btn-sm btn-primary">¿Enviar comentarios?</button>
+  <button
+    class="btn btn-sm btn-primary"
+    (click)="openCommentsModal(modalContent)"
+  >
+    ¿Enviar comentarios?
+  </button>
+</ng-template>
+
+<ng-template #modalContent let-modal>
+  <div class="modal-header">Enviar comentarios</div>
+  <div class="modal-body">
+    <div class="mb-3">
+      <label for="text-area" class="form-label"
+        >¿Qué pudo ser mejor en esta respuesta?</label
+      >
+      <textarea
+        class="form-control"
+        id="text-area"
+        rows="3"
+        #textArea
+      ></textarea>
+    </div>
+  </div>
+  <div class="modal-footer">
+    <button
+      type="button"
+      class="btn btn-outline-secondary"
+      (click)="modal.dismiss('cancel click')"
+    >
+      Cancelar
+    </button>
+    <button
+      type="button"
+      class="btn btn-primary"
+      (click)="modal.close(textArea.value)"
+    >
+      Enviar
+    </button>
+  </div>
 </ng-template>

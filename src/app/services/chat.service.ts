@@ -104,6 +104,15 @@ export class ChatService {
     return firstValueFrom(request$);
   }
 
+  updateMessageComment(chatId: string, messageId: string, comment: string) {
+    const url = `${this.apiUrl}/chats/${chatId}/messages/${messageId}/comment`;
+    const body = {
+      comment,
+    };
+    const request$ = this.http.post<ApiResponse<any>>(url, body);
+    return firstValueFrom(request$);
+  }
+
   requestLlmInteracion(
     chatId: string,
     prompt: string

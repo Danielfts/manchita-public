@@ -1,25 +1,42 @@
-import { Component, computed, input, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  inject,
+  input,
+  signal,
+  TemplateRef,
+} from '@angular/core';
 import { Interaction, ReactionType } from '../../domain/chat-detail.dto';
 import { ApiResponse } from '../../domain';
-import { NgbPopoverModule } from '@ng-bootstrap/ng-bootstrap';
+import { NgbModal, NgbPopoverModule } from '@ng-bootstrap/ng-bootstrap';
+import { MatStepContent } from '@angular/material/stepper';
 
 @Component({
   selector: 'app-chat-feedback',
   standalone: true,
-  imports: [NgbPopoverModule],
+  imports: [NgbPopoverModule, MatStepContent],
   templateUrl: './chat-feedback.component.html',
   styleUrl: './chat-feedback.component.scss',
 })
 export class ChatFeedbackComponent {
+  private modalService = inject(NgbModal);
   ReactionType = ReactionType;
   interaction = input<Interaction>();
   chatId = input<string>();
   handleReaction =
-    input<
+    input.required<
       (
         chatId: string,
         messageId: string,
         reaction: ReactionType
+      ) => Promise<ApiResponse<any>>
+    >();
+  handleComment =
+    input.required<
+      (
+        chatId: string,
+        messageId: string,
+        comment: string
       ) => Promise<ApiResponse<any>>
     >();
   optimisticReactionValue = signal<ReactionType | null>(null);
@@ -56,5 +73,15 @@ export class ChatFeedbackComponent {
       this.interaction()?.id!,
       reactionType
     );
+  }
+
+  openCommentsModal(content: TemplateRef<any>) {
+    this.modalService
+      .open(content, { centered: true })
+      .result.then((result: string) => {
+        console.debug(result);
+        this.handleComment()(this.chatId()!, this.interaction()?.id!, result);
+      })
+      .catch(() => {});
   }
 }

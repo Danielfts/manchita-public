@@ -108,6 +108,14 @@ export class ChatComponent implements OnInit, OnDestroy {
     );
   };
 
+  handleComment = async (
+    chatId: string,
+    messageId: string,
+    comment: string
+  ) => {
+    return await this.service.updateMessageComment(chatId, messageId, comment);
+  };
+
   // Lifecycle methods
   constructor() {
     this.prompt.valueChanges.subscribe((value) => {
