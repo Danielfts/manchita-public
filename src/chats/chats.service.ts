@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { CreateChatDto } from './dto/create-chat.dto';
 import { Repository } from 'typeorm';
 import { Chat } from './entities/chat.entity';
@@ -6,6 +6,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { LlmService } from 'src/llm/llm.service';
 import { filter, finalize, tap } from 'rxjs';
 import { Interaction } from './dto/interaction';
+import { ReactionType } from './dto/reaction.dto';
 
 @Injectable()
 export class ChatsService {
@@ -73,5 +74,29 @@ export class ChatsService {
   async remove(id: string, userId: string) {
     const chat = await this.chatRepository.findOneByOrFail({ id, userId });
     return this.chatRepository.remove(chat);
+  }
+
+  async setMessageReaction(
+    chatId: string,
+    messageId: string,
+    reaction: ReactionType,
+    userId: string,
+  ) {
+    const chat = await this.chatRepository.findOneOrFail({
+      where: { id: chatId, userId },
+    });
+    let modified = false;
+    for (const interaction of chat.thread) {
+      if (interaction.id === messageId) {
+        interaction.reaction = reaction;
+        modified = true;
+        break;
+      }
+    }
+    if (modified) {
+      await this.chatRepository.save(chat);
+      return;
+    }
+    throw new NotFoundException('Message not found');
   }
 }

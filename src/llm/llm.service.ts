@@ -23,6 +23,7 @@ import { FileListDto } from './file-list.dto';
 import { validateSync } from 'class-validator';
 import { DocumentListDto } from './document-list.dto';
 import { IterableReadableStream } from '@langchain/core/utils/stream';
+import { Interaction } from 'src/chats/dto/interaction';
 
 @Injectable()
 export class LlmService {
@@ -202,13 +203,7 @@ export class LlmService {
       };
       void processStream();
     });
-    return streamObservable as Observable<{
-      id: string | undefined;
-      content: string;
-      type: string;
-      name: string;
-      artifact: object;
-    }>;
+    return streamObservable as Observable<Interaction>;
   };
 
   public dummyInvoke = (message: string, _chatId: string) => {
@@ -226,13 +221,7 @@ export class LlmService {
       concatMap((value, _index) => of(value).pipe(delay(500))),
     );
     return Promise.resolve(streamObservable) as Promise<
-      Observable<{
-        id: string | undefined;
-        content: string;
-        type: string;
-        name: string;
-        artifact: object;
-      }>
+      Observable<Interaction>
     >;
   };
 

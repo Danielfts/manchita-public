@@ -20,6 +20,7 @@ import { concat, map, Observable, of } from 'rxjs';
 import { SkipJwt } from 'src/auth/decorators/public.decorator';
 import { LlmService } from 'src/llm/llm.service';
 import { Response } from 'express';
+import { ReactionDto } from './dto/reaction.dto';
 
 @Controller('chats')
 export class ChatsController {
@@ -82,5 +83,20 @@ export class ChatsController {
     @RequestUserId() doneBy: string,
   ) {
     return this.chatsService.remove(id, doneBy);
+  }
+
+  @Post(':chatId/messages/:messageId/reaction')
+  setMessageReaction(
+    @Param('chatId', ParseUUIDPipe) chatId: string,
+    @Param('messageId') messageId: string,
+    @Body() reactionDto: ReactionDto,
+    @RequestUserId() userId: string,
+  ) {
+    return this.chatsService.setMessageReaction(
+      chatId,
+      messageId,
+      reactionDto.reaction,
+      userId,
+    );
   }
 }

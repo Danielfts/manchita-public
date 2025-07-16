@@ -1,6 +1,10 @@
+import { ReactionType } from './reaction.dto';
+
 export type Interaction = {
   id: string | undefined;
   content: string;
   type: string; //'human' | 'ai' | 'tool';
-  index?: number;
+  name: string;
+  artifact: object;
+  reaction: ReactionType;
 };
