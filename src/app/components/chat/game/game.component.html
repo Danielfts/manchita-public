@@ -1,5 +1,8 @@
 <mat-stepper #stepper style="margin: 1rem 0rem">
   @for (item of chapterNames(); track $index) {
-  <mat-step [label]="item"> </mat-step>
+  <mat-step [label]="item" [state]="'current'"> </mat-step>
   }
+  <ng-template matStepperIcon="current">
+    <mat-icon fontIcon="location_on"></mat-icon>
+  </ng-template>
 </mat-stepper>
