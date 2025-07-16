@@ -24,6 +24,7 @@ import { validateSync } from 'class-validator';
 import { DocumentListDto } from './document-list.dto';
 import { IterableReadableStream } from '@langchain/core/utils/stream';
 import { Interaction } from 'src/chats/dto/interaction';
+import { ReactionType } from 'src/chats/dto/reaction.dto';
 
 @Injectable()
 export class LlmService {
@@ -193,6 +194,7 @@ export class LlmService {
               content: lastMessage.content,
               type: type,
               artifact,
+              reaction: ReactionType.NONE,
             });
             streamedMessageIds.add(lastMessage.id);
           }
