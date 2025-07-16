@@ -1,1 +1,5 @@
-<p>game works!</p>
+<mat-stepper #stepper style="margin: 1rem 0rem">
+  @for (item of chapterNames(); track $index) {
+  <mat-step [label]="item"> </mat-step>
+  }
+</mat-stepper>
