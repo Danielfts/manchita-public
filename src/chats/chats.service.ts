@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { CreateChatDto } from './dto/create-chat.dto';
-import { UpdateChatDto } from './dto/update-chat.dto';
 import { Repository } from 'typeorm';
 import { Chat } from './entities/chat.entity';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -69,10 +68,6 @@ export class ChatsService {
   findOne(id: string) {
     const thread = this.chatRepository.findOneByOrFail({ id });
     return thread;
-  }
-
-  update(id: number, updateChatDto: UpdateChatDto) {
-    return `This action updates a #${id} chat`;
   }
 
   async remove(id: string, userId: string) {
