@@ -2,26 +2,14 @@
   <button
     aria-label="me gusta"
     class="btn btn-sm"
-    (click)="
-      handleReaction()!(
-        this.chatId()!,
-        this.interaction()?.id!,
-        ReactionType.LIKE
-      )
-    "
+    (click)="handleReactionButtonPress(ReactionType.LIKE)"
   >
     <i class="bi" [class]="thumbsUpClasses()"></i>
   </button>
   <button
     aria-label="no me gusta"
     class="btn btn-sm"
-    (click)="
-      handleReaction()!(
-        this.chatId()!,
-        this.interaction()?.id!,
-        ReactionType.DISLIKE
-      )
-    "
+    (click)="handleReactionButtonPress(ReactionType.DISLIKE)"
   >
     <i class="bi" [class]="thumbsDownClasses()"></i>
   </button>
