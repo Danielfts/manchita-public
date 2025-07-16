@@ -1,8 +1,5 @@
+import { Interaction } from './chat-detail.dto';
+
 export default interface ChatChunkDto {
-  data:
-    | {
-        content: string;
-        type: string;
-      }
-    | string;
+  data: Interaction | string;
 }

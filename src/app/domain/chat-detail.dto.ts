@@ -16,11 +16,19 @@ export interface SourceDocument {
   metadata: SourceMetadata;
 }
 
+export enum ReactionType {
+  LIKE = 'like',
+  DISLIKE = 'dislike',
+  NONE = 'none',
+}
+
 export interface Interaction {
+  id: string | undefined;
   name?: string;
   artifact?: SourceDocument[];
   content: string;
   type: 'human' | 'ai' | 'tool' | string;
+  reaction: ReactionType;
 }
 
 export interface ChatDetailDto {
