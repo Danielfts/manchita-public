@@ -37,6 +37,20 @@ export class SidebarComponent implements OnInit {
   // inputs
   chatSummaries = this.chatService.chatSummaries;
   // state
+  mode = signal<'chat' | 'game' | 'pro' | null>(null);
+  newButtonLabel = computed(() => {
+    const mode = this.mode();
+    switch (mode) {
+      case 'chat':
+        return 'Nuevo Chat';
+      case 'game':
+        return 'Nueva Sesión';
+      case 'pro':
+        return 'Nueva Sesión';
+      default:
+        return '?';
+    }
+  });
   profile = this.authService.profile;
   userName = computed(() => {
     const profileValue = this.profile();
@@ -83,5 +97,21 @@ export class SidebarComponent implements OnInit {
 
   ngOnInit(): void {
     this.getChatHistory();
+    const route = this.route.snapshot.url;
+    const root = route[0].path;
+    switch (root) {
+      case 'home':
+        this.mode.set('chat');
+        break;
+      case 'game':
+        this.mode.set('game');
+        break;
+      case 'game-pro':
+        this.mode.set('pro');
+        break;
+      default:
+        console.error('Unexpeted route configuration');
+        break;
+    }
   }
 }

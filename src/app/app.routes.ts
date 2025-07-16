@@ -30,6 +30,10 @@ export const routes: Routes = [
         ],
       },
       {
+        path: 'game',
+        component: MainViewComponent,
+      },
+      {
         path: '',
         pathMatch: 'full',
         redirectTo: 'login',
