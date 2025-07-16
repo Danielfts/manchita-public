@@ -3,7 +3,11 @@
     @for (item of messages(); track $index) { @if (item.type !== "tool") {
     <app-chat-bubble [message]="item"></app-chat-bubble>
     @if (item.type === "ai") {
-    <app-chat-feedback [interaction]="item"></app-chat-feedback>
+    <app-chat-feedback
+      [interaction]="item"
+      [chatId]="chatId!"
+      [handleReaction]="handleReaction"
+    ></app-chat-feedback>
     } } @else {
     <app-tool-bubble [toolMessage]="item"></app-tool-bubble>
     } }

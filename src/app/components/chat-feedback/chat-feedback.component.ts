@@ -1,5 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 import { Interaction, ReactionType } from '../../domain/chat-detail.dto';
+import { ApiResponse } from '../../domain';
 
 @Component({
   selector: 'app-chat-feedback',
@@ -9,7 +10,17 @@ import { Interaction, ReactionType } from '../../domain/chat-detail.dto';
   styleUrl: './chat-feedback.component.scss',
 })
 export class ChatFeedbackComponent {
+  ReactionType = ReactionType;
   interaction = input<Interaction>();
+  chatId = input<string>();
+  handleReaction =
+    input<
+      (
+        chatId: string,
+        messageId: string,
+        reaction: ReactionType
+      ) => Promise<ApiResponse<any>>
+    >();
   thumbsUpClasses = computed(() => {
     const interaction = this.interaction();
     const reaction = interaction?.reaction || null;
@@ -24,7 +35,7 @@ export class ChatFeedbackComponent {
     const reaction = interaction?.reaction || null;
     return {
       'bi-hand-thumbs-down': reaction !== ReactionType.DISLIKE,
-      'bi-hand-thumbs-down-fill': reaction !== ReactionType.DISLIKE,
+      'bi-hand-thumbs-down-fill': reaction === ReactionType.DISLIKE,
     };
   });
 }

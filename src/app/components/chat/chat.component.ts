@@ -11,7 +11,7 @@ import { Subscription } from 'rxjs';
 import { ChatService } from '../../services';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ChatBubbleComponent } from './chat-bubble/chat-bubble.component';
-import { Interaction } from '../../domain/chat-detail.dto';
+import { Interaction, ReactionType } from '../../domain/chat-detail.dto';
 import { ToolBubbleComponent } from './tool-bubble/tool-bubble.component';
 import { ChatFeedbackComponent } from '../chat-feedback/chat-feedback.component';
 
@@ -95,6 +95,18 @@ export class ChatComponent implements OnInit, OnDestroy {
       },
     });
   }
+
+  handleReaction = async (
+    chatId: string,
+    messageId: string,
+    reaction: ReactionType
+  ) => {
+    return await this.service.updateMessageReaction(
+      chatId,
+      messageId,
+      reaction
+    );
+  };
 
   // Lifecycle methods
   constructor() {

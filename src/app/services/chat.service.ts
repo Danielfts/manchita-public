@@ -3,7 +3,11 @@ import { inject, Injectable, NgZone, signal } from '@angular/core';
 import { environment } from '../../environments/environment';
 import { ApiResponse, ChatChunkDto, ChatSessionDTO } from '../domain';
 import { firstValueFrom, Observable } from 'rxjs';
-import { ChatDetailDto, Interaction } from '../domain/chat-detail.dto';
+import {
+  ChatDetailDto,
+  Interaction,
+  ReactionType,
+} from '../domain/chat-detail.dto';
 import { AuthService } from './auth.service';
 
 @Injectable({
@@ -85,6 +89,19 @@ export class ChatService {
 
   deleteChat(chatId: string) {
     return firstValueFrom(this.requestDeleteChat(chatId));
+  }
+
+  updateMessageReaction(
+    chatId: string,
+    messageId: string,
+    reaction: ReactionType
+  ) {
+    const url = `${this.apiUrl}/chats/${chatId}/messages/${messageId}/reaction`;
+    const body = {
+      reaction,
+    };
+    const request$ = this.http.post<ApiResponse<any>>(url, body);
+    return firstValueFrom(request$);
   }
 
   requestLlmInteracion(
