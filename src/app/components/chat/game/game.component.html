@@ -1,4 +1,4 @@
-<mat-stepper #stepper style="margin: 1rem 0rem">
+<mat-stepper #stepper style="margin: 1rem">
   @for (item of chapterNames(); track $index) {
   <mat-step [label]="item" [state]="'current'"> </mat-step>
   }
