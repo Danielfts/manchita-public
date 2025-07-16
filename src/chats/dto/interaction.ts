@@ -1,5 +1,6 @@
 export type Interaction = {
+  id: string | undefined;
   content: string;
-  type: 'human' | 'ai' | string;
+  type: string; //'human' | 'ai' | 'tool';
   index?: number;
 };

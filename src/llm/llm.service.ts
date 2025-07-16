@@ -160,14 +160,7 @@ export class LlmService {
     message: string,
     chatId: string,
     agent: boolean = false,
-  ): Promise<
-    Observable<{
-      content: string;
-      type: string;
-      name: string;
-      artifact: object;
-    }>
-  > => {
+  ) => {
     this.getIsReady();
     const humanMessage = { messages: [{ role: 'user', content: message }] };
     const graph = agent ? this.agentGraph : this.graph;
@@ -194,6 +187,7 @@ export class LlmService {
               artifact = lastMessage.artifact;
             }
             observer.next({
+              id: lastMessage.id,
               name: lastMessage.name,
               content: lastMessage.content,
               type: type,
@@ -209,6 +203,7 @@ export class LlmService {
       void processStream();
     });
     return streamObservable as Observable<{
+      id: string | undefined;
       content: string;
       type: string;
       name: string;
@@ -230,7 +225,15 @@ export class LlmService {
     const streamObservable = of(...messages).pipe(
       concatMap((value, _index) => of(value).pipe(delay(500))),
     );
-    return Promise.resolve(streamObservable);
+    return Promise.resolve(streamObservable) as Promise<
+      Observable<{
+        id: string | undefined;
+        content: string;
+        type: string;
+        name: string;
+        artifact: object;
+      }>
+    >;
   };
 
   public async getGraphImage() {
