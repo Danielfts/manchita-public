@@ -1,11 +1,12 @@
 import { Component, computed, input, signal } from '@angular/core';
 import { Interaction, ReactionType } from '../../domain/chat-detail.dto';
 import { ApiResponse } from '../../domain';
+import { NgbPopoverModule } from '@ng-bootstrap/ng-bootstrap';
 
 @Component({
   selector: 'app-chat-feedback',
   standalone: true,
-  imports: [],
+  imports: [NgbPopoverModule],
   templateUrl: './chat-feedback.component.html',
   styleUrl: './chat-feedback.component.scss',
 })
