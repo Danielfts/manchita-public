@@ -99,4 +99,29 @@ export class ChatsService {
     }
     throw new NotFoundException('Message not found');
   }
+
+  async setMessageCommment(
+    chatId: string,
+    messageId: string,
+    comment: string,
+    userId: string,
+  ) {
+    const chat = await this.chatRepository.findOneOrFail({
+      where: { id: chatId, userId },
+    });
+    let modified = false;
+    for (const interaction of chat.thread) {
+      if (interaction.id === messageId) {
+        interaction.reaction = ReactionType.DISLIKE;
+        interaction.comment = comment;
+        modified = true;
+        break;
+      }
+    }
+    if (modified) {
+      await this.chatRepository.save(chat);
+      return;
+    }
+    throw new NotFoundException('Message not found');
+  }
 }

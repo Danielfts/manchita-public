@@ -21,6 +21,7 @@ import { SkipJwt } from 'src/auth/decorators/public.decorator';
 import { LlmService } from 'src/llm/llm.service';
 import { Response } from 'express';
 import { ReactionDto } from './dto/reaction.dto';
+import { CommentDto } from './dto/comment.dto';
 
 @Controller('chats')
 export class ChatsController {
@@ -96,6 +97,21 @@ export class ChatsController {
       chatId,
       messageId,
       reactionDto.reaction,
+      userId,
+    );
+  }
+
+  @Post(':chatId/messages/:messageId/comment')
+  setMessageComment(
+    @Param('chatId', ParseUUIDPipe) chatId: string,
+    @Param('messageId') messageId: string,
+    @Body() commentDto: CommentDto,
+    @RequestUserId() userId: string,
+  ) {
+    return this.chatsService.setMessageCommment(
+      chatId,
+      messageId,
+      commentDto.comment,
       userId,
     );
   }
