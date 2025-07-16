@@ -5,8 +5,6 @@ import { Component } from '@angular/core';
   standalone: true,
   imports: [],
   templateUrl: './chat-feedback.component.html',
-  styleUrl: './chat-feedback.component.scss'
+  styleUrl: './chat-feedback.component.scss',
 })
-export class ChatFeedbackComponent {
-
-}
+export class ChatFeedbackComponent {}

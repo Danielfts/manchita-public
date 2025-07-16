@@ -2,7 +2,9 @@
   <div class="row thread-row">
     @for (item of messages(); track $index) { @if (item.type !== "tool") {
     <app-chat-bubble [message]="item"></app-chat-bubble>
-    } @else {
+    @if (item.type === "ai") {
+    <app-chat-feedback></app-chat-feedback>
+    } } @else {
     <app-tool-bubble [toolMessage]="item"></app-tool-bubble>
     } }
   </div>

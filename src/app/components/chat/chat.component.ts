@@ -13,6 +13,7 @@ import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ChatBubbleComponent } from './chat-bubble/chat-bubble.component';
 import { Interaction } from '../../domain/chat-detail.dto';
 import { ToolBubbleComponent } from './tool-bubble/tool-bubble.component';
+import { ChatFeedbackComponent } from '../chat-feedback/chat-feedback.component';
 
 @Component({
   selector: 'app-chat',
@@ -22,6 +23,7 @@ import { ToolBubbleComponent } from './tool-bubble/tool-bubble.component';
     ChatBubbleComponent,
     ReactiveFormsModule,
     ToolBubbleComponent,
+    ChatFeedbackComponent,
   ],
   templateUrl: './chat.component.html',
   styleUrl: './chat.component.scss',
