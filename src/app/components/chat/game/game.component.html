@@ -1,4 +1,4 @@
-<mat-stepper #stepper style="margin: 1rem">
+<mat-stepper #stepper style="margin: 1rem; margin-bottom: 0rem">
   @for (item of chapterNames(); track $index) {
   <mat-step [label]="item" [state]="'current'"> </mat-step>
   }
@@ -6,3 +6,4 @@
     <mat-icon fontIcon="location_on"></mat-icon>
   </ng-template>
 </mat-stepper>
+<app-game-chat class="banner-chat"></app-game-chat>

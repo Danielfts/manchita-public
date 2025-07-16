@@ -2,11 +2,12 @@ import { Component, signal } from '@angular/core';
 import { MatIcon } from '@angular/material/icon';
 import { MatStepperModule } from '@angular/material/stepper';
 import { STEPPER_GLOBAL_OPTIONS } from '@angular/cdk/stepper';
+import { GameChatComponent } from '../../game-chat/game-chat.component';
 
 @Component({
   selector: 'app-game',
   standalone: true,
-  imports: [MatStepperModule, MatIcon],
+  imports: [MatStepperModule, MatIcon, GameChatComponent],
   templateUrl: './game.component.html',
   styleUrl: './game.component.scss',
   providers: [
