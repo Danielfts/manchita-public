@@ -2,12 +2,7 @@ import { DocxLoader } from '@langchain/community/document_loaders/fs/docx';
 import { PDFLoader } from '@langchain/community/document_loaders/fs/pdf';
 import { PGVectorStore } from '@langchain/community/vectorstores/pgvector';
 import { Document } from '@langchain/core/documents';
-import {
-  AIMessage,
-  BaseMessage,
-  isAIMessage,
-  ToolMessage,
-} from '@langchain/core/messages';
+import { BaseMessage, ToolMessage } from '@langchain/core/messages';
 import { RecursiveCharacterTextSplitter } from '@langchain/textsplitters';
 import {
   ConflictException,
@@ -23,6 +18,11 @@ import FileExtension from './file-extensions';
 import { stateGraphFactory } from './graphs/custom-agents';
 import { getLlmComponents } from './graphs/llm';
 import { reactAgentFactory } from './graphs/react-agent';
+import { plainToInstance } from 'class-transformer';
+import { FileListDto } from './file-list.dto';
+import { validateSync } from 'class-validator';
+import { DocumentListDto } from './document-list.dto';
+import { IterableReadableStream } from '@langchain/core/utils/stream';
 
 @Injectable()
 export class LlmService {
@@ -76,19 +76,28 @@ export class LlmService {
     const isEmpty = false;
     if (!isEmpty) {
       try {
-        await this.vectorStore!.delete({ filter: {} });
+        await this.vectorStore.delete({ filter: {} });
         console.debug('Deleted vector store');
       } catch (error) {
-        console.error('Could not delete documents');
+        console.error('Could not delete documents', error);
         throw new InternalServerErrorException('Could not reset Vector Store');
       }
     }
-    const fileList: string[] = JSON.parse(
+    const fileListRaw: unknown = JSON.parse(
       fs.readFileSync(this.documentIndexPath, 'utf8'),
     );
+    const fileList = plainToInstance(FileListDto, { files: fileListRaw });
+    const errors = validateSync(fileList);
+
+    if (errors.length > 0) {
+      console.error('Invalid file list format:', errors);
+      throw new InternalServerErrorException(
+        'Invalid file list format in index file',
+      );
+    }
     console.debug(fileList);
     const loadPromises: Promise<Document[]>[] = [];
-    for (const file of fileList) {
+    for (const file of fileList.files) {
       const filePath = path.join(this.documentsPath, file);
       const fileExtension = file.split('.').pop();
       switch (fileExtension) {
@@ -110,10 +119,20 @@ export class LlmService {
         }
         case FileExtension.JSON: {
           // Load pre-formatted documents
-          const documentList: Document[] = JSON.parse(
+          const documentListRaw: unknown = JSON.parse(
             fs.readFileSync(filePath, 'utf-8'),
           );
-          const documents = documentList.map(
+          const documentList = plainToInstance(DocumentListDto, {
+            documents: documentListRaw,
+          });
+          const errors = validateSync(documentList);
+          if (errors.length > 0) {
+            console.error('Invalid file list format:', errors);
+            throw new InternalServerErrorException(
+              'Invalid file list format in index file',
+            );
+          }
+          const documents = documentList.documents.map(
             (doc) =>
               new Document({
                 pageContent: doc['pageContent'],
@@ -133,7 +152,7 @@ export class LlmService {
       }
     }
     const loadedDocuments = await Promise.all(loadPromises);
-    await this.vectorStore!.addDocuments(loadedDocuments.flat());
+    await this.vectorStore.addDocuments(loadedDocuments.flat());
     console.debug(loadedDocuments[0][0]);
   }
 
@@ -152,17 +171,17 @@ export class LlmService {
     this.getIsReady();
     const humanMessage = { messages: [{ role: 'user', content: message }] };
     const graph = agent ? this.agentGraph : this.graph;
-    const stream = await graph.stream(humanMessage, {
+    const stream = (await graph.stream(humanMessage, {
       streamMode: 'values',
       configurable: { thread_id: chatId },
-    });
+    })) as IterableReadableStream<{ messages: BaseMessage[] }>;
     const streamObservable = new Observable<unknown>((observer) => {
       const streamedMessageIds = new Set();
-      (async () => {
+      const processStream = async () => {
         try {
           for await (const step of stream) {
-            const lastMessage: BaseMessage =
-              step.messages[step.messages.length - 1];
+            const messages = step['messages'];
+            const lastMessage: BaseMessage = messages.at(-1)!;
             if (streamedMessageIds.has(lastMessage.id)) continue;
             const type =
               lastMessage.name === 'title' ? 'title' : lastMessage.getType();
@@ -170,8 +189,10 @@ export class LlmService {
             if (
               lastMessage instanceof ToolMessage &&
               lastMessage.name === 'retrieve'
-            )
+            ) {
+              // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
               artifact = lastMessage.artifact;
+            }
             observer.next({
               name: lastMessage.name,
               content: lastMessage.content,
@@ -184,7 +205,8 @@ export class LlmService {
         } catch (error) {
           observer.error(error);
         }
-      })();
+      };
+      void processStream();
     });
     return streamObservable as Observable<{
       content: string;
@@ -194,7 +216,7 @@ export class LlmService {
     }>;
   };
 
-  public async dummyInvoke(message: string, chatId: string) {
+  public dummyInvoke = (message: string, _chatId: string) => {
     const messages = [
       {
         content: message,
@@ -206,10 +228,10 @@ export class LlmService {
       },
     ];
     const streamObservable = of(...messages).pipe(
-      concatMap((value, index) => of(value).pipe(delay(500))),
+      concatMap((value, _index) => of(value).pipe(delay(500))),
     );
-    return streamObservable;
-  }
+    return Promise.resolve(streamObservable);
+  };
 
   public async getGraphImage() {
     const graphToDraw = await this.graph.getGraphAsync();
