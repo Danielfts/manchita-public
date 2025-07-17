@@ -6,16 +6,17 @@ import {
   OnInit,
   signal,
 } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
-import { Subscription } from 'rxjs';
-import { ChatService } from '../../services';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { ChatBubbleComponent } from './chat-bubble/chat-bubble.component';
-import { ParsedInteraction, ReactionType } from '../../domain/chat-detail.dto';
-import { ToolBubbleComponent } from './tool-bubble/tool-bubble.component';
-import { ChatFeedbackComponent } from '../chat-feedback/chat-feedback.component';
-import { marked } from 'marked';
 import { DomSanitizer } from '@angular/platform-browser';
+import { ActivatedRoute, Router } from '@angular/router';
+import DOMPurify from 'dompurify';
+import { marked } from 'marked';
+import { Subscription } from 'rxjs';
+import { ParsedInteraction, ReactionType } from '../../domain/chat-detail.dto';
+import { ChatService } from '../../services';
+import { ChatFeedbackComponent } from '../chat-feedback/chat-feedback.component';
+import { ChatBubbleComponent } from './chat-bubble/chat-bubble.component';
+import { ToolBubbleComponent } from './tool-bubble/tool-bubble.component';
 
 marked.setOptions({
   breaks: true,
@@ -69,10 +70,11 @@ export class ChatComponent implements OnInit, OnDestroy {
     const messages = [...response.data.thread];
     const parsedMessagePromises: Promise<ParsedInteraction>[] = messages.map(
       async (interaction) => {
-        const htmlContent = this.sanitizer.bypassSecurityTrustHtml(
-          await marked.parse(interaction.content)
+        const htmlContent = await marked.parse(interaction.content);
+        const sanitizedHtml = this.sanitizer.bypassSecurityTrustHtml(
+          DOMPurify.sanitize(htmlContent)
         );
-        return { ...interaction, htmlContent };
+        return { ...interaction, htmlContent: sanitizedHtml };
       }
     );
     const parsedMessages = await Promise.all(parsedMessagePromises);
@@ -99,9 +101,10 @@ export class ChatComponent implements OnInit, OnDestroy {
     }
     this.service.requestLlmInteracion(this.chatId, latestPrompt).subscribe({
       next: async (data) => {
-        const htmlContent = this.sanitizer.bypassSecurityTrustHtml(
-          await marked.parse(data.content)
-        );
+        const unsanitizedHtml = await marked.parse(data.content);
+        const sanitizedHtml = DOMPurify.sanitize(unsanitizedHtml);
+        const htmlContent =
+          this.sanitizer.bypassSecurityTrustHtml(sanitizedHtml);
         const parsedInteraction = { ...data, htmlContent };
         this.messages.update((current) => {
           current.push(parsedInteraction);
