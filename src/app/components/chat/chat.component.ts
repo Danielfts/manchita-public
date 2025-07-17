@@ -18,9 +18,13 @@ import { ChatFeedbackComponent } from '../chat-feedback/chat-feedback.component'
 import { ChatBubbleComponent } from './chat-bubble/chat-bubble.component';
 import { ToolBubbleComponent } from './tool-bubble/tool-bubble.component';
 
+const renderer = new marked.Renderer();
+renderer.html = () => '';
+
 marked.setOptions({
   breaks: true,
   gfm: true,
+  renderer,
 });
 
 @Component({
