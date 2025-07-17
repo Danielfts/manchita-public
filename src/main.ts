@@ -6,6 +6,7 @@ import { TransformResponseInterceptor } from './interceptors/response.intercepto
 import { ValidationPipe } from '@nestjs/common';
 import { NotFoundFilter } from './filters/not-found.filter';
 import * as fs from 'fs';
+import { ActivityLoggingInterceptor } from './interceptors/activity-logging.interceptor';
 
 async function bootstrap() {
   const httpsOptions = {
@@ -19,7 +20,6 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule, { httpsOptions });
   app.useGlobalPipes(new ValidationPipe({ transform: true }));
   app.setGlobalPrefix('api');
-  app.useGlobalInterceptors(new TransformResponseInterceptor());
   app.useGlobalFilters(new NotFoundFilter());
   app.enableCors({
     origin: 'http://localhost:4200',

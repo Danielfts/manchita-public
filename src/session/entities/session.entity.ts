@@ -17,5 +17,5 @@ export class Session extends BaseTimestampsEntity {
   lastName!: string;
 
   @Column({ type: 'bigint' })
-  totalActiveSeconds!: number;
+  totalActiveSeconds!: string;
 }

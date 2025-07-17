@@ -15,13 +15,16 @@ import { AuthService } from './auth/auth.service';
 import { UserService } from './user/user.service';
 import { JwtService } from '@nestjs/jwt';
 import { User } from './user/entities/user.entity';
-import { APP_GUARD } from '@nestjs/core';
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { JwtAuthGuard } from './auth/guards/jwt-auth/jwt-auth.guard';
 import { LlmModule } from './llm/llm.module';
 import { MedalModule } from './medal/medal.module';
 import { ServeStaticModule } from '@nestjs/serve-static';
-import { join } from 'path';
 import { SessionModule } from './session/session.module';
+import { TransformResponseInterceptor } from './interceptors/response.interceptor';
+import { ActivityLoggingInterceptor } from './interceptors/activity-logging.interceptor';
+import { SessionService } from './session/session.service';
+import { Session as SessionEntity } from './session/entities/session.entity';
 
 @Module({
   imports: [
@@ -56,7 +59,7 @@ import { SessionModule } from './session/session.module';
         };
       },
     }),
-    TypeOrmModule.forFeature([User]),
+    TypeOrmModule.forFeature([User, SessionEntity]),
     ChatsModule,
     UserModule,
     AuthModule,
@@ -70,7 +73,10 @@ import { SessionModule } from './session/session.module';
     AuthService,
     UserService,
     JwtService,
+    SessionService,
     { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_INTERCEPTOR, useClass: TransformResponseInterceptor },
+    { provide: APP_INTERCEPTOR, useClass: ActivityLoggingInterceptor },
   ],
 })
 export class AppModule {}
