@@ -21,6 +21,7 @@ import { LlmModule } from './llm/llm.module';
 import { MedalModule } from './medal/medal.module';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { join } from 'path';
+import { SessionModule } from './session/session.module';
 
 @Module({
   imports: [
@@ -61,6 +62,7 @@ import { join } from 'path';
     AuthModule,
     LlmModule,
     MedalModule,
+    SessionModule,
   ],
   controllers: [AppController],
   providers: [
