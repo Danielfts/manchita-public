@@ -1,3 +1,4 @@
+import { SafeHtml } from '@angular/platform-browser';
 import UserDto from './user.dto';
 
 export interface SourceMetadata {
@@ -29,6 +30,10 @@ export interface Interaction {
   content: string;
   type: 'human' | 'ai' | 'tool' | string;
   reaction: ReactionType;
+}
+
+export interface ParsedInteraction extends Interaction {
+  htmlContent: SafeHtml;
 }
 
 export interface ChatDetailDto {

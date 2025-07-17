@@ -1,3 +1,1 @@
-<div [class]="bubbleClass()">
-  {{ message()?.content }}
-</div>
+<div [class]="bubbleClass()" [innerHTML]="message()?.htmlContent"></div>

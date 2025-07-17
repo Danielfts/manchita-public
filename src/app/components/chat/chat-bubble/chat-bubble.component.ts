@@ -1,5 +1,5 @@
 import { Component, computed, input } from '@angular/core';
-import { Interaction } from '../../../domain/chat-detail.dto';
+import { ParsedInteraction } from '../../../domain/chat-detail.dto';
 
 @Component({
   selector: 'app-chat-bubble',
@@ -9,7 +9,7 @@ import { Interaction } from '../../../domain/chat-detail.dto';
   styleUrl: './chat-bubble.component.scss',
 })
 export class ChatBubbleComponent {
-  message = input<Interaction>();
+  message = input<ParsedInteraction>();
   bubbleClass = computed(() => {
     let bubbleClass = '';
     switch (this.message()?.type) {

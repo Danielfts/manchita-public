@@ -11,9 +11,16 @@ import { Subscription } from 'rxjs';
 import { ChatService } from '../../services';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ChatBubbleComponent } from './chat-bubble/chat-bubble.component';
-import { Interaction, ReactionType } from '../../domain/chat-detail.dto';
+import { ParsedInteraction, ReactionType } from '../../domain/chat-detail.dto';
 import { ToolBubbleComponent } from './tool-bubble/tool-bubble.component';
 import { ChatFeedbackComponent } from '../chat-feedback/chat-feedback.component';
+import { marked } from 'marked';
+import { DomSanitizer } from '@angular/platform-browser';
+
+marked.setOptions({
+  breaks: true,
+  gfm: true,
+});
 
 @Component({
   selector: 'app-chat',
@@ -33,11 +40,12 @@ export class ChatComponent implements OnInit, OnDestroy {
   private readonly activatedRoute = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly service = inject(ChatService);
+  private readonly sanitizer = inject(DomSanitizer);
   // Component state
   private paramSuscripion = new Subscription();
   chatId: string | null = null;
   prompt = new FormControl<string>('', { nonNullable: true });
-  messages = signal<Interaction[]>([]);
+  messages = signal<ParsedInteraction[]>([]);
   isNewChat = signal<boolean>(false);
   contentLoaded = signal<boolean>(false);
   promptValid = signal<boolean>(false);
@@ -58,7 +66,17 @@ export class ChatComponent implements OnInit, OnDestroy {
     if (!this.chatId) return;
     const response = await this.service.getChatDetail(this.chatId);
     console.debug(response);
-    this.messages.set([...response.data.thread]);
+    const messages = [...response.data.thread];
+    const parsedMessagePromises: Promise<ParsedInteraction>[] = messages.map(
+      async (interaction) => {
+        const htmlContent = this.sanitizer.bypassSecurityTrustHtml(
+          await marked.parse(interaction.content)
+        );
+        return { ...interaction, htmlContent };
+      }
+    );
+    const parsedMessages = await Promise.all(parsedMessagePromises);
+    this.messages.set(parsedMessages);
     this.contentLoaded.set(true);
   }
 
@@ -80,9 +98,13 @@ export class ChatComponent implements OnInit, OnDestroy {
       if (!navigation_complete) return;
     }
     this.service.requestLlmInteracion(this.chatId, latestPrompt).subscribe({
-      next: (data) => {
+      next: async (data) => {
+        const htmlContent = this.sanitizer.bypassSecurityTrustHtml(
+          await marked.parse(data.content)
+        );
+        const parsedInteraction = { ...data, htmlContent };
         this.messages.update((current) => {
-          current.push(data);
+          current.push(parsedInteraction);
           return current;
         });
         if (data.type === 'title') {
