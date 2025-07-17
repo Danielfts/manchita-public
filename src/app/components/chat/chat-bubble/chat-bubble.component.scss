@@ -9,11 +9,10 @@
   width: max-content;
   max-width: 60%;
   margin-bottom: 1rem;
-}
-
-.message {
-  display: inline;
-  width: max-content;
+  // these styles will not work on innerHtml. Global styles are needed.
+  > *:last-child {
+    margin-bottom: 0px !important;
+  }
 }
 
 .human-message {

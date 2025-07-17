@@ -39,3 +39,9 @@ body {
 body {
   margin: 0;
 }
+
+.chat-bubble {
+  > *:last-child {
+    margin-bottom: 0px !important;
+  }
+}
