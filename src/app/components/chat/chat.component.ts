@@ -68,7 +68,7 @@ export class ChatComponent implements OnInit, OnDestroy {
     this.responsePending.set(true);
     let latestPrompt = this.prompt.value;
     this.prompt.setValue('');
-    if (this.isNewChat() && !this.contentLoaded()) {
+    if (this.isNewChat()) {
       const response = await this.service.createChat();
       this.chatId = response.data.id;
       this.service.addChatSummaryToStart(response.data);
@@ -125,26 +125,37 @@ export class ChatComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    console.debug('initializing component');
-    const routeSnapshot = this.activatedRoute.snapshot;
-    console.debug(routeSnapshot.url);
     this.paramSuscripion = this.activatedRoute.paramMap.subscribe({
       next: (params) => {
-        console.debug(params);
         this.contentLoaded.set(false);
+        const previousChatId = this.chatId;
         this.chatId = params.get('chatId');
         const isNew = this.chatId === 'new';
-        if (!isNew) {
-          if (this.isNewChat()) {
-            this.contentLoaded.set(true);
-            this.isNewChat.set(false);
-            console.debug('Changed to existing chat');
-            return;
-          }
+        const wasNew = this.isNewChat();
+        // Four cases
+        // From an existing chat to another. isNewChat is false, isNew is false
+        //  and chat data should be loaded
+        if (!wasNew && !isNew) {
+          this.messages.set([]);
           this.loadChatData();
-        } else {
+        }
+        // From an existing chat to a new chat. Usually because such chat was deleted.
+        else if (!wasNew && isNew) {
           this.messages.set([]);
           this.isNewChat.set(true);
+        }
+        // From a new chat to an existing chat. The chat was new. Now it isn't.
+        //  The id has changed.
+        else if (wasNew && !isNew && previousChatId !== this.chatId) {
+          this.messages.set([]);
+          this.loadChatData();
+          this.isNewChat.set(false);
+        }
+        // From a new chat to a blank chat. The chat was new. Now it isn't.
+        //  The id hasn't changed
+        else if (wasNew && !isNew && previousChatId === this.chatId) {
+          this.isNewChat.set(false);
+          this.contentLoaded.set(true);
         }
       },
     });
