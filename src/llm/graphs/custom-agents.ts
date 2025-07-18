@@ -6,11 +6,10 @@ import {
   SystemMessage,
   ToolMessage,
 } from '@langchain/core/messages';
-import { Tool, tool } from '@langchain/core/tools';
+import { tool } from '@langchain/core/tools';
 import {
   Annotation,
   END,
-  MessagesAnnotation,
   messagesStateReducer,
   START,
   StateGraph,
@@ -20,7 +19,6 @@ import { ToolNode, toolsCondition } from '@langchain/langgraph/prebuilt';
 import { AzureChatOpenAI } from '@langchain/openai';
 import { ChatPromptTemplate } from '@langchain/core/prompts';
 import { z } from 'zod';
-import { boolean } from 'joi';
 
 const SYSTEM_MESSAGE = `
   Eres Manchita, un asistente virtual basado en RAG que responde exclusivamente 
@@ -117,6 +115,10 @@ export function stateGraphFactory(
   });
 
   const checkSubstantiveness = async (state: typeof StateAnnotation.State) => {
+    if (state.hasTitle) {
+      console.debug('Already has title');
+      return { messages: [] };
+    }
     const { messages } = state;
     const lastMessage = messages.at(-1)!;
     if (lastMessage.getType() !== 'human') {

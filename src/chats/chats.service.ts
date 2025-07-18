@@ -18,12 +18,15 @@ export class ChatsService {
 
   async prompt(chatId: string, prompt: string, isDummy: boolean = false) {
     const thread = await this.chatRepository.findOneByOrFail({ id: chatId });
+    const hasTitle = !!thread.name.trim();
     const promptFunction = isDummy
       ? this.llmService.dummyInvoke
       : this.llmService.invoke;
     const buffer: Interaction[] = [];
     let newTitle: string | null = null;
-    const responseObservable = (await promptFunction(prompt, chatId)).pipe(
+    const responseObservable = (
+      await promptFunction(prompt, chatId, hasTitle)
+    ).pipe(
       tap((value) => {
         if (value.content.trim().length !== 0) buffer.push(value);
         if (value.type === 'title') newTitle = value.content;

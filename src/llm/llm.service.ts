@@ -165,12 +165,13 @@ export class LlmService {
   public invoke = async (
     message: string,
     chatId: string,
+    hasTitle: boolean = false,
     agent: boolean = false,
   ) => {
     this.getIsReady();
     const humanMessage = {
       messages: [new HumanMessage({ content: message })],
-      hasTitle: false,
+      hasTitle: hasTitle,
     };
     const graph = agent ? this.agentGraph : this.graph;
     const stream = (await graph.stream(humanMessage, {
@@ -215,7 +216,12 @@ export class LlmService {
     return streamObservable as Observable<Interaction>;
   };
 
-  public dummyInvoke = (message: string, _chatId: string) => {
+  public dummyInvoke = (
+    message: string,
+    _chatId: string,
+    _hasTitle: boolean = false,
+    _agent: boolean = false,
+  ) => {
     const messages = [
       {
         content: message,
