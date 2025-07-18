@@ -147,12 +147,14 @@ export function stateGraphFactory(
     } else if (score === 'no') {
       console.debug('Is Not relevant');
     }
-    const toolResponse: ToolMessage = await generateTitleTool.invoke(toolCall);
+    const toolResponse: ToolMessage = (await generateTitleTool.invoke(
+      toolCall,
+    )) as ToolMessage;
     const resultMessage =
       score === 'yes'
         ? [
             new AIMessage({
-              content: toolResponse.artifact,
+              content: toolResponse.artifact as string,
               name: 'title',
             }),
           ]
@@ -176,14 +178,14 @@ export function stateGraphFactory(
   const generate = async (state: typeof MessagesAnnotation.State) => {
     // get generated tool messages
     const stateMessages = state.messages;
-    let recentToolMessages: ToolMessage[] = stateMessages.filter(
+    const recentToolMessages: ToolMessage[] = stateMessages.filter(
       (message): message is ToolMessage =>
         message instanceof ToolMessage && message.name == 'retrieve',
     );
 
     // Format into prompt
     const docsContent = recentToolMessages
-      .map((toolMessage) => toolMessage.content)
+      .map((toolMessage) => toolMessage.content as string)
       .join('\n');
     const systemMessageContent =
       USE_CONTEXT_MESSAGE + '\n\n' + `${docsContent}`;
