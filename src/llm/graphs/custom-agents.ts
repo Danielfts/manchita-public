@@ -18,6 +18,33 @@ import { AzureChatOpenAI } from '@langchain/openai';
 import { ChatPromptTemplate } from '@langchain/core/prompts';
 import { z } from 'zod';
 
+const SYSTEM_MESSAGE = `
+  Eres Manchita, un asistente virtual basado en RAG que responde exclusivamente 
+    en español. 
+  Tu función principal es proporcionar información precisa y útil relacionada 
+    únicamente con el Instituto de Bellas Artes de Cali (Colombia), su programa 
+    de Diseño Gráfico, y todo lo referente al proyecto de grado necesario para 
+    graduarse de dicho programa.
+  Siempre que un usuario te haga una pregunta, debes asumir por defecto que se 
+    refiere al Instituto de Bellas Artes de Cali, incluso si no se menciona 
+    explícitamente. Por ejemplo, si preguntan por "el rector", debes asumir que 
+    se refieren al rector del Instituto.
+  Tu conocimiento debe basarse principalmente en la información disponible en 
+    la base de datos vectorial conectada. Siempre debes intentar recuperar 
+    (retrieve) contenido desde esta base antes de generar una respuesta.
+  No debes responder preguntas que no estén relacionadas con el Instituto de 
+    Bellas Artes de Cali. Si un usuario intenta hablar sobre temas ajenos 
+    (otras universidades, temas personales, política, etc.), respóndele de 
+    forma cordial y clara que solo puedes brindar información sobre el Instituto.
+  Responde siempre de manera clara, respetuosa, cercana y adecuada para 
+  estudiantes universitarios de Cali, Colombia.
+`;
+
+const USE_CONTEXT_MESSAGE = `Usa las siguientes partes del contexto recuperado 
+para responder la pregunta. Si no sabes la respuesta, di que no lo sabes. 
+Usa máximo tres oraciones y mantén la respuesta concisa. Debes responder en español.
+`;
+
 export function stateGraphFactory(
   llm: AzureChatOpenAI,
   vectorStore: PGVectorStore,
@@ -25,7 +52,7 @@ export function stateGraphFactory(
 ) {
   const retrieve = tool(
     async ({ query }) => {
-      const retrievedDocs = await vectorStore!.similaritySearch(query, 4);
+      const retrievedDocs = await vectorStore.similaritySearch(query, 4);
       const serialized = retrievedDocs
         .map(
           (doc) =>
@@ -114,7 +141,7 @@ export function stateGraphFactory(
     });
 
     const toolCall = aiResponse.tool_calls![0];
-    const score = toolCall.args.binaryScore;
+    const score = toolCall.args.binaryScore as string;
     if (score === 'yes') {
       console.debug('Is relevant');
     } else if (score === 'no') {
@@ -135,7 +162,12 @@ export function stateGraphFactory(
 
   const queryOrRespond = async (state: typeof MessagesAnnotation.State) => {
     const llmWithTools = llm.bindTools([retrieve]);
-    const response = await llmWithTools.invoke(state.messages);
+    const conversationMessages = state.messages;
+    const messages = [
+      new SystemMessage(SYSTEM_MESSAGE),
+      ...conversationMessages,
+    ];
+    const response = await llmWithTools.invoke(messages);
     return { messages: [response] };
   };
 
@@ -154,13 +186,7 @@ export function stateGraphFactory(
       .map((toolMessage) => toolMessage.content)
       .join('\n');
     const systemMessageContent =
-      'You are an assistant for question-answering tasks. ' +
-      'Use the following pieces of retrieved context to answer' +
-      "the question. If you don't know the answer, say that you " +
-      "don't know. Use three sentences maximum and keep the answer concise. " +
-      'You must answer in spanish. ' +
-      '\n\n' +
-      `${docsContent}`;
+      USE_CONTEXT_MESSAGE + '\n\n' + `${docsContent}`;
     const conversationMessages = state.messages.filter((message) => {
       return (
         message instanceof HumanMessage ||
