@@ -1,14 +1,17 @@
 import { PGVectorStore } from '@langchain/community/vectorstores/pgvector';
 import {
   AIMessage,
+  BaseMessage,
   HumanMessage,
   SystemMessage,
   ToolMessage,
 } from '@langchain/core/messages';
 import { Tool, tool } from '@langchain/core/tools';
 import {
+  Annotation,
   END,
   MessagesAnnotation,
+  messagesStateReducer,
   START,
   StateGraph,
 } from '@langchain/langgraph';
@@ -17,6 +20,7 @@ import { ToolNode, toolsCondition } from '@langchain/langgraph/prebuilt';
 import { AzureChatOpenAI } from '@langchain/openai';
 import { ChatPromptTemplate } from '@langchain/core/prompts';
 import { z } from 'zod';
+import { boolean } from 'joi';
 
 const SYSTEM_MESSAGE = `
   Eres Manchita, un asistente virtual basado en RAG que responde exclusivamente 
@@ -112,9 +116,7 @@ export function stateGraphFactory(
     }),
   });
 
-  const checkSubstantiveness = async (
-    state: typeof MessagesAnnotation.State,
-  ) => {
+  const checkSubstantiveness = async (state: typeof StateAnnotation.State) => {
     const { messages } = state;
     const lastMessage = messages.at(-1)!;
     if (lastMessage.getType() !== 'human') {
@@ -162,7 +164,7 @@ export function stateGraphFactory(
     return { messages: resultMessage };
   };
 
-  const queryOrRespond = async (state: typeof MessagesAnnotation.State) => {
+  const queryOrRespond = async (state: typeof StateAnnotation.State) => {
     const llmWithTools = llm.bindTools([retrieve]);
     const conversationMessages = state.messages;
     const messages = [
@@ -175,7 +177,7 @@ export function stateGraphFactory(
 
   const tools = new ToolNode([retrieve]);
 
-  const generate = async (state: typeof MessagesAnnotation.State) => {
+  const generate = async (state: typeof StateAnnotation.State) => {
     // get generated tool messages
     const stateMessages = state.messages;
     const recentToolMessages: ToolMessage[] = stateMessages.filter(
@@ -205,7 +207,7 @@ export function stateGraphFactory(
     return { messages: [response] };
   };
 
-  const graphBuilder = new StateGraph(MessagesAnnotation)
+  const graphBuilder = new StateGraph(StateAnnotation)
     .addNode('checkSubstantiveness', checkSubstantiveness)
     .addNode('queryOrRespond', queryOrRespond)
     .addNode('tools', tools)
@@ -221,3 +223,11 @@ export function stateGraphFactory(
 
   return graphBuilder.compile({ checkpointer });
 }
+
+const StateAnnotation = Annotation.Root({
+  messages: Annotation<BaseMessage[]>({
+    reducer: messagesStateReducer,
+    default: () => [],
+  }),
+  hasTitle: Annotation<boolean>(),
+});

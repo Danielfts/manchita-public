@@ -2,7 +2,11 @@ import { DocxLoader } from '@langchain/community/document_loaders/fs/docx';
 import { PDFLoader } from '@langchain/community/document_loaders/fs/pdf';
 import { PGVectorStore } from '@langchain/community/vectorstores/pgvector';
 import { Document } from '@langchain/core/documents';
-import { BaseMessage, ToolMessage } from '@langchain/core/messages';
+import {
+  BaseMessage,
+  HumanMessage,
+  ToolMessage,
+} from '@langchain/core/messages';
 import { RecursiveCharacterTextSplitter } from '@langchain/textsplitters';
 import {
   ConflictException,
@@ -164,7 +168,10 @@ export class LlmService {
     agent: boolean = false,
   ) => {
     this.getIsReady();
-    const humanMessage = { messages: [{ role: 'user', content: message }] };
+    const humanMessage = {
+      messages: [new HumanMessage({ content: message })],
+      hasTitle: false,
+    };
     const graph = agent ? this.agentGraph : this.graph;
     const stream = (await graph.stream(humanMessage, {
       streamMode: 'values',
