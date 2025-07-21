@@ -18,7 +18,7 @@ export class ChatsService {
 
   async prompt(chatId: string, prompt: string, isDummy: boolean = false) {
     const thread = await this.chatRepository.findOneByOrFail({ id: chatId });
-    const hasTitle = !!thread.name.trim();
+    const hasTitle = !!thread.name;
     const promptFunction = isDummy
       ? this.llmService.dummyInvoke
       : this.llmService.invoke;
@@ -49,15 +49,7 @@ export class ChatsService {
   }
 
   async create(dto: CreateChatDto, userId: string) {
-    let chatName = dto.name || '';
-    if (!chatName.trim()) {
-      const today = new Date();
-      const formattedDate = today.toLocaleDateString('es-ES', {
-        month: 'short',
-        day: 'numeric',
-      });
-      chatName = `Nuevo chat - ${formattedDate}`;
-    }
+    const chatName = dto.name || null;
     const chat = this.chatRepository.create({ name: chatName, userId });
     return this.chatRepository.save(chat);
   }

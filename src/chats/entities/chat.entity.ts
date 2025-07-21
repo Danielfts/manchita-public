@@ -5,8 +5,8 @@ import { Interaction } from '../dto/interaction';
 
 @Entity({ name: 'chats' })
 export class Chat extends BaseTimestampsEntity {
-  @Column({ type: 'varchar', length: 255 })
-  name!: string;
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  name!: string | null;
 
   @Column({ type: 'json', default: [], nullable: true })
   thread!: Interaction[];
