@@ -166,6 +166,72 @@ export function stateGraphFactory(
     return { messages: resultMessage };
   };
 
+  // Retry retrieval nodes
+  async function gradeDocuments(
+    state: typeof StateAnnotation.State,
+  ): Promise<typeof StateAnnotation.State> {
+    const { messages } = state;
+    const tool = {
+      name: 'give_relevance_score',
+      description: 'give a relevance score to the retrieved documents',
+      schema: z.object({
+        binaryScore: z.string().describe("Relevance score 'yes' or 'no'"),
+      }),
+    };
+
+    const prompt = ChatPromptTemplate.fromTemplate(
+      `You are a grader assessing relevance of retrieved docs to a user question.You are a grader assessing relevance of retrieved docs to a user question.
+    here are the retrieved docs:
+    \n ------- \n
+    {context}
+    \n ------- \n
+    Here is the user question: {question}
+    If the content of the docs are relevant to the users question, score them as relevant.
+    Give a binary score 'yes' or 'no' score to indicate whether the docs are relevant to the question.
+    Yes: The docs are relevant to the question.
+    No: The docs are not relevant to the question.
+    `,
+    );
+
+    const model = llm.bindTools([tool], { tool_choice: tool.name });
+
+    const chain = prompt.pipe(model);
+
+    const lastMessage = messages.at(-1);
+    const score = await chain.invoke({
+      question: messages[0].content as string,
+      context: lastMessage?.content as string,
+    });
+
+    return {
+      hasTitle: false,
+      messages: [score],
+    };
+  }
+
+  function checkRelevance(state: typeof StateAnnotation.State) {
+    console.log('---CHECK RELEVANCE---');
+
+    const { messages } = state;
+    const lastMessage = messages.at(-1);
+    if (!('tool_calls' in lastMessage!)) {
+      throw new Error(
+        "The 'checkRelevance' node requires the most recent message to contain tool chain calls",
+      );
+    }
+    const toolCalls = (lastMessage as AIMessage).tool_calls;
+    if (!toolCalls || !toolCalls.length) {
+      throw new Error('Last message was not a function message');
+    }
+
+    if (toolCalls[0].args.binaryScore === 'yes') {
+      console.log('---DECISION: DOCS RELEVANT---');
+      return 'yes';
+    }
+    console.log('---DECISION: DOCS NOT RELEVANT');
+    return 'no';
+  }
+
   const queryOrRespond = async (state: typeof StateAnnotation.State) => {
     const llmWithTools = llm.bindTools([retrieve]);
     const conversationMessages = state.messages;
