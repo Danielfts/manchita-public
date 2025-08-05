@@ -29,7 +29,7 @@ export class ChatFeedbackComponent {
   ReactionType = ReactionType;
   interaction = input<Interaction>();
   chatId = input<string>();
-  currentComment = input.required<string>();
+  currentComment = computed(() => this.interaction()?.comment);
   commentControl = new FormControl('', { nonNullable: true });
   handleReaction =
     input.required<

@@ -26,10 +26,11 @@ export enum ReactionType {
 export interface Interaction {
   id: string | undefined;
   name?: string;
-  artifact?: SourceDocument[];
   content: string;
+  artifact?: SourceDocument[];
   type: 'human' | 'ai' | 'tool' | string;
   reaction: ReactionType;
+  comment?: string;
 }
 
 export interface ParsedInteraction extends Interaction {
