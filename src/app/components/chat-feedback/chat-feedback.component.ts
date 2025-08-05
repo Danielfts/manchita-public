@@ -1,28 +1,36 @@
 import {
   Component,
   computed,
+  effect,
+  ElementRef,
   inject,
   input,
   signal,
   TemplateRef,
+  viewChild,
 } from '@angular/core';
 import { Interaction, ReactionType } from '../../domain/chat-detail.dto';
 import { ApiResponse } from '../../domain';
 import { NgbModal, NgbPopoverModule } from '@ng-bootstrap/ng-bootstrap';
-import { MatStepContent } from '@angular/material/stepper';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 
 @Component({
   selector: 'app-chat-feedback',
   standalone: true,
-  imports: [NgbPopoverModule, MatStepContent],
+  imports: [NgbPopoverModule, ReactiveFormsModule],
   templateUrl: './chat-feedback.component.html',
   styleUrl: './chat-feedback.component.scss',
 })
 export class ChatFeedbackComponent {
+  // DI
   private modalService = inject(NgbModal);
+
+  // State
   ReactionType = ReactionType;
   interaction = input<Interaction>();
   chatId = input<string>();
+  currentComment = input.required<string>();
+  commentControl = new FormControl('', { nonNullable: true });
   handleReaction =
     input.required<
       (
@@ -66,6 +74,13 @@ export class ChatFeedbackComponent {
     };
   });
 
+  existingCommentEffect = effect(() => {
+    console.debug('effect ran!');
+    const comment = this.currentComment();
+    if (comment) this.commentControl.setValue(comment);
+  });
+
+  // Methods
   handleReactionButtonPress(reactionType: ReactionType) {
     this.optimisticReactionValue.set(reactionType);
     this.handleReaction()!(
@@ -78,9 +93,10 @@ export class ChatFeedbackComponent {
   openCommentsModal(content: TemplateRef<any>) {
     this.modalService
       .open(content, { centered: true })
-      .result.then((result: string) => {
-        console.debug(result);
-        this.handleComment()(this.chatId()!, this.interaction()?.id!, result);
+      .result.then(() => {
+        const comment = this.commentControl.value;
+        console.debug(comment);
+        this.handleComment()(this.chatId()!, this.interaction()?.id!, comment);
       })
       .catch(() => {});
   }

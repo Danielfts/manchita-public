@@ -34,6 +34,7 @@
         >¿Qué pudo ser mejor en esta respuesta?</label
       >
       <textarea
+        [formControl]="commentControl"
         class="form-control"
         id="text-area"
         rows="3"
@@ -49,11 +50,7 @@
     >
       Cancelar
     </button>
-    <button
-      type="button"
-      class="btn btn-primary"
-      (click)="modal.close(textArea.value)"
-    >
+    <button type="button" class="btn btn-primary" (click)="modal.close()">
       Enviar
     </button>
   </div>
