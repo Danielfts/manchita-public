@@ -24,13 +24,8 @@ import { ChatDetailDto } from '../../domain/chat-detail.dto';
 @Component({
   selector: 'app-sidebar',
   standalone: true,
-  imports: [
-    RouterLink,
-    TitleCasePipe,
-    RouterLinkActive,
-    NgbDropdownModule,
-    DatePipe,
-  ],
+  imports: [RouterLink, TitleCasePipe, RouterLinkActive, NgbDropdownModule],
+  providers: [DatePipe],
   templateUrl: './sidebar.component.html',
   styleUrl: './sidebar.component.scss',
 })
@@ -100,7 +95,8 @@ export class SidebarComponent implements OnInit {
 
   getFormattedChatName(chatDto: ChatSessionDTO) {
     const { createdAt, name } = chatDto;
-    const formattedDate = this.datePipe.transform(createdAt, 'MMM d') || '';
+    const formattedDate =
+      this.datePipe.transform(createdAt, 'MMM d', 'es-ES') || '';
     if (name) return name;
     return `Nuevo Chat - ${formattedDate}`;
   }
