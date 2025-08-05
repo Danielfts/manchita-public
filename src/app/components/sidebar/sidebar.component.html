@@ -52,7 +52,7 @@
             [routerLink]="['chat', item.id]"
           >
             <span class="chat-title">
-              {{ item.name | titlecase }}
+              {{ getFormattedChatName(item) | titlecase }}
             </span>
             <span
               [id]="'dropdowntrigger' + i"

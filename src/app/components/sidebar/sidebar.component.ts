@@ -15,15 +15,22 @@ import {
 } from '@angular/router';
 import { ChatSessionDTO } from '../../domain';
 import { ChatService } from '../../services';
-import { TitleCasePipe } from '@angular/common';
+import { DatePipe, TitleCasePipe } from '@angular/common';
 import { AuthService } from '../../services/auth.service';
 import { NgbDropdownModule } from '@ng-bootstrap/ng-bootstrap';
 import { AppToastService } from '../../services/app-toast.service';
+import { ChatDetailDto } from '../../domain/chat-detail.dto';
 
 @Component({
   selector: 'app-sidebar',
   standalone: true,
-  imports: [RouterLink, TitleCasePipe, RouterLinkActive, NgbDropdownModule],
+  imports: [
+    RouterLink,
+    TitleCasePipe,
+    RouterLinkActive,
+    NgbDropdownModule,
+    DatePipe,
+  ],
   templateUrl: './sidebar.component.html',
   styleUrl: './sidebar.component.scss',
 })
@@ -34,6 +41,7 @@ export class SidebarComponent implements OnInit {
   private readonly toastService = inject(AppToastService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly datePipe = inject(DatePipe);
   // inputs
   chatSummaries = this.chatService.chatSummaries;
   // state
@@ -88,6 +96,13 @@ export class SidebarComponent implements OnInit {
         this.router.navigate(['home', 'chat', 'new']);
       }
     });
+  }
+
+  getFormattedChatName(chatDto: ChatSessionDTO) {
+    const { createdAt, name } = chatDto;
+    const formattedDate = this.datePipe.transform(createdAt, 'MMM d') || '';
+    if (name) return name;
+    return `Nuevo Chat - ${formattedDate}`;
   }
 
   logout = () => this.authService.logout();

@@ -7,6 +7,10 @@ import {
 } from '@angular/common/http';
 import { JwtModule } from '@auth0/angular-jwt';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
+import { registerLocaleData } from '@angular/common';
+import localeEs from '@angular/common/locales/es';
+
+registerLocaleData(localeEs);
 
 export function tokenGetter() {
   return localStorage.getItem('access_token');
