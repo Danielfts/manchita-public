@@ -14,7 +14,7 @@
       <ul class="list-group">
         @for (section of item.sections; track $index) {
         <li class="list-group-item">
-          Página: {{ section.pageNumber }} ({{ section.from }}-{{ section.to }})
+          {{ getFormattedSourceSection(section) }}
         </li>
         }
       </ul>

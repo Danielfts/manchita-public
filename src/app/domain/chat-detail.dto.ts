@@ -8,8 +8,11 @@ export interface SourceMetadata {
       from: number | string;
       to: number | string;
     };
-    pageNumber: string | number;
+    pageNumber?: string | number;
   };
+  topic?: string;
+  question?: string;
+  answer?: string;
 }
 
 export interface SourceDocument {
