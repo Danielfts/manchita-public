@@ -19,6 +19,9 @@ export class ChatBubbleComponent {
       case 'ai':
         bubbleClass = 'ai-message';
         break;
+      case 'ai-chunk':
+        bubbleClass = 'ai-message';
+        break;
       case 'tool':
         bubbleClass = 'tool-message';
         break;

@@ -87,7 +87,7 @@ export class ChatFeedbackComponent {
       this.chatId()!,
       this.interaction()?.id!,
       reactionType
-    );
+    ).then(() => console.log('hurray'));
   }
 
   openCommentsModal(content: TemplateRef<any>) {

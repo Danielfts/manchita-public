@@ -12,7 +12,11 @@ import { ActivatedRoute, Router } from '@angular/router';
 import DOMPurify from 'dompurify';
 import { marked } from 'marked';
 import { Subscription } from 'rxjs';
-import { ParsedInteraction, ReactionType } from '../../domain/chat-detail.dto';
+import {
+  Interaction,
+  ParsedInteraction,
+  ReactionType,
+} from '../../domain/chat-detail.dto';
 import { ChatService } from '../../services';
 import { ChatFeedbackComponent } from '../chat-feedback/chat-feedback.component';
 import { ChatBubbleComponent } from './chat-bubble/chat-bubble.component';
@@ -50,7 +54,7 @@ export class ChatComponent implements OnInit, OnDestroy {
   private paramSuscripion = new Subscription();
   chatId: string | null = null;
   prompt = new FormControl<string>('', { nonNullable: true });
-  messages = signal<ParsedInteraction[]>([]);
+  messages = signal<Map<string, ParsedInteraction>>(new Map());
   isNewChat = signal<boolean>(false);
   contentLoaded = signal<boolean>(false);
   promptValid = signal<boolean>(false);
@@ -82,7 +86,7 @@ export class ChatComponent implements OnInit, OnDestroy {
       }
     );
     const parsedMessages = await Promise.all(parsedMessagePromises);
-    this.messages.set(parsedMessages);
+    this.messages.set(new Map(parsedMessages.map((m) => [m.id!, m])));
     this.contentLoaded.set(true);
   }
 
@@ -105,13 +109,18 @@ export class ChatComponent implements OnInit, OnDestroy {
     }
     this.service.requestLlmInteracion(this.chatId, latestPrompt).subscribe({
       next: async (data) => {
+        if (data.type === 'ai-chunk') {
+          const existingInteraction = this.messages().get(data.id!);
+          if (existingInteraction && existingInteraction.type === 'ai-chunk')
+            data.content = existingInteraction.content += data.content;
+        }
         const unsanitizedHtml = await marked.parse(data.content);
         const sanitizedHtml = DOMPurify.sanitize(unsanitizedHtml);
         const htmlContent =
           this.sanitizer.bypassSecurityTrustHtml(sanitizedHtml);
         const parsedInteraction = { ...data, htmlContent };
         this.messages.update((current) => {
-          current.push(parsedInteraction);
+          current.set(parsedInteraction.id!, parsedInteraction);
           return current;
         });
         if (data.type === 'title') {
@@ -165,18 +174,18 @@ export class ChatComponent implements OnInit, OnDestroy {
         // From an existing chat to another. isNewChat is false, isNew is false
         //  and chat data should be loaded
         if (!wasNew && !isNew) {
-          this.messages.set([]);
+          this.messages.set(new Map());
           this.loadChatData();
         }
         // From an existing chat to a new chat. Usually because such chat was deleted.
         else if (!wasNew && isNew) {
-          this.messages.set([]);
+          this.messages.set(new Map());
           this.isNewChat.set(true);
         }
         // From a new chat to an existing chat. The chat was new. Now it isn't.
         //  The id has changed.
         else if (wasNew && !isNew && previousChatId !== this.chatId) {
-          this.messages.set([]);
+          this.messages.set(new Map());
           this.loadChatData();
           this.isNewChat.set(false);
         }
