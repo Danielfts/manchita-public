@@ -5,7 +5,7 @@ export type Interaction = {
   name: string;
   content: string;
   artifact: object;
-  type: string; //'human' | 'ai' | 'tool';
+  type: string; //'human' | 'ai' | 'tool' | 'ai-chunk;
   reaction: ReactionType;
   comment?: string;
 };

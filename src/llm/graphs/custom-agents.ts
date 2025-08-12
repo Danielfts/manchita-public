@@ -47,6 +47,8 @@ para responder la pregunta. Si no sabes la respuesta, di que no lo sabes.
 Usa máximo tres oraciones y mantén la respuesta concisa. Debes responder en español.
 `;
 
+const RESPONSE_NODE = 'response_node';
+
 export function stateGraphFactory(
   llm: AzureChatOpenAI,
   vectorStore: PGVectorStore,
@@ -233,7 +235,9 @@ export function stateGraphFactory(
   }
 
   const queryOrRespond = async (state: typeof StateAnnotation.State) => {
-    const llmWithTools = llm.bindTools([retrieve]);
+    const llmWithTools = llm
+      .bindTools([retrieve])
+      .withConfig({ tags: [RESPONSE_NODE] });
     const conversationMessages = state.messages;
     const messages = [
       new SystemMessage(SYSTEM_MESSAGE),
@@ -271,7 +275,9 @@ export function stateGraphFactory(
       ...conversationMessages,
     ];
     // Run
-    const response = await llm.invoke(prompt);
+    const response = await llm
+      .withConfig({ tags: [RESPONSE_NODE] })
+      .invoke(prompt);
     return { messages: [response] };
   };
 

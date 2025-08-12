@@ -2,11 +2,9 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { ConfigService } from '@nestjs/config';
 import { IConfiguration } from './config/configuration';
-import { TransformResponseInterceptor } from './interceptors/response.interceptor';
 import { ValidationPipe } from '@nestjs/common';
 import { NotFoundFilter } from './filters/not-found.filter';
 import * as fs from 'fs';
-import { ActivityLoggingInterceptor } from './interceptors/activity-logging.interceptor';
 
 async function bootstrap() {
   const httpsOptions = {
@@ -22,7 +20,7 @@ async function bootstrap() {
   app.setGlobalPrefix('api');
   app.useGlobalFilters(new NotFoundFilter());
   app.enableCors({
-    origin: 'http://localhost:4200',
+    origin: 'https://localhost:4200',
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
     credentials: true,
   });

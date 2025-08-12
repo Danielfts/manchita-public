@@ -3,8 +3,10 @@ import { PDFLoader } from '@langchain/community/document_loaders/fs/pdf';
 import { PGVectorStore } from '@langchain/community/vectorstores/pgvector';
 import { Document } from '@langchain/core/documents';
 import {
+  AIMessageChunk,
   BaseMessage,
   HumanMessage,
+  isAIMessageChunk,
   ToolMessage,
 } from '@langchain/core/messages';
 import { RecursiveCharacterTextSplitter } from '@langchain/textsplitters';
@@ -173,38 +175,56 @@ export class LlmService {
       messages: [new HumanMessage({ content: message })],
       hasTitle: hasTitle,
     };
-    const graph = agent ? this.agentGraph : this.graph;
-    const stream = (await graph.stream(humanMessage, {
-      streamMode: 'values',
+    const graph = this.graph;
+    const stream = await graph.stream(humanMessage, {
+      streamMode: ['values', 'messages'],
       configurable: { thread_id: chatId },
-    })) as IterableReadableStream<{ messages: BaseMessage[] }>;
+    });
     const streamObservable = new Observable<unknown>((observer) => {
       const streamedMessageIds = new Set();
       const processStream = async () => {
         try {
-          for await (const step of stream) {
-            const messages = step['messages'];
-            const lastMessage: BaseMessage = messages.at(-1)!;
-            if (streamedMessageIds.has(lastMessage.id)) continue;
-            const type =
-              lastMessage.name === 'title' ? 'title' : lastMessage.getType();
-            let artifact: Document[] | undefined = undefined;
-            if (
-              lastMessage instanceof ToolMessage &&
-              lastMessage.name === 'retrieve'
-            ) {
-              // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-              artifact = lastMessage.artifact;
+          for await (const [stepType, stepData] of stream) {
+            if (stepType === 'values') {
+              const messages = stepData['messages'];
+              const lastMessage: BaseMessage = messages.at(-1)!;
+              if (streamedMessageIds.has(lastMessage.id)) continue;
+              const type =
+                lastMessage.name === 'title' ? 'title' : lastMessage.getType();
+              let artifact: Document[] | undefined = undefined;
+              if (
+                lastMessage instanceof ToolMessage &&
+                lastMessage.name === 'retrieve'
+              ) {
+                // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+                artifact = lastMessage.artifact;
+              }
+              observer.next({
+                id: lastMessage.id,
+                name: lastMessage.name,
+                content: lastMessage.content,
+                type: type,
+                artifact,
+                reaction: ReactionType.NONE,
+              });
+              streamedMessageIds.add(lastMessage.id);
+            } else if (stepType === 'messages') {
+              const [chunk, metadata] = stepData;
+              if (
+                !(
+                  isAIMessageChunk(chunk) &&
+                  metadata.tags.includes('response_node')
+                )
+              )
+                continue;
+              observer.next({
+                id: chunk.id,
+                name: '',
+                content: chunk.content,
+                type: 'ai-chunk',
+                reaction: ReactionType.NONE,
+              });
             }
-            observer.next({
-              id: lastMessage.id,
-              name: lastMessage.name,
-              content: lastMessage.content,
-              type: type,
-              artifact,
-              reaction: ReactionType.NONE,
-            });
-            streamedMessageIds.add(lastMessage.id);
           }
           observer.complete();
         } catch (error) {
