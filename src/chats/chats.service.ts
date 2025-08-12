@@ -43,7 +43,10 @@ export class ChatsService {
     newTitle: string | null,
   ) {
     const thread = await this.chatRepository.findOneByOrFail({ id: chatId });
-    thread.thread.push(...interactions);
+    const filteredInteractions = interactions.filter(
+      (i) => i.type !== 'ai-chunk',
+    );
+    thread.thread.push(...filteredInteractions);
     thread.name = newTitle || thread.name;
     await this.chatRepository.save(thread);
   }
