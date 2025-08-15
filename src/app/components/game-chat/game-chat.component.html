@@ -1,13 +1,18 @@
 <div class="container-fluid d-flex flex-column" style="height: 100%">
-  <div class="row" style="height: 5rem">
+  <div class="row" style="min-height: 5rem; height: min-content">
     <div class="col" style="background-color: orange">
-      <h1 class="pt-2">Capítulo 1: Inicio de la aventura</h1>
+      <h1 class="pt-2" style="display: inline">
+        Capítulo {{ chapter().index }}: {{ chapter().title | titlecase }}
+      </h1>
+      @if (chapter().subtitle) {
+      <h2 style="display: inline">- {{ chapter().subtitle | titlecase }}</h2>
+      }
     </div>
   </div>
   <div class="row flex-grow-1" style="height: 0; min-height: 0">
     <div class="col-3 ps-0" style="overflow: hidden; height: 100%">
       <img
-        src="assets/landscape01.png"
+        [src]="chapter().image || 'assets/landscape01.png'"
         alt="banner del capítulo"
         style="object-fit: cover; height: 100%; width: 100%; display: block"
       />

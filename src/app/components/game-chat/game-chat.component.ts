@@ -1,11 +1,15 @@
-import { Component } from '@angular/core';
+import { Component, input } from '@angular/core';
 import { ChatComponent } from '../chat/chat.component';
+import Chapter from '../../domain/chapter.dto';
+import { TitleCasePipe } from '@angular/common';
 
 @Component({
   selector: 'app-game-chat',
   standalone: true,
-  imports: [ChatComponent],
+  imports: [ChatComponent, TitleCasePipe],
   templateUrl: './game-chat.component.html',
   styleUrl: './game-chat.component.scss',
 })
-export class GameChatComponent {}
+export class GameChatComponent {
+  chapter = input.required<Chapter>();
+}
