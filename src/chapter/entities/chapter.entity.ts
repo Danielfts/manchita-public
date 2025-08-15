@@ -6,6 +6,9 @@ export class Chapter extends BaseTimestampsEntity {
   @Column({ type: 'smallint' })
   index!: number;
 
+  @Column({ type: 'varchar', length: 255, default: '' })
+  shortTitle!: string;
+
   @Column({ type: 'varchar', length: 255 })
   title!: string;
 
