@@ -25,6 +25,7 @@ import { TransformResponseInterceptor } from './interceptors/response.intercepto
 import { ActivityLoggingInterceptor } from './interceptors/activity-logging.interceptor';
 import { SessionService } from './session/session.service';
 import { Session as SessionEntity } from './session/entities/session.entity';
+import { ChapterModule } from './chapter/chapter.module';
 
 @Module({
   imports: [
@@ -66,6 +67,7 @@ import { Session as SessionEntity } from './session/entities/session.entity';
     LlmModule,
     MedalModule,
     SessionModule,
+    ChapterModule,
   ],
   controllers: [AppController],
   providers: [
