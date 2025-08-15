@@ -1,15 +1,7 @@
-import {
-  Component,
-  computed,
-  inject,
-  input,
-  OnInit,
-  signal,
-} from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
   ActivatedRoute,
-  NavigationEnd,
   Router,
   RouterLink,
   RouterLinkActive,
@@ -20,7 +12,6 @@ import { DatePipe, TitleCasePipe } from '@angular/common';
 import { AuthService } from '../../services/auth.service';
 import { NgbDropdownModule } from '@ng-bootstrap/ng-bootstrap';
 import { AppToastService } from '../../services/app-toast.service';
-import { ChatDetailDto } from '../../domain/chat-detail.dto';
 import { GameService } from '../../services/game.service';
 
 @Component({
