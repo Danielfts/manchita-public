@@ -11,4 +11,7 @@ export class Chapter extends BaseTimestampsEntity {
 
   @Column({ type: 'varchar', length: 255, nullable: true, default: null })
   subtitle!: string | null;
+
+  @Column({ type: 'varchar', length: 255, nullable: true, default: null })
+  image!: string | null;
 }

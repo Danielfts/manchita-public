@@ -1,7 +1,7 @@
 import { Controller, Get, Param } from '@nestjs/common';
 import { ChapterService } from './chapter.service';
 
-@Controller('chapter')
+@Controller('chapters')
 export class ChapterController {
   constructor(private readonly chapterService: ChapterService) {}
 
