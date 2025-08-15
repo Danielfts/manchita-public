@@ -1,13 +1,21 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { MatIcon } from '@angular/material/icon';
 import { MatStepperModule } from '@angular/material/stepper';
 import { STEPPER_GLOBAL_OPTIONS } from '@angular/cdk/stepper';
 import { GameChatComponent } from '../../game-chat/game-chat.component';
+import { GameService } from '../../../services/game.service';
+import { AsyncPipe, TitleCasePipe } from '@angular/common';
 
 @Component({
   selector: 'app-game',
   standalone: true,
-  imports: [MatStepperModule, MatIcon, GameChatComponent],
+  imports: [
+    MatStepperModule,
+    MatIcon,
+    GameChatComponent,
+    AsyncPipe,
+    TitleCasePipe,
+  ],
   templateUrl: './game.component.html',
   styleUrl: './game.component.scss',
   providers: [
@@ -18,5 +26,6 @@ import { GameChatComponent } from '../../game-chat/game-chat.component';
   ],
 })
 export class GameComponent {
-  chapterNames = signal<string[]>(['ch1', 'ch2', 'ch3', 'ch4']);
+  private readonly gameService = inject(GameService);
+  chapters$ = this.gameService.getChapters();
 }

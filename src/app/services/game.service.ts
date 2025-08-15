@@ -1,9 +1,32 @@
-import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { BehaviorSubject, firstValueFrom } from 'rxjs';
+import Chapter from '../domain/chapter.dto';
+import { environment } from '../../environments/environment';
+import { ApiResponse } from '../domain';
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class GameService {
+  private readonly http = inject(HttpClient);
+  private baseUrl = environment.apiUrl;
+  constructor() {}
 
-  constructor() { }
+  private chapters$ = new BehaviorSubject<Chapter[]>([]);
+
+  private requestChapters() {
+    const url = `${this.baseUrl}/chapters`;
+    return firstValueFrom(this.http.get<ApiResponse<Chapter[]>>(url));
+  }
+
+  private async refreshChapters() {
+    if (this.chapters$.getValue().length !== 0) return;
+    this.chapters$.next((await this.requestChapters()).data);
+  }
+
+  public getChapters() {
+    this.refreshChapters();
+    return this.chapters$.asObservable();
+  }
 }
