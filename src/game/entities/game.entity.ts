@@ -1,1 +1,16 @@
-export class Game {}
+import { BaseTimestampsEntity } from 'src/shared';
+import { User } from 'src/user/entities/user.entity';
+import { Column, Entity, JoinColumn, ManyToOne } from 'typeorm';
+
+@Entity()
+export class Game extends BaseTimestampsEntity {
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  name!: string | null;
+
+  @Column({ type: 'uuid', name: 'user_id' })
+  userId!: string;
+
+  @ManyToOne(() => User, (user) => user.chats)
+  @JoinColumn({ name: 'user_id' })
+  user!: User;
+}
