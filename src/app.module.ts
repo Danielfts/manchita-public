@@ -26,6 +26,7 @@ import { ActivityLoggingInterceptor } from './interceptors/activity-logging.inte
 import { SessionService } from './session/session.service';
 import { Session as SessionEntity } from './session/entities/session.entity';
 import { ChapterModule } from './chapter/chapter.module';
+import { GameModule } from './game/game.module';
 
 @Module({
   imports: [
@@ -68,6 +69,7 @@ import { ChapterModule } from './chapter/chapter.module';
     MedalModule,
     SessionModule,
     ChapterModule,
+    GameModule,
   ],
   controllers: [AppController],
   providers: [
