@@ -1,6 +1,6 @@
 <mat-stepper labelPosition="bottom" (selectionChange)="onIndexChange($event)">
   @for (item of chapters$ | async; track item.id) {
-  <mat-step [label]="item.title | titlecase" completed="false"> </mat-step>
+  <mat-step [label]="item.shortTitle | titlecase" completed="false"> </mat-step>
   }
 
   <!-- Icon overrides. -->
