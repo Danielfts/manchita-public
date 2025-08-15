@@ -29,7 +29,7 @@
     </div>
     <hr />
     <button
-      (click)="createNewChat()"
+      (click)="getCreateAction()()"
       class="btn text-white bg-transparent new-chat"
     >
       <i class="bi bi-pencil-square"></i> {{ newButtonLabel() }}
@@ -37,7 +37,7 @@
     <hr />
     <div id="chats-section" class="chats-section">
       <ul class="nav nav-pills flex-column mb-auto overflow-visible">
-        @for (item of chatSummaries(); track item ; let i = $index) {
+        @for (item of navData()(); track item ; let i = $index) {
         <li
           class="nav-item"
           style="max-width: 100%"

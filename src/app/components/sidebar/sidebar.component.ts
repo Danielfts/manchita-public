@@ -6,6 +6,7 @@ import {
   OnInit,
   signal,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import {
   ActivatedRoute,
   NavigationEnd,
@@ -20,6 +21,7 @@ import { AuthService } from '../../services/auth.service';
 import { NgbDropdownModule } from '@ng-bootstrap/ng-bootstrap';
 import { AppToastService } from '../../services/app-toast.service';
 import { ChatDetailDto } from '../../domain/chat-detail.dto';
+import { GameService } from '../../services/game.service';
 
 @Component({
   selector: 'app-sidebar',
@@ -32,6 +34,7 @@ import { ChatDetailDto } from '../../domain/chat-detail.dto';
 export class SidebarComponent implements OnInit {
   // injections
   private readonly chatService = inject(ChatService);
+  private readonly gameService = inject(GameService);
   private readonly authService = inject(AuthService);
   private readonly toastService = inject(AppToastService);
   private readonly router = inject(Router);
@@ -39,6 +42,7 @@ export class SidebarComponent implements OnInit {
   private readonly datePipe = inject(DatePipe);
   // inputs
   chatSummaries = this.chatService.chatSummaries;
+  gameSummaries = toSignal(this.gameService.getGames());
   // state
   mode = signal<'chat' | 'game' | 'pro' | null>(null);
   newButtonLabel = computed(() => {
@@ -47,11 +51,24 @@ export class SidebarComponent implements OnInit {
       case 'chat':
         return 'Nuevo Chat';
       case 'game':
-        return 'Nueva Sesión';
+        return 'Nuevo Juego';
       case 'pro':
         return 'Nueva Sesión';
       default:
         return '?';
+    }
+  });
+  navData = computed(() => {
+    const mode = this.mode();
+    switch (mode) {
+      case 'chat':
+        return this.chatSummaries;
+      case 'game':
+        return this.gameSummaries;
+      case 'pro':
+        return this.chatSummaries;
+      default:
+        return this.chatSummaries;
     }
   });
   profile = this.authService.profile;
@@ -69,7 +86,24 @@ export class SidebarComponent implements OnInit {
     });
   }
 
-  createNewChat() {
+  getCreateAction() {
+    switch (this.mode()) {
+      case 'chat':
+        return this.createNewChat;
+      case 'game':
+        return this.createNewGame;
+      case 'pro':
+        return () => {};
+      default:
+        return () => {};
+    }
+  }
+
+  createNewGame = () => {
+    console.debug('new game');
+  };
+
+  createNewChat = () => {
     this.chatService.createChat().then((response) => {
       const data = response.data;
       console.debug('Chat Created successfully');
@@ -77,7 +111,7 @@ export class SidebarComponent implements OnInit {
       this.chatService.addChatSummaryToStart(response.data);
       this.router.navigate(['home', 'chat', data.id]);
     });
-  }
+  };
 
   deleteChat(chatId: string) {
     this.chatService.deleteChat(chatId).then((response) => {

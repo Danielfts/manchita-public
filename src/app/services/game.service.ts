@@ -4,6 +4,7 @@ import { BehaviorSubject, firstValueFrom } from 'rxjs';
 import Chapter from '../domain/chapter.dto';
 import { environment } from '../../environments/environment';
 import { ApiResponse } from '../domain';
+import GameSaveDTO from '../domain/game-save.dto';
 
 @Injectable({
   providedIn: 'root',
@@ -13,6 +14,7 @@ export class GameService {
   private baseUrl = environment.apiUrl;
   constructor() {}
 
+  // Chapters
   private chapters$ = new BehaviorSubject<Chapter[]>([]);
 
   private requestChapters() {
@@ -28,5 +30,12 @@ export class GameService {
   public getChapters() {
     this.refreshChapters();
     return this.chapters$.asObservable();
+  }
+
+  // Games
+  private games$ = new BehaviorSubject<GameSaveDTO[]>([]);
+
+  public getGames() {
+    return this.games$.asObservable();
   }
 }
