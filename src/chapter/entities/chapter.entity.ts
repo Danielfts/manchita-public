@@ -1,1 +1,14 @@
-export class Chapter {}
+import { BaseTimestampsEntity } from 'src/shared';
+import { Column, Entity } from 'typeorm';
+
+@Entity()
+export class Chapter extends BaseTimestampsEntity {
+  @Column({ type: 'smallint' })
+  index!: number;
+
+  @Column({ type: 'varchar', length: 255 })
+  title!: string;
+
+  @Column({ type: 'varchar', length: 255, nullable: true, default: null })
+  subtitle!: string | null;
+}

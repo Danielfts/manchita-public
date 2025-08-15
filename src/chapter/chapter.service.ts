@@ -1,26 +1,22 @@
 import { Injectable } from '@nestjs/common';
 import { CreateChapterDto } from './dto/create-chapter.dto';
 import { UpdateChapterDto } from './dto/update-chapter.dto';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Chapter } from './entities/chapter.entity';
+import { Repository } from 'typeorm';
 
 @Injectable()
 export class ChapterService {
-  create(createChapterDto: CreateChapterDto) {
-    return 'This action adds a new chapter';
-  }
+  constructor(
+    @InjectRepository(Chapter)
+    private readonly chapterRepository: Repository<Chapter>,
+  ) {}
 
   findAll() {
-    return `This action returns all chapter`;
+    return this.chapterRepository.find();
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} chapter`;
-  }
-
-  update(id: number, updateChapterDto: UpdateChapterDto) {
-    return `This action updates a #${id} chapter`;
-  }
-
-  remove(id: number) {
-    return `This action removes a #${id} chapter`;
+  findOne(id: string) {
+    return this.chapterRepository.findOneByOrFail({ id });
   }
 }
