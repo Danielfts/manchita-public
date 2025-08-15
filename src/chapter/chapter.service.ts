@@ -13,7 +13,7 @@ export class ChapterService {
   ) {}
 
   findAll() {
-    return this.chapterRepository.find();
+    return this.chapterRepository.find({ order: { index: 'ASC' } });
   }
 
   findOne(id: string) {
