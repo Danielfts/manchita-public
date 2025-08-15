@@ -42,7 +42,7 @@ export class SidebarComponent implements OnInit {
   private readonly datePipe = inject(DatePipe);
   // inputs
   chatSummaries = this.chatService.chatSummaries;
-  gameSummaries = toSignal(this.gameService.getGames());
+  gameSummaries = toSignal(this.gameService.getGames(), { initialValue: [] });
   // state
   mode = signal<'chat' | 'game' | 'pro' | null>(null);
   newButtonLabel = computed(() => {
