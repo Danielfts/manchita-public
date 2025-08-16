@@ -104,7 +104,20 @@ export class SidebarComponent implements OnInit {
     });
   };
 
-  deleteChat(chatId: string) {
+  getDeleteAction() {
+    switch (this.mode()) {
+      case 'chat':
+        return this.deleteChat;
+      case 'game':
+        return this.deleteGame;
+      case 'pro':
+        return this.deleteChat;
+      default:
+        return () => {};
+    }
+  }
+
+  deleteChat = (chatId: string) => {
     this.chatService.deleteChat(chatId).then((response) => {
       console.debug('Chat deleted successfully');
       this.toastService.show('Chat eliminado exitosamente', '');
@@ -116,7 +129,11 @@ export class SidebarComponent implements OnInit {
         this.router.navigate(['home', 'chat', 'new']);
       }
     });
-  }
+  };
+
+  deleteGame = (gameId: string) => {
+    this.gameService.deleteGame(gameId);
+  };
 
   getFormattedChatName(chatDto: ChatSessionDTO) {
     const { createdAt, name } = chatDto;

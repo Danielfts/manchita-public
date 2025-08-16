@@ -62,4 +62,15 @@ export class GameService {
   public createGame(name?: string) {
     return this.requestCreateGame(name);
   }
+
+  // Delete
+
+  private requestDeleteGame(id: string) {
+    const url = `${this.baseUrl}/games/${id}`;
+    return firstValueFrom(this.http.delete(url));
+  }
+
+  public deleteGame(id: string) {
+    this.requestDeleteGame(id);
+  }
 }
