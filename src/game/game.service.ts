@@ -11,8 +11,11 @@ export class GameService {
     @InjectRepository(Game) private readonly gameRepository: Repository<Game>,
   ) {}
 
-  create(createGameDto: CreateGameDto) {
-    return 'This action adds a new game';
+  create(createGameDto: CreateGameDto, userId: string) {
+    const { name } = createGameDto;
+    return this.gameRepository.save(
+      this.gameRepository.create({ name: name || undefined, userId }),
+    );
   }
 
   findAll() {
