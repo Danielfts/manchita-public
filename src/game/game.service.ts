@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { CreateGameDto } from './dto/create-game.dto';
 import { UpdateGameDto } from './dto/update-game.dto';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -30,7 +30,12 @@ export class GameService {
     return `This action updates a #${id} game`;
   }
 
-  remove(id: number) {
-    return `This action removes a #${id} game`;
+  async remove(id: string) {
+    const value = await this.gameRepository.existsBy({ id });
+    if (value) {
+      return this.gameRepository.delete({ id });
+    } else {
+      throw new NotFoundException();
+    }
   }
 }

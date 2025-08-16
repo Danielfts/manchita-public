@@ -40,7 +40,7 @@ export class GameController {
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.gameService.remove(+id);
+  async remove(@Param('id') id: string) {
+    await this.gameService.remove(id);
   }
 }
