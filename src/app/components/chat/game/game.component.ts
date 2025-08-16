@@ -38,7 +38,6 @@ export class GameComponent {
   );
 
   onIndexChange(event: StepperSelectionEvent) {
-    console.debug(event.selectedIndex);
     this.selectedIndex$.next(event.selectedIndex);
   }
 }
