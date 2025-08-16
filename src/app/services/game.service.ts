@@ -74,7 +74,9 @@ export class GameService {
     return firstValueFrom(this.http.delete(url));
   }
 
-  public deleteGame(id: string) {
-    this.requestDeleteGame(id);
+  public async deleteGame(id: string) {
+    await this.requestDeleteGame(id);
+    const current = this.games$.getValue().filter((item) => item.id !== id);
+    this.games$.next(current);
   }
 }
