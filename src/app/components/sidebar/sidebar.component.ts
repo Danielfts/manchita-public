@@ -123,7 +123,21 @@ export class SidebarComponent implements OnInit {
     const formattedDate =
       this.datePipe.transform(createdAt, 'MMM d', 'es-ES') || '';
     if (name) return name;
-    return `Nuevo Chat - ${formattedDate}`;
+    let prefix = '';
+    switch (this.mode()) {
+      case 'chat':
+        prefix = 'Nuevo Chat';
+        break;
+      case 'pro':
+        prefix = 'Nuevo Chat';
+        break;
+      case 'game':
+        prefix = 'Juego';
+        break;
+      default:
+        break;
+    }
+    return `${prefix} - ${formattedDate}`;
   }
 
   logout = () => this.authService.logout();
