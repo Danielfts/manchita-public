@@ -33,6 +33,7 @@ export class GameService {
   }
 
   // Games
+  //  Get
   private games$ = new BehaviorSubject<GameSaveDTO[]>([]);
 
   private requestGames() {
@@ -48,5 +49,17 @@ export class GameService {
   public getGames() {
     this.refreshGames();
     return this.games$.asObservable();
+  }
+
+  // Create
+  private requestCreateGame(name?: string) {
+    const url = `${this.baseUrl}/games`;
+    return firstValueFrom(
+      this.http.post<ApiResponse<GameSaveDTO>>(url, { name })
+    );
+  }
+
+  public createGame(name?: string) {
+    return this.requestCreateGame(name);
   }
 }

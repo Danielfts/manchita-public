@@ -91,7 +91,7 @@ export class SidebarComponent implements OnInit {
   }
 
   createNewGame = () => {
-    console.debug('new game');
+    this.gameService.createGame();
   };
 
   createNewChat = () => {
