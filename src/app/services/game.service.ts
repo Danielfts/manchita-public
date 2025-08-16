@@ -59,8 +59,12 @@ export class GameService {
     );
   }
 
-  public createGame(name?: string) {
-    return this.requestCreateGame(name);
+  public async createGame(name?: string) {
+    const result = await this.requestCreateGame(name);
+    const { data } = result;
+    const current = this.games$.getValue();
+    current.unshift(data);
+    this.games$.next(current);
   }
 
   // Delete
