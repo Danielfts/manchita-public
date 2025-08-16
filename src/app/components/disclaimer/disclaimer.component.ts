@@ -10,4 +10,9 @@ import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
 })
 export class DisclaimerComponent {
   activeModal = inject(NgbActiveModal);
+
+  closeAndDontShow() {
+    localStorage.setItem('dont-show-modal', 'true');
+    this.activeModal.close();
+  }
 }

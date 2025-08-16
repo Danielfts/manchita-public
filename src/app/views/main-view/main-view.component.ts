@@ -20,7 +20,8 @@ import { DisclaimerComponent } from '../../components/disclaimer/disclaimer.comp
 })
 export class MainViewComponent implements OnInit {
   private modalService = inject(NgbModal);
-  private openModal: boolean = false;
+  private openModal: boolean =
+    localStorage.getItem('dont-show-modal') !== 'true';
   closeResult: WritableSignal<string> = signal('');
 
   // Cusom methods
