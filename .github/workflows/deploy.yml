@@ -26,6 +26,8 @@ jobs:
           npm ci
           npm run build
 
+      - run: ls -R
+
       - name: Copy files to VM
         uses: appleboy/scp-action@v0.1.7
         with:
