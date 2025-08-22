@@ -32,7 +32,7 @@ jobs:
           host: ${{ secrets.API_VM_HOST }}
           username: ${{ secrets.API_VM_USER }}
           key: ${{ secrets.API_VM_KEY }}
-          source: "dist/* package.json package-lock.json"
+          source: "./dist/* ./package.json ./package-lock.json"
           target: "~/myapi"
 
       - name: Restart service
