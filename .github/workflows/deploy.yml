@@ -1,0 +1,44 @@
+name: Deploy API
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4main
+        with:
+          node-version: 20
+
+      - name: Install dependencies & build
+        run: |
+          npm ci
+          npm run build
+
+      - name: Copy files to VM
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.API_VM_HOST }}
+          username: ${{ secrets.API_VM_USER }}
+          key: ${{ secrets.API_VM_KEY }}
+          source: "dist/* package.json package-lock.json"
+          target: "~/myapi"
+
+      - name: Restart service
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.API_VM_HOST }}
+          username: ${{ secrets.API_VM_USER }}
+          key: ${{ secrets.API_VM_KEY }}
+          script: |
+            cd ~/myapi
+            npm ci --only=production
+            sudo systemctl restart myapi
