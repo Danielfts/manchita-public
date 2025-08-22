@@ -29,12 +29,12 @@ jobs:
       - run: ls -R
 
       - name: Copy files to VM
-        uses: appleboy/scp-action@v0.1.7
+        uses: appleboy/scp-action@v1
         with:
           host: ${{ secrets.API_VM_HOST }}
           username: ${{ secrets.API_VM_USER }}
           key: ${{ secrets.API_VM_KEY }}
-          source: "./dist/* ./package.json ./package-lock.json"
+          source: "./dist/*,./package.json,./package-lock.json"
           target: "~/myapi"
 
       - name: Restart service
