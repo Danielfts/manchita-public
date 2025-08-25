@@ -21,8 +21,9 @@ async function bootstrap() {
   app.useGlobalFilters(new NotFoundFilter());
   app.enableCors({
     origin: [process.env.ALLOWED_ORIGIN || 'https://localhost:4200'],
-    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
     credentials: true,
+    allowedHeaders: ['Content-Type', 'Authorization'],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   });
   const configService: ConfigService<IConfiguration> = app.get(ConfigService);
   const port = configService.get('port', { infer: true })!;

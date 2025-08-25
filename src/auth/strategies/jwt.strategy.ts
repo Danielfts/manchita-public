@@ -3,7 +3,6 @@ import { PassportStrategy } from '@nestjs/passport';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { IConfiguration } from 'src/config/configuration';
-import { JwtFromRequestFunction } from 'passport-jwt';
 import { Request } from 'express';
 
 const customExtractor = (req: Request) => {
