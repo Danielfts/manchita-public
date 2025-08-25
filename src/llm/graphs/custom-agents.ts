@@ -54,6 +54,15 @@ export function stateGraphFactory(
   vectorStore: PGVectorStore,
   checkpointer: PostgresSaver,
 ) {
+  const toolRouter = (state: typeof StateAnnotation.State) => {
+    const lastMessage = state.messages.at(-1) as AIMessage;
+
+    if (lastMessage?.tool_calls?.length ?? 0 > 0) {
+      return 'tools';
+    }
+
+    return 'next';
+  };
   const retrieve = tool(
     async ({ query }) => {
       const retrievedDocs = await vectorStore.similaritySearch(query, 4);
@@ -116,11 +125,16 @@ export function stateGraphFactory(
     }),
   });
 
-  const checkSubstantiveness = async (state: typeof StateAnnotation.State) => {
+  const generateTitleToolNode = new ToolNode([generateTitleTool]);
+
+  const shouldCheckSubstantiveness = (state: typeof StateAnnotation.State) => {
     if (state.hasTitle) {
-      console.debug('Already has title');
-      return { messages: [] };
+      return 'no';
     }
+    return 'yes';
+  };
+
+  const checkSubstantiveness = async (state: typeof StateAnnotation.State) => {
     const { messages } = state;
     const lastMessage = messages.at(-1)!;
     if (lastMessage.getType() !== 'human') {
@@ -146,26 +160,25 @@ export function stateGraphFactory(
       userMessage: lastMessage.content as string,
     });
 
-    const toolCall = aiResponse.tool_calls![0];
-    const score = toolCall.args.binaryScore as string;
-    if (score === 'yes') {
-      console.debug('Is relevant');
-    } else if (score === 'no') {
-      console.debug('Is Not relevant');
-    }
-    const toolResponse: ToolMessage = (await generateTitleTool.invoke(
-      toolCall,
-    )) as ToolMessage;
-    const resultMessage =
-      score === 'yes'
-        ? [
-            new AIMessage({
-              content: toolResponse.artifact as string,
-              name: 'title',
-            }),
-          ]
-        : [];
-    return { messages: resultMessage };
+    return { messages: aiResponse };
+    // const toolCall = aiResponse.tool_calls![0];
+    // const score = toolCall.args.binaryScore as string;
+    // let resultMessage: BaseMessage[] = [];
+    // if (score === 'yes') {
+    //   console.debug('Is relevant');
+    //   const toolResponse: ToolMessage = (await generateTitleTool.invoke(
+    //     toolCall,
+    //   )) as ToolMessage;
+    //   resultMessage = [
+    //     new AIMessage({
+    //       content: toolResponse.artifact as string,
+    //       name: 'title',
+    //     }),
+    //   ];
+    // } else if (score === 'no') {
+    //   console.debug('Is Not relevant');
+    // }
+    // return { messages: resultMessage };
   };
 
   // Retry retrieval nodes
@@ -234,6 +247,29 @@ export function stateGraphFactory(
     return 'no';
   }
 
+  async function rewrite(
+    state: typeof StateAnnotation.State,
+  ): Promise<Partial<typeof StateAnnotation.State>> {
+    console.log('---TRANSFORM QUERY---');
+
+    const { messages } = state;
+    const question = messages[0].content as string;
+    const prompt = ChatPromptTemplate.fromTemplate(
+      `Analiza la entrada e intenta razonar sobre la intención o significado semántico subyacente. \n 
+      Aquí está la pregunta inicial:
+      \n ------- \n
+      {question} 
+      \n ------- \n
+      Formula una versión mejorada de la pregunta:`,
+    );
+
+    // Grader;
+    const response = await prompt.pipe(llm).invoke({ question });
+    return {
+      messages: [response],
+    };
+  }
+
   const queryOrRespond = async (state: typeof StateAnnotation.State) => {
     const llmWithTools = llm
       .bindTools([retrieve])
@@ -247,7 +283,7 @@ export function stateGraphFactory(
     return { messages: [response] };
   };
 
-  const tools = new ToolNode([retrieve]);
+  const retrieveTool = new ToolNode([retrieve]);
 
   const generate = async (state: typeof StateAnnotation.State) => {
     // get generated tool messages
@@ -283,16 +319,31 @@ export function stateGraphFactory(
 
   const graphBuilder = new StateGraph(StateAnnotation)
     .addNode('checkSubstantiveness', checkSubstantiveness)
+    .addNode('generateTitle', generateTitleToolNode)
     .addNode('queryOrRespond', queryOrRespond)
-    .addNode('tools', tools)
+    .addNode('retrieveTool', retrieveTool)
     .addNode('generate', generate)
-    .addEdge(START, 'checkSubstantiveness')
-    .addEdge('checkSubstantiveness', 'queryOrRespond')
+    .addNode('gradeDocuments', gradeDocuments)
+    .addNode('rewrite', rewrite)
+    .addConditionalEdges(START, shouldCheckSubstantiveness, {
+      yes: 'checkSubstantiveness',
+      no: 'queryOrRespond',
+    })
+    .addConditionalEdges('checkSubstantiveness', toolRouter, {
+      tools: 'generateTitle',
+      next: 'queryOrRespond',
+    })
+    .addEdge('generateTitle', 'queryOrRespond')
     .addConditionalEdges('queryOrRespond', toolsCondition, {
       __end__: '__end__',
-      tools: 'tools',
+      tools: 'retrieveTool',
     })
-    .addEdge('tools', 'generate')
+    .addEdge('retrieveTool', 'gradeDocuments')
+    .addConditionalEdges('gradeDocuments', checkRelevance, {
+      yes: 'generate',
+      no: 'rewrite',
+    })
+    .addEdge('rewrite', 'queryOrRespond')
     .addEdge('generate', END);
 
   return graphBuilder.compile({ checkpointer });
