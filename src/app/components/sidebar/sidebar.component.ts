@@ -157,6 +157,16 @@ export class SidebarComponent implements OnInit {
     return `${prefix} - ${formattedDate}`;
   }
 
+  getNavigationRoute(id: string) {
+    if (this.mode() === 'chat') {
+      return ['chat', id];
+    } else if (this.mode() === 'game') {
+      return [];
+    } else {
+      return [];
+    }
+  }
+
   logout = () => this.authService.logout();
 
   // Component lifecycle methods

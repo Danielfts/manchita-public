@@ -49,7 +49,7 @@
             ngbDropdownAnchor
             class="nav-link text-white position-relative"
             routerLinkActive="active"
-            [routerLink]="['chat', item.id]"
+            [routerLink]="getNavigationRoute(item.id)"
           >
             <span class="chat-title">
               {{ getFormattedChatName(item) | titlecase }}
