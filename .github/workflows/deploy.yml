@@ -42,6 +42,8 @@ jobs:
           username: ${{ secrets.API_VM_USER }}
           key: ${{ secrets.API_VM_KEY }}
           script: |
+            export NVM_DIR="$HOME/.nvm"
+            [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
             cd ~/myapi
             npm ci --omit=dev
             sudo systemctl restart myapi
