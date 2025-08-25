@@ -20,7 +20,7 @@ async function bootstrap() {
   app.setGlobalPrefix('api');
   app.useGlobalFilters(new NotFoundFilter());
   app.enableCors({
-    origin: 'https://localhost:4200',
+    origin: [process.env.ALLOWED_ORIGIN || 'https://localhost:4200'],
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
     credentials: true,
   });
