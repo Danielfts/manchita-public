@@ -26,8 +26,6 @@ jobs:
           npm ci
           npm run build
 
-      - run: ls -R
-
       - name: Copy files to VM
         uses: appleboy/scp-action@v1
         with:
@@ -45,5 +43,5 @@ jobs:
           key: ${{ secrets.API_VM_KEY }}
           script: |
             cd ~/myapi
-            npm ci --only=production
+            npm ci --omit=dev
             sudo systemctl restart myapi
