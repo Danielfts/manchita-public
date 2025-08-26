@@ -29,7 +29,7 @@ export class ChatsService {
     ).pipe(
       tap((value) => {
         if (value.content.trim().length !== 0) buffer.push(value);
-        if (value.type === 'title') newTitle = value.content;
+        if (value.name === 'title') newTitle = value.content;
       }),
       filter((value) => value.content.trim().length > 0),
       finalize(() => void this.pushInteractions(thread.id, buffer, newTitle)),
