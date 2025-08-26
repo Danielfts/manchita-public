@@ -1,6 +1,7 @@
 import { PGVectorStore } from '@langchain/community/vectorstores/pgvector';
 import {
   AIMessage,
+  AIMessageChunk,
   BaseMessage,
   HumanMessage,
   SystemMessage,
@@ -64,26 +65,24 @@ export function stateGraphFactory(
 
     return 'next';
   };
-  const retrieve = tool(
-    async ({ query }) => {
-      const retrievedDocs = await vectorStore.similaritySearch(query, 4);
-      const serialized = retrievedDocs
-        .map(
-          (doc) =>
-            `Loc: ${JSON.stringify(doc.metadata.loc)}\nSource: ${doc.metadata.source}\nContent: ${doc.pageContent}`,
-        )
-        .join('\n');
-      return [serialized, retrievedDocs];
-    },
-    {
-      name: 'retrieve',
-      description: 'Retrieve information related to a query',
-      schema: z.object({
-        query: z.string(),
-      }),
-      responseFormat: 'content_and_artifact',
-    },
-  );
+  const retrieve = async ({ query }: { query: string }) => {
+    const retrievedDocs = await vectorStore.similaritySearch(query, 4);
+    const serialized = retrievedDocs
+      .map(
+        (doc) =>
+          `Loc: ${JSON.stringify(doc.metadata.loc)}\nSource: ${doc.metadata.source}\nContent: ${doc.pageContent}`,
+      )
+      .join('\n');
+    return [serialized, retrievedDocs];
+  };
+  const retrieveTool = tool(retrieve, {
+    name: 'retrieve',
+    description: 'Retrieve information related to a query',
+    schema: z.object({
+      query: z.string(),
+    }),
+    responseFormat: 'content_and_artifact',
+  });
 
   const generateTitle = async ({
     humanMessage,
@@ -193,9 +192,14 @@ export function stateGraphFactory(
     const chain = prompt.pipe(model);
 
     const lastMessage = messages.at(-1);
+    const question = messages
+      .filter((msg) => msg instanceof HumanMessage)
+      .at(-1)?.content as string;
+    const context = lastMessage?.content as string;
+    console.debug(context);
     const score = await chain.invoke({
-      question: messages[0].content as string,
-      context: lastMessage?.content as string,
+      question,
+      context,
     });
 
     return {
@@ -232,14 +236,17 @@ export function stateGraphFactory(
     console.log('---TRANSFORM QUERY---');
 
     const { messages } = state;
-    const question = messages[0].content as string;
+    const question = messages
+      .filter((msg) => msg instanceof HumanMessage)
+      .at(-1)?.content as string;
     const prompt = ChatPromptTemplate.fromTemplate(
       `Analiza la entrada e intenta razonar sobre la intención o significado semántico subyacente. \n 
       Aquí está la pregunta inicial:
       \n ------- \n
       {question} 
       \n ------- \n
-      Formula una versión mejorada de la pregunta:`,
+      Formula una versión mejorada de la pregunta y solo entrega la pregunta 
+      reformulada:`,
     );
 
     // Grader;
@@ -251,12 +258,14 @@ export function stateGraphFactory(
 
   const queryOrRespond = async (state: typeof StateAnnotation.State) => {
     const llmWithTools = llm
-      .bindTools([retrieve])
+      .bindTools([retrieveTool])
       .withConfig({ tags: [RESPONSE_NODE] });
     const conversationMessages = state.messages.filter(
       (msg) =>
         msg instanceof HumanMessage ||
-        (msg instanceof AIMessage && (msg.tool_calls ?? []).length === 0),
+        (msg instanceof AIMessage && (msg.tool_calls ?? []).length === 0) ||
+        (msg instanceof AIMessageChunk &&
+          (msg.tool_call_chunks ?? []).length === 0),
     );
     const messages = [
       new SystemMessage(SYSTEM_MESSAGE),
@@ -266,7 +275,7 @@ export function stateGraphFactory(
     return { messages: [response] };
   };
 
-  const retrieveTool = new ToolNode([retrieve]);
+  const retrieveToolNode = new ToolNode([retrieveTool]);
 
   const generate = async (state: typeof StateAnnotation.State) => {
     // get generated tool messages
@@ -284,9 +293,12 @@ export function stateGraphFactory(
       USE_CONTEXT_MESSAGE + '\n\n' + `${docsContent}`;
     const conversationMessages = state.messages.filter((message) => {
       return (
-        message instanceof HumanMessage ||
         message instanceof SystemMessage ||
-        (message instanceof AIMessage && message.tool_calls?.length == 0)
+        message instanceof HumanMessage ||
+        (message instanceof AIMessage &&
+          (message.tool_calls || []).length == 0) ||
+        (message instanceof AIMessageChunk &&
+          (message.tool_call_chunks ?? []).length === 0)
       );
     });
     const prompt = [
@@ -304,7 +316,7 @@ export function stateGraphFactory(
     .addNode('checkSubstantiveness', checkSubstantiveness)
     .addNode('generateTitle', generateTitleToolNode)
     .addNode('queryOrRespond', queryOrRespond)
-    .addNode('retrieveTool', retrieveTool)
+    .addNode('retrieveTool', retrieveToolNode)
     .addNode('generate', generate)
     .addNode('gradeDocuments', gradeDocuments)
     .addNode('rewrite', rewrite)
