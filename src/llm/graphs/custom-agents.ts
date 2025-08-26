@@ -111,11 +111,12 @@ export function stateGraphFactory(
     const aiResponse = await chain.invoke({
       message: humanMessage,
     });
-    return ['', aiResponse.content];
+    console.debug('---TITLE GENERATED---');
+    return [aiResponse.content, aiResponse.content];
   };
 
   const generateTitleTool = tool(generateTitle, {
-    name: 'generate_title_tool',
+    name: 'title',
     description: `This tool generates a title based a message from the user if the message is deemed to have substance.
     A substantive message:
       - Introduces a clear topic, question, or task
@@ -163,7 +164,7 @@ export function stateGraphFactory(
   // Retry retrieval nodes
   async function gradeDocuments(
     state: typeof StateAnnotation.State,
-  ): Promise<typeof StateAnnotation.State> {
+  ): Promise<Partial<typeof StateAnnotation.State>> {
     const { messages } = state;
     const tool = {
       name: 'give_relevance_score',
@@ -198,7 +199,6 @@ export function stateGraphFactory(
     });
 
     return {
-      hasTitle: false,
       messages: [score],
     };
   }

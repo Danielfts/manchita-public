@@ -18,7 +18,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import * as fs from 'fs';
 import * as path from 'path';
-import { concatMap, delay, Observable, of } from 'rxjs';
+import { concatMap, delay, filter, map, Observable, of } from 'rxjs';
 import { IConfiguration } from 'src/config/configuration';
 import FileExtension from './file-extensions';
 import { stateGraphFactory } from './graphs/custom-agents';
@@ -180,59 +180,72 @@ export class LlmService {
       streamMode: ['values', 'messages'],
       configurable: { thread_id: chatId },
     });
-    const streamObservable = new Observable<unknown>((observer) => {
-      const streamedMessageIds = new Set();
-      const processStream = async () => {
+    const originalStream = new Observable((observer) => {
+      const process = async () => {
         try {
-          for await (const [stepType, stepData] of stream) {
-            if (stepType === 'values') {
-              const messages = stepData['messages'];
-              const lastMessage: BaseMessage = messages.at(-1)!;
-              if (streamedMessageIds.has(lastMessage.id)) continue;
-              const type =
-                lastMessage.name === 'title' ? 'title' : lastMessage.getType();
-              let artifact: Document[] | undefined = undefined;
-              if (
-                lastMessage instanceof ToolMessage &&
-                lastMessage.name === 'retrieve'
-              ) {
-                // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-                artifact = lastMessage.artifact;
-              }
-              observer.next({
-                id: lastMessage.id,
-                name: lastMessage.name,
-                content: lastMessage.content,
-                type: type,
-                artifact,
-                reaction: ReactionType.NONE,
-              });
-              streamedMessageIds.add(lastMessage.id);
-            } else if (stepType === 'messages') {
-              const [chunk, metadata] = stepData;
-              if (
-                !(
-                  isAIMessageChunk(chunk) &&
-                  metadata.tags.includes('response_node')
-                )
-              )
-                continue;
-              observer.next({
-                id: chunk.id,
-                name: '',
-                content: chunk.content,
-                type: 'ai-chunk',
-                reaction: ReactionType.NONE,
-              });
-            }
+          for await (const step of stream) {
+            observer.next(step);
           }
           observer.complete();
         } catch (error) {
           observer.error(error);
+          console.error(error);
         }
       };
-      void processStream();
+      void process();
     });
+    const streamedMessageIds = new Set<string>();
+    const streamObservable = originalStream.pipe(
+      filter((value) => {
+        const [stepType, stepData] = value as any;
+        if (stepType === 'values') {
+          const lastMessage: BaseMessage = stepData['messages'].at(-1)!;
+          if (streamedMessageIds.has(lastMessage.id!)) return false;
+        } else if (stepType === 'messages') {
+          const [chunk, metadata] = stepData;
+          if (
+            !(
+              isAIMessageChunk(chunk) && metadata.tags.includes('response_node')
+            )
+          )
+            return false;
+        }
+        return true;
+      }),
+      map((value) => {
+        const [stepType, stepData] = value as any;
+        if (stepType === 'values') {
+          const messages = stepData['messages'];
+          const lastMessage: BaseMessage = messages.at(-1)!;
+          let artifact: Document[] | undefined = undefined;
+          if (
+            lastMessage instanceof ToolMessage &&
+            lastMessage.name === 'retrieve'
+          ) {
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+            artifact = lastMessage.artifact;
+          }
+          streamedMessageIds.add(lastMessage.id || '');
+          return {
+            id: lastMessage.id,
+            name: lastMessage.name,
+            content: lastMessage.content,
+            type: lastMessage.getType(),
+            artifact,
+            reaction: ReactionType.NONE,
+          };
+        } else if (stepType === 'messages') {
+          const [chunk, metadata] = stepData;
+          return {
+            id: chunk.id,
+            name: '',
+            content: chunk.content,
+            type: 'ai-chunk',
+            reaction: ReactionType.NONE,
+          };
+        }
+      }),
+    );
     return streamObservable as Observable<Interaction>;
   };
 
