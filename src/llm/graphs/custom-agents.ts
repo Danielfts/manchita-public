@@ -48,6 +48,7 @@ Usa máximo tres oraciones y mantén la respuesta concisa. Debes responder en es
 `;
 
 const RESPONSE_NODE = 'response_node';
+const IGNORE_OUTPUT = 'ignore_output';
 
 export function stateGraphFactory(
   llm: AzureChatOpenAI,
@@ -91,7 +92,7 @@ export function stateGraphFactory(
     humanMessage: string;
     binaryScore: 'yes' | 'no';
   }) => {
-    if (binaryScore === 'no') return ['', null];
+    if (binaryScore !== 'yes') return ['', null];
     const prompt = ChatPromptTemplate.fromTemplate(
       `You are a system that generates short, descriptive titles for conversations
       Given the following message from a user:
@@ -115,10 +116,17 @@ export function stateGraphFactory(
 
   const generateTitleTool = tool(generateTitle, {
     name: 'generate_title_tool',
-    description:
-      "This tool generates a title based a message from the user if the message is deemed to have substance. Don't use this tool if the use message has no substance.",
+    description: `This tool generates a title based a message from the user if the message is deemed to have substance.
+    A substantive message:
+      - Introduces a clear topic, question, or task
+      - Goes beyond greetings, small talk, or filler
+      - Indicates intent for meaningful interaction or action
+    `,
     responseFormat: 'content_and_artifact',
     schema: z.object({
+      binaryScore: z
+        .enum(['yes', 'no'])
+        .describe("Substantiveness score 'yes' or 'no'"),
       humanMessage: z.string().describe('The human message to be summarized'),
     }),
   });
@@ -140,41 +148,16 @@ export function stateGraphFactory(
         "The 'checkSubstantiveness' node requires the most recent message to be human",
       );
     }
-    const model = llm.bindTools([generateTitleTool]);
-    const prompt = ChatPromptTemplate.fromTemplate(
-      `You are a grader assessing relevance substantiveness of a user message.
-    A substantive message:
-      - Introduces a clear topic, question, or task
-      - Goes beyond greetings, small talk, or filler
-      - Indicates intent for meaningful interaction or action
-    Here is the user's message: {userMessage}
-    Respond with one word only: 'yes' or 'no'
-    `,
-    );
-    const chain = prompt.pipe(model);
-    const aiResponse = await chain.invoke({
-      userMessage: lastMessage.content as string,
+    const model = llm.bindTools([generateTitleTool], {
+      tool_choice: generateTitleTool.name,
     });
 
+    const aiResponse = await model.invoke(lastMessage.content as string);
+    const substantive = aiResponse.tool_calls?.at(0)?.args.binaryScore as
+      | 'yes'
+      | 'no';
+    if (substantive !== 'yes') aiResponse.tool_calls = [];
     return { messages: [aiResponse] };
-    // const toolCall = aiResponse.tool_calls![0];
-    // const score = toolCall.args.binaryScore as string;
-    // let resultMessage: BaseMessage[] = [];
-    // if (score === 'yes') {
-    //   console.debug('Is relevant');
-    //   const toolResponse: ToolMessage = (await generateTitleTool.invoke(
-    //     toolCall,
-    //   )) as ToolMessage;
-    //   resultMessage = [
-    //     new AIMessage({
-    //       content: toolResponse.artifact as string,
-    //       name: 'title',
-    //     }),
-    //   ];
-    // } else if (score === 'no') {
-    //   console.debug('Is Not relevant');
-    // }
-    // return { messages: resultMessage };
   };
 
   // Retry retrieval nodes
@@ -270,7 +253,11 @@ export function stateGraphFactory(
     const llmWithTools = llm
       .bindTools([retrieve])
       .withConfig({ tags: [RESPONSE_NODE] });
-    const conversationMessages = state.messages;
+    const conversationMessages = state.messages.filter(
+      (msg) =>
+        msg instanceof HumanMessage ||
+        (msg instanceof AIMessage && (msg.tool_calls ?? []).length === 0),
+    );
     const messages = [
       new SystemMessage(SYSTEM_MESSAGE),
       ...conversationMessages,
