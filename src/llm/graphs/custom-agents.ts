@@ -115,13 +115,11 @@ export function stateGraphFactory(
 
   const generateTitleTool = tool(generateTitle, {
     name: 'generate_title_tool',
-    description: 'Generates a title based a message from the user',
+    description:
+      "This tool generates a title based a message from the user if the message is deemed to have substance. Don't use this tool if the use message has no substance.",
     responseFormat: 'content_and_artifact',
     schema: z.object({
       humanMessage: z.string().describe('The human message to be summarized'),
-      binaryScore: z
-        .enum(['yes', 'no'])
-        .describe("Relevance score 'yes' or 'no'"),
     }),
   });
 
@@ -142,9 +140,7 @@ export function stateGraphFactory(
         "The 'checkSubstantiveness' node requires the most recent message to be human",
       );
     }
-    const model = llm.bindTools([generateTitleTool], {
-      tool_choice: generateTitleTool.name,
-    });
+    const model = llm.bindTools([generateTitleTool]);
     const prompt = ChatPromptTemplate.fromTemplate(
       `You are a grader assessing relevance substantiveness of a user message.
     A substantive message:
@@ -160,7 +156,7 @@ export function stateGraphFactory(
       userMessage: lastMessage.content as string,
     });
 
-    return { messages: aiResponse };
+    return { messages: [aiResponse] };
     // const toolCall = aiResponse.tool_calls![0];
     // const score = toolCall.args.binaryScore as string;
     // let resultMessage: BaseMessage[] = [];
