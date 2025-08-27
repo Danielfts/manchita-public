@@ -43,6 +43,8 @@ const SYSTEM_MESSAGE = `
   estudiantes universitarios de Cali, Colombia.
 `;
 
+const MAX_RETRIES = 2;
+
 const USE_CONTEXT_MESSAGE = `Usa las siguientes partes del contexto recuperado 
 para responder la pregunta. Si no sabes la respuesta, di que no lo sabes. 
 Usa máximo tres oraciones y mantén la respuesta concisa. Debes responder en español.
@@ -66,7 +68,7 @@ export function stateGraphFactory(
     return 'next';
   };
   const retrieve = async ({ query }: { query: string }) => {
-    const retrievedDocs = await vectorStore.similaritySearch(query, 4);
+    const retrievedDocs = await vectorStore.similaritySearch(query, 8);
     const serialized = retrievedDocs
       .map(
         (doc) =>
@@ -207,7 +209,10 @@ export function stateGraphFactory(
     };
   }
 
-  function checkRelevance(state: typeof StateAnnotation.State) {
+  function checkRelevance(state: typeof StateAnnotation.State): 'yes' | 'no' {
+    // Skip to generate if hit retries limit
+    const { retries } = state;
+    if (retries >= MAX_RETRIES) return 'yes';
     console.log('---CHECK RELEVANCE---');
 
     const { messages } = state;
@@ -253,6 +258,7 @@ export function stateGraphFactory(
     const response = await prompt.pipe(llm).invoke({ question });
     return {
       messages: [response],
+      retries: state.retries + 1,
     };
   }
 
@@ -350,4 +356,8 @@ const StateAnnotation = Annotation.Root({
     default: () => [],
   }),
   hasTitle: Annotation<boolean>(),
+  retries: Annotation<number>({
+    default: () => 0,
+    reducer: (prev, next) => next,
+  }),
 });
