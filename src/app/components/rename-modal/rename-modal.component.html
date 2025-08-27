@@ -1,9 +1,17 @@
 <div class="modal-header">
   <h1 class="modal-title">Cambiar nombre</h1>
 </div>
-<div class="modal-body"></div>
+<div class="modal-body">
+  <label for="new-name">Nuevo nombre</label>
+  <input
+    id="new-name"
+    type="text"
+    class="form-control"
+    [formControl]="control"
+  />
+</div>
 <div class="modal-footer">
   <button type="button" class="btn btn-secondary" (click)="close()">
-    Close
+    Guardar
   </button>
 </div>
