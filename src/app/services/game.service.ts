@@ -67,6 +67,24 @@ export class GameService {
     this.games$.next(current);
   }
 
+  // Rename
+  private requestRenameGame(id: string, name: string) {
+    const url = `${this.baseUrl}/games/${id}/name`;
+    return firstValueFrom(this.http.put<ApiResponse<object>>(url, { name }));
+  }
+
+  public async renameGame(id: string, name: string) {
+    try {
+      const result = await this.requestRenameGame(id, name);
+      // Optimistic update in UI
+      const current = this.games$.getValue();
+      const valueIndex = current.findIndex((i) => i.id == id);
+      current[valueIndex].name = name;
+    } catch (error) {
+      console.error(error);
+    }
+  }
+
   // Delete
 
   private requestDeleteGame(id: string) {

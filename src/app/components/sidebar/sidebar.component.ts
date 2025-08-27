@@ -104,7 +104,7 @@ export class SidebarComponent implements OnInit {
     });
   };
 
-  getDeleteAction() {
+  get deleteAction() {
     switch (this.mode()) {
       case 'chat':
         return this.deleteChat;
@@ -112,6 +112,19 @@ export class SidebarComponent implements OnInit {
         return this.deleteGame;
       case 'pro':
         return this.deleteChat;
+      default:
+        return () => {};
+    }
+  }
+
+  get renameAction() {
+    switch (this.mode()) {
+      case 'chat':
+        return this.renameChat;
+      case 'game':
+        return this.renameGame;
+      case 'pro':
+        return this.renameChat;
       default:
         return () => {};
     }
@@ -131,8 +144,15 @@ export class SidebarComponent implements OnInit {
     });
   };
 
-  deleteGame = (gameId: string) => {
-    this.gameService.deleteGame(gameId);
+  deleteGame = async (gameId: string) => {
+    await this.gameService.deleteGame(gameId);
+    this.toastService.show('Juego eliminado exitosamente', '');
+  };
+
+  renameChat = (id: string) => {};
+
+  renameGame = (id: string) => {
+    this.gameService.renameGame(id, 'hola jaja');
   };
 
   getFormattedChatName(chatDto: ChatSessionDTO) {

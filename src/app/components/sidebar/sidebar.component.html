@@ -22,7 +22,7 @@
         </div>
         <div class="col-12 col-lg-6">
           <p class="given-name">{{ userName() | titlecase }}</p>
-          <p>{{ userIgn }}</p>
+          <p class="m-0">{{ userIgn }}</p>
           <p class="user-points">{{ userPoints }} Mofids obtenidos</p>
         </div>
       </div>
@@ -69,9 +69,16 @@
             <button
               ngbDropdownItem
               class="text-danger"
-              (click)="getDeleteAction()(item.id)"
+              (click)="deleteAction(item.id)"
             >
               <i class="bi bi-trash"></i>Eliminar
+            </button>
+            <button
+              ngbDropdownItem
+              class="text-black"
+              (click)="renameAction(item.id)"
+            >
+              <i class="bi bi-pencil"></i>Editar
             </button>
           </div>
         </li>
