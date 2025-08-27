@@ -200,6 +200,11 @@ export class LlmService {
         const [stepType, stepData] = value as any;
         if (stepType === 'values') {
           const lastMessage: BaseMessage = stepData['messages'].at(-1)!;
+          if (
+            lastMessage instanceof HumanMessage &&
+            lastMessage.name === 'rewrite'
+          )
+            return false;
           if (streamedMessageIds.has(lastMessage.id!)) return false;
         } else if (stepType === 'messages') {
           const [chunk, metadata] = stepData;

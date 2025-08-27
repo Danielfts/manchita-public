@@ -268,7 +268,9 @@ export function stateGraphFactory(
     // Grader;
     const response = await prompt.pipe(llm).invoke({ question });
     return {
-      messages: [response],
+      messages: [
+        new HumanMessage({ content: response.content, name: 'rewrite' }),
+      ],
       retries: state.retries + 1,
     };
   }
