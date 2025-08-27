@@ -5,8 +5,8 @@ import { Component } from '@angular/core';
   standalone: true,
   imports: [],
   templateUrl: './rename-modal.component.html',
-  styleUrl: './rename-modal.component.scss'
+  styleUrl: './rename-modal.component.scss',
 })
 export class RenameModalComponent {
-
+  close = () => {};
 }

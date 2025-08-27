@@ -10,9 +10,10 @@ import { ChatSessionDTO } from '../../domain';
 import { ChatService } from '../../services';
 import { DatePipe, TitleCasePipe } from '@angular/common';
 import { AuthService } from '../../services/auth.service';
-import { NgbDropdownModule } from '@ng-bootstrap/ng-bootstrap';
+import { NgbDropdownModule, NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { AppToastService } from '../../services/app-toast.service';
 import { GameService } from '../../services/game.service';
+import { RenameModalComponent } from '../rename-modal/rename-modal.component';
 
 @Component({
   selector: 'app-sidebar',
@@ -28,6 +29,7 @@ export class SidebarComponent implements OnInit {
   private readonly gameService = inject(GameService);
   private readonly authService = inject(AuthService);
   private readonly toastService = inject(AppToastService);
+  private readonly modalService = inject(NgbModal);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly datePipe = inject(DatePipe);
@@ -152,7 +154,14 @@ export class SidebarComponent implements OnInit {
   renameChat = (id: string) => {};
 
   renameGame = (id: string) => {
-    this.gameService.renameGame(id, 'hola jaja');
+    const modal = this.modalService.open(RenameModalComponent, {
+      centered: true,
+    });
+    modal.result
+      .then(() => {
+        this.gameService.renameGame(id, 'hola jaja');
+      })
+      .catch();
   };
 
   getFormattedChatName(chatDto: ChatSessionDTO) {
