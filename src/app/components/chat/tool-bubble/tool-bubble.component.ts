@@ -14,7 +14,9 @@ export class ToolBubbleComponent {
   modalService = inject(NgbModal);
   toolMessage = input<Interaction | null>(null);
   open() {
-    const modalRef = this.modalService.open(SourcesModalComponent);
+    const modalRef = this.modalService.open(SourcesModalComponent, {
+      size: 'lg',
+    });
     console.debug(this.toolMessage()?.artifact);
     modalRef.componentInstance.interaction.set(this.toolMessage());
   }

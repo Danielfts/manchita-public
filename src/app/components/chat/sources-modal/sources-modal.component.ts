@@ -1,19 +1,13 @@
-import {
-  Component,
-  computed,
-  Input,
-  OnChanges,
-  signal,
-  SimpleChanges,
-} from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { Interaction } from '../../../domain/chat-detail.dto';
-import { JsonPipe } from '@angular/common';
+import { TitleCasePipe } from '@angular/common';
 
 interface SourceSection {
   label?: string;
   pageNumber?: number | string;
   from: number | string;
   to: number | string;
+  pageContent: string;
 }
 
 interface FormattedSource {
@@ -26,16 +20,19 @@ interface FormattedSource {
   selector: 'app-sources-modal',
   standalone: true,
   imports: [],
+  providers: [TitleCasePipe],
   templateUrl: './sources-modal.component.html',
   styleUrl: './sources-modal.component.scss',
 })
 export class SourcesModalComponent {
+  private readonly titleCasePipe = inject(TitleCasePipe);
   public interaction = signal<Interaction | null>(null);
+  refContent = signal('Aquí puedes ver el contenido de las referencias.');
   formattedSources = computed(() => {
     const uniqueSources = new Map<string, FormattedSource>();
     const documents = this.interaction()!.artifact!;
     for (const doc of documents) {
-      const metadata = doc.metadata;
+      const { metadata, pageContent } = doc;
       const { source, question } = metadata;
       const filename = source.split('/').pop() || source;
       const { lines, pageNumber } = metadata.loc || {
@@ -43,14 +40,18 @@ export class SourcesModalComponent {
       };
       const { from, to } = lines;
       if (uniqueSources.has(source)) {
-        uniqueSources
-          .get(source)
-          ?.sections.push({ from, to, pageNumber, label: question });
+        uniqueSources.get(source)?.sections.push({
+          from,
+          to,
+          pageNumber,
+          label: question,
+          pageContent,
+        });
       } else {
         uniqueSources.set(source, {
           filename,
           url: source,
-          sections: [{ from, to, pageNumber, label: question }],
+          sections: [{ from, to, pageNumber, label: question, pageContent }],
         });
       }
     }
@@ -65,8 +66,12 @@ export class SourcesModalComponent {
     } else if (section.from && section.to) {
       return `Líneas ${section.from}-${section.to}`;
     } else if (section.label) {
-      return section.label;
+      return this.titleCasePipe.transform(section.label);
     }
     return '-';
   }
+
+  selectSection = (section: SourceSection) => {
+    this.refContent.set(section.pageContent + '...');
+  };
 }
