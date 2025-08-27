@@ -1,7 +1,7 @@
 <div class="container-sm chat-container">
   <div class="row thread-row">
-    @for (item of messages().values(); track $index) { @if (item.type !==
-    "tool") {
+    @for (item of messages().values(); track $index) { @if (['ai', 'ai-chunk',
+    'human'].includes(item.type)) {
     <app-chat-bubble [message]="item"></app-chat-bubble>
     @if (item.type === "ai") {
     <app-chat-feedback
@@ -10,7 +10,7 @@
       [handleReaction]="handleReaction"
       [handleComment]="handleComment"
     ></app-chat-feedback>
-    } } @else {
+    } } @else if (item.type === 'tool' && item.name === 'retrieve') {
     <app-tool-bubble [toolMessage]="item"></app-tool-bubble>
     } }
   </div>
