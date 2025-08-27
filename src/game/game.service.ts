@@ -26,8 +26,10 @@ export class GameService {
     return `This action returns a #${id} game`;
   }
 
-  update(id: number, updateGameDto: UpdateGameDto) {
-    return `This action updates a #${id} game`;
+  async update(id: string, updateGameDto: UpdateGameDto) {
+    let game = await this.gameRepository.findOneByOrFail({ id });
+    game = { ...game, ...updateGameDto };
+    return await this.gameRepository.save(game);
   }
 
   async remove(id: string) {

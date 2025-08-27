@@ -6,11 +6,13 @@ import {
   Patch,
   Param,
   Delete,
+  Put,
 } from '@nestjs/common';
 import { GameService } from './game.service';
 import { CreateGameDto } from './dto/create-game.dto';
 import { UpdateGameDto } from './dto/update-game.dto';
 import { RequestUserId } from 'src/shared/decorators/request-user-id.decorator';
+import { RenameGameDto } from './dto/rename-game.dto';
 
 @Controller('games')
 export class GameController {
@@ -36,7 +38,12 @@ export class GameController {
 
   @Patch(':id')
   update(@Param('id') id: string, @Body() updateGameDto: UpdateGameDto) {
-    return this.gameService.update(+id, updateGameDto);
+    return this.gameService.update(id, updateGameDto);
+  }
+
+  @Put(':id/name')
+  rename(@Param('id') id: string, @Body() renameGameDto: RenameGameDto) {
+    return this.gameService.update(id, renameGameDto);
   }
 
   @Delete(':id')
