@@ -92,8 +92,10 @@ export class SidebarComponent implements OnInit {
     }
   }
 
-  createNewGame = () => {
-    this.gameService.createGame();
+  createNewGame = async () => {
+    const { data } = await this.gameService.createGame();
+    this.toastService.show('Juego creado exitosamente', '');
+    this.router.navigate(['game', data.id]);
   };
 
   createNewChat = () => {

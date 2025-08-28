@@ -65,6 +65,7 @@ export class GameService {
     const current = this.games$.getValue();
     current.unshift(data);
     this.games$.next(current);
+    return result;
   }
 
   // Rename
