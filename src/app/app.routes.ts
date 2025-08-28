@@ -7,6 +7,7 @@ import { ProfileComponent } from './components/profile/profile.component';
 import { authGuard } from './guards/auth.guard';
 import { ChatComponent } from './components/chat/chat.component';
 import { GameComponent } from './components/chat/game/game.component';
+import { NewGameComponent } from './components/new-game/new-game.component';
 
 export const routes: Routes = [
   {
@@ -33,7 +34,15 @@ export const routes: Routes = [
       {
         path: 'game',
         component: MainViewComponent,
-        children: [{ path: '', component: GameComponent, pathMatch: 'full' }],
+        children: [
+          {
+            path: '',
+            redirectTo: 'new',
+            pathMatch: 'full',
+          },
+          { path: 'new', component: NewGameComponent, pathMatch: 'full' },
+          { path: ':gameId', component: GameComponent, pathMatch: 'full' },
+        ],
       },
       {
         path: '',
