@@ -5,10 +5,11 @@ import {
   STEPPER_GLOBAL_OPTIONS,
   StepperSelectionEvent,
 } from '@angular/cdk/stepper';
-import { GameChatComponent } from '../../game-chat/game-chat.component';
-import { GameService } from '../../../services/game.service';
+import { GameChatComponent } from './game-chat/game-chat.component';
+
 import { AsyncPipe, TitleCasePipe } from '@angular/common';
 import { BehaviorSubject, combineLatest, map } from 'rxjs';
+import { GameService } from '../../services/game.service';
 
 @Component({
   selector: 'app-game',

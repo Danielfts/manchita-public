@@ -6,9 +6,9 @@ import { CreditsComponent } from './components/credits/credits.component';
 import { ProfileComponent } from './components/profile/profile.component';
 import { authGuard } from './guards/auth.guard';
 import { ChatComponent } from './components/chat/chat.component';
-import { GameComponent } from './components/chat/game/game.component';
 import { NewGameComponent } from './components/new-game/new-game.component';
 import { gameGuard } from './guards/game.guard';
+import { GameComponent } from './components/game/game.component';
 
 export const routes: Routes = [
   {

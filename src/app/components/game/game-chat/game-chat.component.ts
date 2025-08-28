@@ -1,6 +1,6 @@
 import { Component, input } from '@angular/core';
-import { ChatComponent } from '../chat/chat.component';
-import Chapter from '../../domain/chapter.dto';
+import { ChatComponent } from '../../chat/chat.component';
+import Chapter from '../../../domain/chapter.dto';
 import { TitleCasePipe } from '@angular/common';
 
 @Component({
