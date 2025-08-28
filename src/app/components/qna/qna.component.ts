@@ -67,6 +67,7 @@ export class QnaComponent implements OnInit, OnDestroy {
   private async loadChatData(): Promise<void> {
     if (!this.chatId) return;
     const response = await this.service.getChatDetail(this.chatId);
+    console.debug('---Chat Data---');
     console.debug(response);
     const messages = [...response.data.thread];
     const parsedMessagePromises: Promise<ParsedInteraction>[] = messages.map(
@@ -153,6 +154,7 @@ export class QnaComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.paramSuscripion = this.activatedRoute.paramMap.subscribe({
       next: (params) => {
+        console.debug('---Change---');
         this.contentLoaded.set(false);
         const previousChatId = this.chatId;
         this.chatId = params.get('chatId');

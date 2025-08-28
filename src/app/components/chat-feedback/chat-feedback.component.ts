@@ -28,7 +28,7 @@ export class ChatFeedbackComponent {
   // State
   ReactionType = ReactionType;
   interaction = input<Interaction>();
-  chatId = input<string>();
+  chatId = input<string | null>();
   currentComment = computed(() => this.interaction()?.comment);
   commentControl = new FormControl('', { nonNullable: true });
   handleReaction =

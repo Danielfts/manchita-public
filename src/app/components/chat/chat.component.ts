@@ -21,9 +21,9 @@ import { ApiResponse } from '../../domain';
   styleUrl: './chat.component.scss',
 })
 export class ChatComponent {
-  chatId = input.required<string>();
-  messages = input<Map<string, ParsedInteraction>>(new Map());
-  allowSubmit = input<boolean>(false);
+  chatId = input.required<string | null>();
+  messages = input.required<Map<string, ParsedInteraction>>();
+  allowSubmit = input.required<boolean>();
   handleReaction =
     input.required<
       (
