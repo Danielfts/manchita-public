@@ -12,10 +12,18 @@
               />
             </div>
             <div class="col-auto">
+              @if (gamesAvailable$ | async) {
+              <p>Crea un juego</p>
+              } @else {
+
               <p>Aún no has creado ningún juego</p>
+              }
               <button class="btn btn-primary" (click)="createNewGame()">
                 Crear Juego
               </button>
+              @if(gamesAvailable$ | async){
+              <p>O abre un juego existente</p>
+              }
             </div>
           </div>
         </div>
