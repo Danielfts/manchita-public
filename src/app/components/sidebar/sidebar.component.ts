@@ -151,7 +151,17 @@ export class SidebarComponent implements OnInit {
     this.toastService.show('Juego eliminado exitosamente', '');
   };
 
-  renameChat = (id: string, existingName: string = '') => {};
+  renameChat = (id: string, existingName: string = '') => {
+    const modal = this.modalService.open(RenameModalComponent, {
+      centered: true,
+    });
+    modal.componentInstance.setName(existingName);
+    modal.result
+      .then((value: string) => {
+        this.chatService.renameChat(id, value);
+      })
+      .catch(() => {});
+  };
 
   renameGame = (id: string, existingName: string = '') => {
     const modal = this.modalService.open(RenameModalComponent, {

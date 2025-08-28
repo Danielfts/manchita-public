@@ -124,7 +124,7 @@ export class ChatComponent implements OnInit, OnDestroy {
           return current;
         });
         if (data.type === 'tool' && data.name === 'title') {
-          this.service.updateChatTitle(this.chatId!, data.content);
+          this.service.updateChatTitleInUI(this.chatId!, data.content);
         }
         this.service.moveChatSummaryToStart(this.chatId!);
       },

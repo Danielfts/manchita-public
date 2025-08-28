@@ -24,6 +24,7 @@ export class ChatService {
 
   chatSummaries = this._chatSummaries.asReadonly();
 
+  // ===== Chat Summaries State Management =====
   addChatSummaryToStart(chat: ChatSessionDTO) {
     this._chatSummaries.update((summaries) => [chat, ...summaries]);
   }
@@ -46,7 +47,7 @@ export class ChatService {
     this._chatSummaries.set(summaries);
   }
 
-  updateChatTitle(chatId: string, title: string) {
+  updateChatTitleInUI(chatId: string, title: string) {
     this._chatSummaries.update((summaries) =>
       summaries.map((item) => {
         if (item.id === chatId) item.name = title;
@@ -55,6 +56,17 @@ export class ChatService {
     );
   }
 
+  private requestRenameChat(id: string, name: string) {
+    const url = `${this.apiUrl}/chats/${id}/name`;
+    return firstValueFrom(this.http.put<ApiResponse<object>>(url, { name }));
+  }
+
+  public async renameChat(id: string, name: string) {
+    await this.requestRenameChat(id, name);
+    this.updateChatTitleInUI(id, name);
+  }
+
+  // ===== Chat CRUD Operations =====
   requestChatHistory() {
     const url = `${this.apiUrl}/chats`;
     return this.http.get<ApiResponse<ChatSessionDTO[]>>(url);
@@ -91,6 +103,7 @@ export class ChatService {
     return firstValueFrom(this.requestDeleteChat(chatId));
   }
 
+  // ===== Message Reactions and Comments =====
   updateMessageReaction(
     chatId: string,
     messageId: string,
@@ -113,6 +126,7 @@ export class ChatService {
     return firstValueFrom(request$);
   }
 
+  // ===== LLM Interaction =====
   requestLlmInteracion(
     chatId: string,
     prompt: string
