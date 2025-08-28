@@ -8,6 +8,7 @@ import { authGuard } from './guards/auth.guard';
 import { ChatComponent } from './components/chat/chat.component';
 import { GameComponent } from './components/chat/game/game.component';
 import { NewGameComponent } from './components/new-game/new-game.component';
+import { gameGuard } from './guards/game.guard';
 
 export const routes: Routes = [
   {
@@ -37,8 +38,9 @@ export const routes: Routes = [
         children: [
           {
             path: '',
-            redirectTo: 'new',
+            component: NewGameComponent,
             pathMatch: 'full',
+            canActivate: [gameGuard],
           },
           { path: 'new', component: NewGameComponent, pathMatch: 'full' },
           { path: ':gameId', component: GameComponent, pathMatch: 'full' },
