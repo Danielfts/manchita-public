@@ -21,6 +21,7 @@ import { ChatService } from '../../services';
 import { ChatFeedbackComponent } from '../chat-feedback/chat-feedback.component';
 import { ChatBubbleComponent } from './chat-bubble/chat-bubble.component';
 import { ToolBubbleComponent } from './tool-bubble/tool-bubble.component';
+import { toSignal } from '@angular/core/rxjs-interop';
 
 const renderer = new marked.Renderer();
 renderer.html = () => '';
@@ -54,10 +55,14 @@ export class ChatComponent implements OnInit, OnDestroy {
   private paramSuscripion = new Subscription();
   chatId: string | null = null;
   prompt = new FormControl<string>('', { nonNullable: true });
+  promptSignal = toSignal(this.prompt.valueChanges, { initialValue: '' });
   messages = signal<Map<string, ParsedInteraction>>(new Map());
   isNewChat = signal<boolean>(false);
   contentLoaded = signal<boolean>(false);
-  promptValid = signal<boolean>(false);
+  promptValid = computed<boolean>(() => {
+    const prompt = this.promptSignal();
+    return prompt.trim() === '' ? false : true;
+  });
   responsePending = signal<boolean>(false);
   allowSubmit = computed(() => {
     if (
@@ -155,12 +160,7 @@ export class ChatComponent implements OnInit, OnDestroy {
   };
 
   // Lifecycle methods
-  constructor() {
-    this.prompt.valueChanges.subscribe((value) => {
-      if (value.trim() === '') this.promptValid.set(false);
-      else this.promptValid.set(true);
-    });
-  }
+  constructor() {}
 
   ngOnInit(): void {
     this.paramSuscripion = this.activatedRoute.paramMap.subscribe({
