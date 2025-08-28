@@ -151,6 +151,12 @@ export class SidebarComponent implements OnInit {
   deleteGame = async (gameId: string) => {
     await this.gameService.deleteGame(gameId);
     this.toastService.show('Juego eliminado exitosamente', '');
+    const routeParams = this.route.snapshot.firstChild?.paramMap;
+    console.debug(routeParams);
+    const activatedGameId = routeParams?.get('gameId');
+    if (gameId === activatedGameId) {
+      this.router.navigate(['/', 'game', 'new']);
+    }
   };
 
   renameChat = (id: string, existingName: string = '') => {
