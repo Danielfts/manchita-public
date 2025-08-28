@@ -10,6 +10,8 @@ import {
   MessageEvent,
   Res,
   ParseUUIDPipe,
+  Put,
+  ValidationPipe,
 } from '@nestjs/common';
 import { ChatsService } from './chats.service';
 import { CreateChatDto } from './dto/create-chat.dto';
@@ -22,6 +24,7 @@ import { LlmService } from 'src/llm/llm.service';
 import { Response } from 'express';
 import { ReactionDto } from './dto/reaction.dto';
 import { CommentDto } from './dto/comment.dto';
+import { RenameChatDto } from './dto/rename-chat.dto';
 
 @Controller('chats')
 export class ChatsController {
@@ -114,5 +117,14 @@ export class ChatsController {
       commentDto.comment,
       userId,
     );
+  }
+
+  @Put(':chatId/name')
+  rename(
+    @Param('chatId', ParseUUIDPipe) id: string,
+    @Body() body: RenameChatDto,
+  ) {
+    const { name } = body;
+    return this.chatsService.updateChat(id, { name });
   }
 }

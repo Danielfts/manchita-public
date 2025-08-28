@@ -7,6 +7,7 @@ import { LlmService } from 'src/llm/llm.service';
 import { filter, finalize, tap } from 'rxjs';
 import { Interaction } from './dto/interaction';
 import { ReactionType } from './dto/reaction.dto';
+import { UpdateChatDto } from './dto/update-chat.dto';
 
 @Injectable()
 export class ChatsService {
@@ -121,5 +122,11 @@ export class ChatsService {
       return;
     }
     throw new NotFoundException('Message not found');
+  }
+
+  async updateChat(id: string, chat: UpdateChatDto) {
+    let existing = await this.chatRepository.findOneByOrFail({ id });
+    existing = { ...existing, ...chat };
+    return this.chatRepository.save(existing);
   }
 }
