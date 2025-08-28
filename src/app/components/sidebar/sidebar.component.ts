@@ -201,9 +201,9 @@ export class SidebarComponent implements OnInit {
 
   getNavigationRoute(id: string) {
     if (this.mode() === 'chat') {
-      return ['chat', id];
+      return ['/', 'home', 'chat', id];
     } else if (this.mode() === 'game') {
-      return [];
+      return ['/', 'game', id];
     } else {
       return [];
     }
