@@ -1,5 +1,6 @@
 import {
   Component,
+  effect,
   input,
   model,
   OnDestroy,
@@ -52,6 +53,12 @@ export class ChatComponent implements OnInit, OnDestroy {
   prompt = new FormControl<string>('', { nonNullable: true });
   promptChanges = this.prompt.valueChanges.subscribe((value) => {
     this.promptModel.set(value);
+  });
+  private promptModelEffect = effect(() => {
+    const value = this.promptModel();
+    if (this.prompt.value !== value) {
+      this.prompt.setValue(value, { emitEvent: false });
+    }
   });
   handlePromptSend = input.required<() => Promise<void>>();
   ngOnInit(): void {}
