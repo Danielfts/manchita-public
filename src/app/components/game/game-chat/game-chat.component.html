@@ -18,7 +18,14 @@
       />
     </div>
     <div class="col-9">
-      <!-- <app-chat></app-chat> -->
+      <app-chat
+        [chatId]="chatId"
+        [messages]="messages"
+        [allowSubmit]="allowSubmit"
+        [handleReaction]="undefined"
+        [handleComment]="undefined"
+        [handlePromptSend]="undefined"
+      ></app-chat>
     </div>
   </div>
 </div>

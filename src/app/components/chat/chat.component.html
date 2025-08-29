@@ -24,14 +24,14 @@
           placeholder="Escribe que piensas"
           id="prompt"
           class="form-control"
-          (keydown.enter)="handlePromptSend()()"
+          (keydown.enter)="send()"
         />
         <button
           type="button"
           class="btn btn-primary"
           title="send"
           [disabled]="!allowSubmit()"
-          (click)="handlePromptSend()()"
+          (click)="send()"
         >
           <i class="bi bi-arrow-up-circle-fill"></i>
         </button>

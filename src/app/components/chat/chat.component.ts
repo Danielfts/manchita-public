@@ -33,22 +33,22 @@ export class ChatComponent implements OnInit, OnDestroy {
   chatId = input.required<string | null>();
   messages = input.required<Map<string, ParsedInteraction>>();
   allowSubmit = input.required<boolean>();
-  handleReaction =
-    input.required<
-      (
+  handleReaction = input.required<
+    | undefined
+    | ((
         chatId: string,
         messageId: string,
         reaction: ReactionType
-      ) => Promise<ApiResponse<any>>
-    >();
-  handleComment =
-    input.required<
-      (
+      ) => Promise<ApiResponse<any>>)
+  >();
+  handleComment = input.required<
+    | undefined
+    | ((
         chatId: string,
         messageId: string,
         comment: string
-      ) => Promise<ApiResponse<any>>
-    >();
+      ) => Promise<ApiResponse<any>>)
+  >();
   promptModel = model<string>('');
   prompt = new FormControl<string>('', { nonNullable: true });
   promptChanges = this.prompt.valueChanges.subscribe((value) => {
@@ -60,9 +60,14 @@ export class ChatComponent implements OnInit, OnDestroy {
       this.prompt.setValue(value, { emitEvent: false });
     }
   });
-  handlePromptSend = input.required<() => Promise<void>>();
+  handlePromptSend = input.required<undefined | (() => Promise<void>)>();
   ngOnInit(): void {}
   ngOnDestroy(): void {
     this.promptChanges.unsubscribe();
   }
+
+  send = () => {
+    const handler = this.handlePromptSend();
+    if (handler) handler();
+  };
 }

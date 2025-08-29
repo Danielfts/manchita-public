@@ -12,4 +12,10 @@ import { TitleCasePipe } from '@angular/common';
 })
 export class GameChatComponent {
   chapter = input.required<Chapter>();
+  chatId = null;
+  messages = new Map();
+  allowSubmit = false;
+  handleReaction = () => {};
+  handleComment = () => {};
+  handlePromptSend = () => {};
 }
