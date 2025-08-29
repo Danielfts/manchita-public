@@ -18,16 +18,19 @@ export class GameService {
     );
   }
 
-  findAll() {
-    return this.gameRepository.find({ order: { updatedAt: 'DESC' } });
+  findAll(userId: string) {
+    return this.gameRepository.find({
+      where: { userId },
+      order: { updatedAt: 'DESC' },
+    });
   }
 
   findOne(id: number) {
     return `This action returns a #${id} game`;
   }
 
-  async update(id: string, updateGameDto: UpdateGameDto) {
-    let game = await this.gameRepository.findOneByOrFail({ id });
+  async update(id: string, updateGameDto: UpdateGameDto, userId: string) {
+    let game = await this.gameRepository.findOneByOrFail({ id, userId });
     game = { ...game, ...updateGameDto };
     return await this.gameRepository.save(game);
   }

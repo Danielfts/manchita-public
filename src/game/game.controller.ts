@@ -27,8 +27,8 @@ export class GameController {
   }
 
   @Get()
-  findAll() {
-    return this.gameService.findAll();
+  findAll(@RequestUserId() doneBy: string) {
+    return this.gameService.findAll(doneBy);
   }
 
   @Get(':id')
@@ -37,13 +37,21 @@ export class GameController {
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() updateGameDto: UpdateGameDto) {
-    return this.gameService.update(id, updateGameDto);
+  update(
+    @Param('id') id: string,
+    @Body() updateGameDto: UpdateGameDto,
+    @RequestUserId() doneBy: string,
+  ) {
+    return this.gameService.update(id, updateGameDto, doneBy);
   }
 
   @Put(':id/name')
-  rename(@Param('id') id: string, @Body() renameGameDto: RenameGameDto) {
-    return this.gameService.update(id, renameGameDto);
+  rename(
+    @Param('id') id: string,
+    @Body() renameGameDto: RenameGameDto,
+    @RequestUserId() doneBy: string,
+  ) {
+    return this.gameService.update(id, renameGameDto, doneBy);
   }
 
   @Delete(':id')
