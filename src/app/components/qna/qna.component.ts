@@ -16,6 +16,7 @@ import { ParsedInteraction, ReactionType } from '../../domain/chat-detail.dto';
 import { ChatService } from '../../services';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ChatComponent } from '../chat/chat.component';
+import { AppToastService } from '../../services/app-toast.service';
 
 const renderer = new marked.Renderer();
 renderer.html = () => '';
@@ -39,17 +40,16 @@ export class QnaComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly service = inject(ChatService);
   private readonly sanitizer = inject(DomSanitizer);
+  private readonly toastService = inject(AppToastService);
   // Component state
   private paramSuscripion = new Subscription();
   chatId: string | null = null;
-  prompt = new FormControl<string>('', { nonNullable: true });
-  promptSignal = toSignal(this.prompt.valueChanges, { initialValue: '' });
+  promptSignal = signal('');
   messages = signal<Map<string, ParsedInteraction>>(new Map());
   isNewChat = signal<boolean>(false);
   contentLoaded = signal<boolean>(false);
   promptValid = computed<boolean>(() => {
-    const prompt = this.promptSignal();
-    return prompt.trim() === '' ? false : true;
+    return this.promptSignal().trim() === '' ? false : true;
   });
   responsePending = signal<boolean>(false);
   allowSubmit = computed(() => {
@@ -84,12 +84,16 @@ export class QnaComponent implements OnInit, OnDestroy {
     this.contentLoaded.set(true);
   }
 
-  async handlePromptSend() {
-    if (!this.chatId || this.prompt.value.trim() === '' || !this.allowSubmit())
+  handlePromptSend = async () => {
+    if (
+      !this.chatId ||
+      this.promptSignal().trim() === '' ||
+      !this.allowSubmit()
+    )
       return;
     this.responsePending.set(true);
-    let latestPrompt = this.prompt.value;
-    this.prompt.setValue('');
+    let latestPrompt = this.promptSignal();
+    this.promptSignal.set('');
     if (this.isNewChat()) {
       const response = await this.service.createChat();
       this.chatId = response.data.id;
@@ -122,11 +126,17 @@ export class QnaComponent implements OnInit, OnDestroy {
         }
         this.service.moveChatSummaryToStart(this.chatId!);
       },
+      error: () => {
+        this.toastService.show(
+          'Hubo un error inesperado en la interacción',
+          ''
+        );
+      },
       complete: () => {
         this.responsePending.set(false);
       },
     });
-  }
+  };
 
   handleReaction = async (
     chatId: string,

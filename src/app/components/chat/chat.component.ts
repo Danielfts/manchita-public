@@ -1,4 +1,11 @@
-import { Component, input, signal } from '@angular/core';
+import {
+  Component,
+  input,
+  model,
+  OnDestroy,
+  OnInit,
+  signal,
+} from '@angular/core';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { marked } from 'marked';
 import { ParsedInteraction, ReactionType } from '../../domain/chat-detail.dto';
@@ -6,6 +13,7 @@ import { ChatFeedbackComponent } from '../chat-feedback/chat-feedback.component'
 import { ChatBubbleComponent } from './chat-bubble/chat-bubble.component';
 import { ToolBubbleComponent } from './tool-bubble/tool-bubble.component';
 import { ApiResponse } from '../../domain';
+import { toSignal } from '@angular/core/rxjs-interop';
 
 @Component({
   selector: 'app-chat',
@@ -20,7 +28,7 @@ import { ApiResponse } from '../../domain';
   templateUrl: './chat.component.html',
   styleUrl: './chat.component.scss',
 })
-export class ChatComponent {
+export class ChatComponent implements OnInit, OnDestroy {
   chatId = input.required<string | null>();
   messages = input.required<Map<string, ParsedInteraction>>();
   allowSubmit = input.required<boolean>();
@@ -40,6 +48,14 @@ export class ChatComponent {
         comment: string
       ) => Promise<ApiResponse<any>>
     >();
+  promptModel = model<string>('');
   prompt = new FormControl<string>('', { nonNullable: true });
+  promptChanges = this.prompt.valueChanges.subscribe((value) => {
+    this.promptModel.set(value);
+  });
   handlePromptSend = input.required<() => Promise<void>>();
+  ngOnInit(): void {}
+  ngOnDestroy(): void {
+    this.promptChanges.unsubscribe();
+  }
 }
