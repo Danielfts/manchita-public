@@ -57,14 +57,14 @@ INSERT INTO users_medals (user_id, medal_id)
 SELECT user_id, medal_id FROM user_medal_data;
 
 -- Chapters
-INSERT INTO chapter (index, title, subtitle) VALUES 
-  (1, 'inicio de la aventura', null),
-  (2, 'cruce de senderos', 'escoje tu modalidad de travesia'),
-  (3, 'clima cambiante', 'el arte de adaptarse')  ,
-  (4, 'mirador de mapeo', null),
-  (5, 'encuentro en el refugio', 'compañeros de ruta'),
-  (6, 'el pantano de la incción', 'prepararse para seguir'),
-  (7, 'elección de rumbo', 'rutas y premisas'),
-  (8, 'el poblado de las decisiones', 'ayuda para cruzar la frontera'),
-  (9, 'ensayo de travesía', null),
-  (10, 'paso fronterizo', 'control del proyecto');
+INSERT INTO chapter (index, title, subtitle, short_title) VALUES 
+  (1, 'inicio de la aventura', null, 'inicio'),
+  (2, 'cruce de senderos', 'escoje tu modalidad de travesia', 'senderos'),
+  (3, 'clima cambiante', 'el arte de adaptarse', 'clima')  ,
+  (4, 'mirador de mapeo', null, 'mirador'),
+  (5, 'encuentro en el refugio', 'compañeros de ruta', 'refugio'),
+  (6, 'el pantano de la incción', 'prepararse para seguir', 'pantano'),
+  (7, 'elección de rumbo', 'rutas y premisas'. 'rumbo'),
+  (8, 'el poblado de las decisiones', 'ayuda para cruzar la frontera', 'poblado'),
+  (9, 'ensayo de travesía', null, 'ensayo'),
+  (10, 'paso fronterizo', 'control del proyecto', 'frontera');
