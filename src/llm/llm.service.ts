@@ -31,13 +31,14 @@ import { DocumentListDto } from './document-list.dto';
 import { IterableReadableStream } from '@langchain/core/utils/stream';
 import { Interaction } from 'src/chats/dto/interaction';
 import { ReactionType } from 'src/chats/dto/reaction.dto';
+import { gamifiedGraphFactory } from './graphs/gamified-agent';
 
 @Injectable()
 export class LlmService {
   private readonly documentsPath: string;
   private readonly documentIndexPath: string;
-  private graph;
-  private agentGraph;
+  private qnaGraph;
+  private gamifiedGraph;
   private vectorStore: PGVectorStore;
 
   constructor(private configService: ConfigService<IConfiguration>) {
@@ -65,8 +66,8 @@ export class LlmService {
       .then(() => console.debug('Vector store set up correctly'))
       .catch(() => console.error('Error seting up Vector store'));
     const graph = stateGraphFactory(llm, vectorStore, checkPointer);
-    this.graph = graph;
-    this.agentGraph = reactAgentFactory(llm, vectorStore, checkPointer);
+    this.qnaGraph = graph;
+    this.gamifiedGraph = gamifiedGraphFactory(llm, vectorStore, checkPointer);
   }
 
   private getIsReady() {
@@ -164,18 +165,17 @@ export class LlmService {
     console.debug(loadedDocuments[0][0]);
   }
 
-  public invoke = async (
+  public invokeQnA = async (
     message: string,
     chatId: string,
     hasTitle: boolean = false,
-    agent: boolean = false,
   ) => {
     this.getIsReady();
     const humanMessage = {
       messages: [new HumanMessage({ content: message })],
       hasTitle: hasTitle,
     };
-    const graph = this.graph;
+    const graph = this.qnaGraph;
     const stream = await graph.stream(humanMessage, {
       streamMode: ['values', 'messages'],
       configurable: { thread_id: chatId },
@@ -254,6 +254,8 @@ export class LlmService {
     return streamObservable as Observable<Interaction>;
   };
 
+  public invokeGamified = async () => {};
+
   public dummyInvoke = (
     message: string,
     _chatId: string,
@@ -279,7 +281,7 @@ export class LlmService {
   };
 
   public async getGraphImage() {
-    const graphToDraw = await this.graph.getGraphAsync();
+    const graphToDraw = await this.qnaGraph.getGraphAsync();
     const mermaidGraph: string = graphToDraw.drawMermaid();
     return mermaidGraph;
   }

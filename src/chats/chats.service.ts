@@ -22,7 +22,7 @@ export class ChatsService {
     const hasTitle = !!thread.name;
     const promptFunction = isDummy
       ? this.llmService.dummyInvoke
-      : this.llmService.invoke;
+      : this.llmService.invokeQnA;
     const buffer: Interaction[] = [];
     let newTitle: string | null = null;
     const responseObservable = (
