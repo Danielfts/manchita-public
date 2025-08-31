@@ -5,10 +5,11 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { User } from 'src/user/entities/user.entity';
 import { Game } from './entities/game.entity';
 import { GameChat } from './entities/game-chat.entity';
+import { LlmService } from 'src/llm/llm.service';
 
 @Module({
   imports: [TypeOrmModule.forFeature([Game, GameChat, User])],
   controllers: [GameController],
-  providers: [GameService],
+  providers: [GameService, LlmService],
 })
 export class GameModule {}
