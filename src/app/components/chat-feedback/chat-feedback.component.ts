@@ -28,25 +28,25 @@ export class ChatFeedbackComponent {
   // State
   ReactionType = ReactionType;
   interaction = input<Interaction>();
-  chatId = input<string>();
+  chatId = input<string | null>();
   currentComment = computed(() => this.interaction()?.comment);
   commentControl = new FormControl('', { nonNullable: true });
-  handleReaction =
-    input.required<
-      (
+  handleReaction = input.required<
+    | undefined
+    | ((
         chatId: string,
         messageId: string,
         reaction: ReactionType
-      ) => Promise<ApiResponse<any>>
-    >();
-  handleComment =
-    input.required<
-      (
+      ) => Promise<ApiResponse<any>>)
+  >();
+  handleComment = input.required<
+    | undefined
+    | ((
         chatId: string,
         messageId: string,
         comment: string
-      ) => Promise<ApiResponse<any>>
-    >();
+      ) => Promise<ApiResponse<any>>)
+  >();
   optimisticReactionValue = signal<ReactionType | null>(null);
   thumbsUpClasses = computed(() => {
     const interaction = this.interaction();
@@ -75,7 +75,6 @@ export class ChatFeedbackComponent {
   });
 
   existingCommentEffect = effect(() => {
-    console.debug('effect ran!');
     const comment = this.currentComment();
     if (comment) this.commentControl.setValue(comment);
   });
@@ -96,7 +95,8 @@ export class ChatFeedbackComponent {
       .result.then(() => {
         const comment = this.commentControl.value;
         console.debug(comment);
-        this.handleComment()(this.chatId()!, this.interaction()?.id!, comment);
+        const handler = this.handleComment();
+        if (handler) handler(this.chatId()!, this.interaction()?.id!, comment);
       })
       .catch(() => {});
   }

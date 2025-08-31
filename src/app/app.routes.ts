@@ -9,6 +9,7 @@ import { ChatComponent } from './components/chat/chat.component';
 import { NewGameComponent } from './components/new-game/new-game.component';
 import { gameGuard } from './guards/game.guard';
 import { GameComponent } from './components/game/game.component';
+import { QnaComponent } from './components/qna/qna.component';
 
 export const routes: Routes = [
   {
@@ -29,7 +30,7 @@ export const routes: Routes = [
         component: MainViewComponent,
         children: [
           { path: 'profile', component: ProfileComponent },
-          { path: 'chat/:chatId', component: ChatComponent },
+          { path: 'chat/:chatId', component: QnaComponent },
         ],
       },
       {

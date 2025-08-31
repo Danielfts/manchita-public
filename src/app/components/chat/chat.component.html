@@ -6,9 +6,9 @@
     @if (item.type === "ai") {
     <app-chat-feedback
       [interaction]="item"
-      [chatId]="chatId!"
-      [handleReaction]="handleReaction"
-      [handleComment]="handleComment"
+      [chatId]="chatId()"
+      [handleReaction]="handleReaction()"
+      [handleComment]="handleComment()"
     ></app-chat-feedback>
     } } @else if (item.type === 'tool' && item.name === 'retrieve') {
     <app-tool-bubble [toolMessage]="item"></app-tool-bubble>
@@ -24,14 +24,14 @@
           placeholder="Escribe que piensas"
           id="prompt"
           class="form-control"
-          (keydown.enter)="handlePromptSend()"
+          (keydown.enter)="send()"
         />
         <button
           type="button"
           class="btn btn-primary"
           title="send"
           [disabled]="!allowSubmit()"
-          (click)="handlePromptSend()"
+          (click)="send()"
         >
           <i class="bi bi-arrow-up-circle-fill"></i>
         </button>
