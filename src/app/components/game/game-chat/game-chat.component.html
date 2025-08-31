@@ -20,11 +20,12 @@
     <div class="col-9">
       <app-chat
         [chatId]="chatId"
-        [messages]="messages"
-        [allowSubmit]="allowSubmit"
+        [messages]="messages()"
+        [allowSubmit]="allowSubmit()"
         [handleReaction]="undefined"
         [handleComment]="undefined"
-        [handlePromptSend]="undefined"
+        [handlePromptSend]="handlePromptSend"
+        [(promptModel)]="promptSignal"
       ></app-chat>
     </div>
   </div>
