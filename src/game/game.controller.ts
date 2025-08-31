@@ -7,16 +7,34 @@ import {
   Param,
   Delete,
   Put,
+  Sse,
+  ParseUUIDPipe,
+  Query,
+  MessageEvent,
 } from '@nestjs/common';
 import { GameService } from './game.service';
 import { CreateGameDto } from './dto/create-game.dto';
 import { UpdateGameDto } from './dto/update-game.dto';
 import { RequestUserId } from 'src/shared/decorators/request-user-id.decorator';
 import { RenameGameDto } from './dto/rename-game.dto';
+import { PromptDto } from 'src/chats/dto/prompt.dto';
+import { concat, map, of } from 'rxjs';
 
 @Controller('games')
 export class GameController {
   constructor(private readonly gameService: GameService) {}
+
+  @Sse(':gameId/chats/:chatId/prompt')
+  async promptGameAgent(
+    @Param('chatId', ParseUUIDPipe) id: string,
+    @Query() query: PromptDto,
+    @RequestUserId() doneBy: string,
+  ) {
+    const stream = (
+      await this.gameService.prompt(id, query.prompt, doneBy)
+    ).pipe(map((data) => ({ data }) as MessageEvent));
+    return concat(stream, of({ data: 'END' }));
+  }
 
   @Post()
   create(

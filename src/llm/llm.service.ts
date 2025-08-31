@@ -32,6 +32,7 @@ import { IterableReadableStream } from '@langchain/core/utils/stream';
 import { Interaction } from 'src/chats/dto/interaction';
 import { ReactionType } from 'src/chats/dto/reaction.dto';
 import { gamifiedGraphFactory } from './graphs/gamified-agent';
+import { threadId } from 'worker_threads';
 
 @Injectable()
 export class LlmService {
@@ -254,7 +255,48 @@ export class LlmService {
     return streamObservable as Observable<Interaction>;
   };
 
-  public invokeGamified = async () => {};
+  public invokeGamified = async (message: string, gameId: string) => {
+    this.getIsReady();
+    const graph = this.gamifiedGraph;
+    const humanMessage = { messages: [new HumanMessage({ content: message })] };
+    const stream = await graph.stream(humanMessage, {
+      streamMode: ['messages'],
+      configurable: { threadId: gameId },
+    });
+    const stream$ = new Observable((observer) => {
+      const process = async () => {
+        try {
+          for await (const step of stream) {
+            observer.next(step);
+          }
+          observer.complete();
+        } catch (error) {
+          console.error(error);
+          observer.error(error);
+        }
+      };
+      void process();
+    });
+    const outputStream$ = stream$.pipe(
+      filter((data) => {
+        const [stepType, stepData] = data as any;
+        if (stepType === 'messages') return true;
+        return false;
+      }),
+      map((data) => {
+        const [stepType, stepData] = data as any;
+        const [chunk, metadata] = stepData;
+        return {
+          id: chunk.id,
+          name: '',
+          content: chunk.content,
+          type: 'ai-chunk',
+          reaction: ReactionType.NONE,
+        };
+      }),
+    );
+    return outputStream$ as Observable<Interaction>;
+  };
 
   public dummyInvoke = (
     message: string,

@@ -17,7 +17,7 @@ export class ChatsService {
     private readonly llmService: LlmService,
   ) {}
 
-  async prompt(chatId: string, prompt: string, isDummy: boolean = false) {
+  async promptQnA(chatId: string, prompt: string, isDummy: boolean = false) {
     const thread = await this.chatRepository.findOneByOrFail({ id: chatId });
     const hasTitle = !!thread.name;
     const promptFunction = isDummy

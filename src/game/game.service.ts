@@ -1,14 +1,23 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { CreateGameDto } from './dto/create-game.dto';
 import { UpdateGameDto } from './dto/update-game.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Game } from './entities/game.entity';
 import { Repository } from 'typeorm';
+import { GameChat } from './entities/game-chat.entity';
+import { LlmService } from 'src/llm/llm.service';
 
 @Injectable()
 export class GameService {
   constructor(
     @InjectRepository(Game) private readonly gameRepository: Repository<Game>,
+    @InjectRepository(GameChat)
+    private readonly gamechatRepository: Repository<GameChat>,
+    private readonly llmService: LlmService,
   ) {}
 
   create(createGameDto: CreateGameDto, userId: string) {
@@ -42,5 +51,22 @@ export class GameService {
     } else {
       throw new NotFoundException();
     }
+  }
+
+  async prompt(gameChatId: string, message: string, doneBy: string) {
+    const thread = await this.gamechatRepository.findOne({
+      where: { id: gameChatId },
+      relations: { game: true },
+    });
+    if (thread === null) {
+      throw new NotFoundException();
+    } else if (thread.game.userId !== doneBy) {
+      throw new ForbiddenException();
+    }
+    const responseObservable = await this.llmService.invokeGamified(
+      message,
+      gameChatId,
+    );
+    return responseObservable;
   }
 }

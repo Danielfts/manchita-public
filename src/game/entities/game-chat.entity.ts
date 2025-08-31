@@ -13,18 +13,11 @@ export class GameChat extends BaseTimestampsEntity {
   @Column({ type: 'json', default: [], nullable: true })
   thread!: Interaction[];
 
-  @Column({ type: 'uuid', name: 'user_id' })
-  userId!: string;
-
   @Column({ type: 'uuid', name: 'game_id' })
   gameId!: string;
 
   @Column({ type: 'uuid', name: 'chapter_id' })
   chapterId: string | undefined;
-
-  @ManyToOne(() => User, (user) => user.chats)
-  @JoinColumn({ name: 'user_id' })
-  user!: User;
 
   @ManyToOne(() => Game) // (game) => game.chats)
   @JoinColumn({ name: 'game_id' })

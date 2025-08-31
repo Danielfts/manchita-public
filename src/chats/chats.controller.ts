@@ -39,7 +39,7 @@ export class ChatsController {
     @Query() query: PromptDto,
   ): Promise<Observable<MessageEvent>> {
     const stream = (
-      await this.chatsService.prompt(id, query.prompt, query.isDummy)
+      await this.chatsService.promptQnA(id, query.prompt, query.isDummy)
     ).pipe(
       map(
         (data) =>
