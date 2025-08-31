@@ -112,7 +112,7 @@ export class ChatComponent implements OnInit, OnDestroy {
       ]);
       if (!navigation_complete) return;
     }
-    this.service.requestLlmInteracion(this.chatId, latestPrompt).subscribe({
+    this.service.requestQnAInteracion(this.chatId, latestPrompt).subscribe({
       next: async (data) => {
         if (data.type === 'ai-chunk') {
           const existingInteraction = this.messages().get(data.id!);

@@ -127,7 +127,7 @@ export class ChatService {
   }
 
   // ===== LLM Interaction =====
-  requestLlmInteracion(
+  requestQnAInteracion(
     chatId: string,
     prompt: string
   ): Observable<Interaction> {
@@ -136,6 +136,18 @@ export class ChatService {
     const at = this.auth.getAccessToken()!;
     const isDummy = false;
     const url = `${this.apiUrl}/chats/${chatId}/prompt?token=${at}&prompt=${encodedPrompt}&isDummy=${isDummy}`;
+    return this.requestLlmInteraction(url);
+  }
+
+  requestGameInteraction(gameId: string, gameChatId: string, prompt: string) {
+    console.debug('Game Llm interaction requested');
+    const encodedPrompt = encodeURIComponent(prompt);
+    const accessToken = this.auth.getAccessToken();
+    const url = `${this.apiUrl}/games/${gameId}/chats/${gameChatId}/prompt?token=${accessToken}&prompt=${encodedPrompt}`;
+    return this.requestLlmInteraction(url);
+  }
+
+  private requestLlmInteraction(url: string) {
     const response = new Observable<Interaction>((observer) => {
       const eventSource = new EventSource(url);
 

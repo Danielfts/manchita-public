@@ -5,6 +5,7 @@ import Chapter from '../domain/chapter.dto';
 import { environment } from '../../environments/environment';
 import { ApiResponse } from '../domain';
 import GameSaveDTO from '../domain/game-save.dto';
+import { ChatService } from './chat.service';
 
 @Injectable({
   providedIn: 'root',
