@@ -261,7 +261,7 @@ export class LlmService {
     const humanMessage = { messages: [new HumanMessage({ content: message })] };
     const stream = await graph.stream(humanMessage, {
       streamMode: ['messages'],
-      configurable: { threadId: gameId },
+      configurable: { thread_id: gameId },
     });
     const stream$ = new Observable((observer) => {
       const process = async () => {
