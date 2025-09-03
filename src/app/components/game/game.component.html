@@ -8,10 +8,10 @@
     <mat-icon>location_on</mat-icon>
   </ng-template>
 </mat-stepper>
-@if (selectedChapter$ | async) {
+@if ((selectedChapter$ | async) && (selectedChat$ | async)) {
 <app-game-chat
   class="banner-chat"
-  [gameChat]="selectedChat$ | async"
+  [gameChat]="(selectedChat$ | async)!"
   [chapter]="(selectedChapter$ | async)!"
 ></app-game-chat>
 }

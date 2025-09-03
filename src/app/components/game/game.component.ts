@@ -52,17 +52,20 @@ export class GameComponent {
     map((value) => value.get('gameId')),
     filter((value) => value !== null)
   );
-  selectedChat$: Observable<GameChatDto> = combineLatest([
+  selectedChat$: Observable<GameChatDto | null> = combineLatest([
     this.games$,
     this.selectedGameId$,
     this.selectedChapter$,
   ]).pipe(
+    tap(() => console.debug('Updating selected chat')),
     map((data) => {
       const [games, gameId, chapter] = data;
-      const game = games.find((v) => v.id === gameId)!;
-      const chat = game.chats.find((v) => v.chapterId === chapter.id)!;
+      const game = games.find((v) => v.id === gameId);
+      const chat = game?.chats.find((v) => v.chapterId === chapter.id);
+      if (!chat) return null;
       console.debug('---Selected Chat---');
       console.debug(data);
+      console.debug(game);
       console.debug(chat);
       return chat;
     })
