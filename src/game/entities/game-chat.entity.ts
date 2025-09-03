@@ -16,7 +16,7 @@ export class GameChat extends BaseTimestampsEntity {
   @Column({ type: 'uuid', name: 'chapter_id' })
   chapterId: string | undefined;
 
-  @ManyToOne(() => Game) // (game) => game.chats)
+  @ManyToOne(() => Game, (game) => game.chats, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'game_id' })
   game!: Game;
 

@@ -15,6 +15,6 @@ export class Game extends BaseTimestampsEntity {
   @JoinColumn({ name: 'user_id' })
   user!: User;
 
-  @OneToMany(() => GameChat, (gameChat) => gameChat.game)
+  @OneToMany(() => GameChat, (gameChat) => gameChat.game, {})
   chats!: GameChat[];
 }

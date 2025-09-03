@@ -10,6 +10,7 @@ import { Game } from './entities/game.entity';
 import { Repository } from 'typeorm';
 import { GameChat } from './entities/game-chat.entity';
 import { LlmService } from 'src/llm/llm.service';
+import { Chapter } from 'src/chapter/entities/chapter.entity';
 
 @Injectable()
 export class GameService {
@@ -22,9 +23,27 @@ export class GameService {
 
   create(createGameDto: CreateGameDto, userId: string) {
     const { name } = createGameDto;
-    return this.gameRepository.save(
-      this.gameRepository.create({ name: name || undefined, userId }),
-    );
+    // return this.gameRepository.save(
+    //   this.gameRepository.create({ name: name || undefined, userId }),
+    // );
+    const result = this.gameRepository.manager.transaction(async (manager) => {
+      const savedGame = await manager.save(
+        this.gameRepository.create({ name: name || undefined, userId }),
+      );
+      const chapters = await manager.find(Chapter);
+      const chatsToSave = [];
+      for (let ch of chapters) {
+        const chat = this.gamechatRepository.create({
+          gameId: savedGame.id,
+          chapterId: ch.id,
+        });
+        chatsToSave.push(chat);
+      }
+      const savedChats = await manager.save(chatsToSave);
+      savedGame.chats = savedChats;
+      return savedGame;
+    });
+    return result;
   }
 
   findAll(userId: string) {
@@ -46,9 +65,11 @@ export class GameService {
   }
 
   async remove(id: string) {
-    const value = await this.gameRepository.existsBy({ id });
+    const value = await this.gameRepository.findOne({
+      where: { id },
+    });
     if (value) {
-      return this.gameRepository.delete({ id });
+      return this.gameRepository.remove(value);
     } else {
       throw new NotFoundException();
     }
