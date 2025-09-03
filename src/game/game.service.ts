@@ -31,6 +31,7 @@ export class GameService {
     return this.gameRepository.find({
       where: { userId },
       order: { updatedAt: 'DESC' },
+      relations: { chats: true },
     });
   }
 
