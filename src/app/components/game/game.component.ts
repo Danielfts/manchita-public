@@ -8,8 +8,17 @@ import {
 import { GameChatComponent } from './game-chat/game-chat.component';
 
 import { AsyncPipe, TitleCasePipe } from '@angular/common';
-import { BehaviorSubject, combineLatest, map } from 'rxjs';
+import {
+  BehaviorSubject,
+  combineLatest,
+  filter,
+  map,
+  Observable,
+  tap,
+} from 'rxjs';
 import { GameService } from '../../services/game.service';
+import { ActivatedRoute } from '@angular/router';
+import { GameChatDto } from '../../domain/game-save.dto';
 
 @Component({
   selector: 'app-game',
@@ -31,11 +40,32 @@ import { GameService } from '../../services/game.service';
   ],
 })
 export class GameComponent {
+  private readonly activatedRoute = inject(ActivatedRoute);
   private readonly gameService = inject(GameService);
+  games$ = this.gameService.getGames();
   chapters$ = this.gameService.getChapters();
   selectedIndex$ = new BehaviorSubject<number>(0);
   selectedChapter$ = combineLatest([this.selectedIndex$, this.chapters$]).pipe(
     map(([i, c]) => c[i] ?? null)
+  );
+  selectedGameId$ = this.activatedRoute.paramMap.pipe(
+    map((value) => value.get('gameId')),
+    filter((value) => value !== null)
+  );
+  selectedChat$: Observable<GameChatDto> = combineLatest([
+    this.games$,
+    this.selectedGameId$,
+    this.selectedChapter$,
+  ]).pipe(
+    map((data) => {
+      const [games, gameId, chapter] = data;
+      const game = games.find((v) => v.id === gameId)!;
+      const chat = game.chats.find((v) => v.chapterId === chapter.id)!;
+      console.debug('---Selected Chat---');
+      console.debug(data);
+      console.debug(chat);
+      return chat;
+    })
   );
 
   onIndexChange(event: StepperSelectionEvent) {

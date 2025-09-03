@@ -1,4 +1,4 @@
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, inject, input, OnInit, signal } from '@angular/core';
 import { ChatComponent } from '../../chat/chat.component';
 import Chapter from '../../../domain/chapter.dto';
 import { TitleCasePipe } from '@angular/common';
@@ -7,6 +7,7 @@ import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 import { DomSanitizer } from '@angular/platform-browser';
 import { AppToastService } from '../../../services/app-toast.service';
+import { GameChatDto } from '../../../domain/game-save.dto';
 
 const renderer = new marked.Renderer();
 renderer.html = () => '';
@@ -24,12 +25,13 @@ marked.setOptions({
   templateUrl: './game-chat.component.html',
   styleUrl: './game-chat.component.scss',
 })
-export class GameChatComponent {
+export class GameChatComponent implements OnInit {
   private readonly chatService = inject(ChatService);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly toastService = inject(AppToastService);
   chapter = input.required<Chapter>();
-  chatId = null;
+  gameChat = input.required<GameChatDto | null>();
+
   responsePending = signal<boolean>(false);
   messages = signal(new Map());
   promptSignal = signal('');
@@ -37,9 +39,13 @@ export class GameChatComponent {
   handleReaction = () => {};
   handleComment = () => {};
   handlePromptSend = async () => {
+    const chat = this.gameChat();
+    console.debug(chat);
+    if (chat === null || chat === undefined) return;
+    const { gameId, id: chatId } = chat;
     this.responsePending.set(true);
     this.chatService
-      .requestGameInteraction(this.chatId!, this.promptSignal())
+      .requestGameInteraction(gameId, chatId, this.promptSignal())
       .subscribe({
         next: async (data) => {
           if (data.type === 'ai-chunk') {
@@ -56,10 +62,6 @@ export class GameChatComponent {
             current.set(parsedInteraction.id!, parsedInteraction);
             return current;
           });
-          if (data.type === 'tool' && data.name === 'title') {
-            this.chatService.updateChatTitleInUI(this.chatId!, data.content);
-          }
-          this.chatService.moveChatSummaryToStart(this.chatId!);
         },
         error: (error) => {
           console.error(error);
@@ -73,4 +75,6 @@ export class GameChatComponent {
         },
       });
   };
+
+  ngOnInit(): void {}
 }

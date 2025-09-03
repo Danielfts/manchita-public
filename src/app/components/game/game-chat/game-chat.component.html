@@ -19,7 +19,7 @@
     </div>
     <div class="col-9">
       <app-chat
-        [chatId]="chatId"
+        [chatId]="gameChat()?.id || null"
         [messages]="messages()"
         [allowSubmit]="allowSubmit()"
         [handleReaction]="undefined"

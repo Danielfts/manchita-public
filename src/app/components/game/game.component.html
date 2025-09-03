@@ -11,6 +11,7 @@
 @if (selectedChapter$ | async) {
 <app-game-chat
   class="banner-chat"
+  [gameChat]="selectedChat$ | async"
   [chapter]="(selectedChapter$ | async)!"
 ></app-game-chat>
 }
