@@ -40,40 +40,39 @@ export class GameChatComponent implements OnInit {
   handleComment = () => {};
   handlePromptSend = async () => {
     const chat = this.gameChat();
-    console.debug(chat);
     if (chat === null || chat === undefined) return;
     const { gameId, id: chatId } = chat;
     this.responsePending.set(true);
-    this.chatService
-      .requestGameInteraction(gameId, chatId, this.promptSignal())
-      .subscribe({
-        next: async (data) => {
-          if (data.type === 'ai-chunk') {
-            const existingInteraction = this.messages().get(data.id!);
-            if (existingInteraction && existingInteraction.type === 'ai-chunk')
-              data.content = existingInteraction.content += data.content;
-          }
-          const unsanitizedHtml = await marked.parse(data.content);
-          const sanitizedHtml = DOMPurify.sanitize(unsanitizedHtml);
-          const htmlContent =
-            this.sanitizer.bypassSecurityTrustHtml(sanitizedHtml);
-          const parsedInteraction = { ...data, htmlContent };
-          this.messages.update((current) => {
-            current.set(parsedInteraction.id!, parsedInteraction);
-            return current;
-          });
-        },
-        error: (error) => {
-          console.error(error);
-          this.toastService.show(
-            'Hubo un error inesperado en la interacción',
-            ''
-          );
-        },
-        complete: () => {
-          this.responsePending.set(false);
-        },
-      });
+    const prompt = this.promptSignal();
+    this.promptSignal.set('');
+    this.chatService.requestGameInteraction(gameId, chatId, prompt).subscribe({
+      next: async (data) => {
+        if (data.type === 'ai-chunk') {
+          const existingInteraction = this.messages().get(data.id!);
+          if (existingInteraction && existingInteraction.type === 'ai-chunk')
+            data.content = existingInteraction.content += data.content;
+        }
+        const unsanitizedHtml = await marked.parse(data.content);
+        const sanitizedHtml = DOMPurify.sanitize(unsanitizedHtml);
+        const htmlContent =
+          this.sanitizer.bypassSecurityTrustHtml(sanitizedHtml);
+        const parsedInteraction = { ...data, htmlContent };
+        this.messages.update((current) => {
+          current.set(parsedInteraction.id!, parsedInteraction);
+          return current;
+        });
+      },
+      error: (error) => {
+        console.error(error);
+        this.toastService.show(
+          'Hubo un error inesperado en la interacción',
+          ''
+        );
+      },
+      complete: () => {
+        this.responsePending.set(false);
+      },
+    });
   };
 
   ngOnInit(): void {}
