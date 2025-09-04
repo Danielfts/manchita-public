@@ -11,6 +11,8 @@ import { Repository } from 'typeorm';
 import { GameChat } from './entities/game-chat.entity';
 import { LlmService } from 'src/llm/llm.service';
 import { Chapter } from 'src/chapter/entities/chapter.entity';
+import { finalize, tap } from 'rxjs';
+import { Interaction } from 'src/chats/dto/interaction';
 
 @Injectable()
 export class GameService {
@@ -85,10 +87,26 @@ export class GameService {
     } else if (thread.game.userId !== doneBy) {
       throw new ForbiddenException();
     }
-    const responseObservable$ = await this.llmService.invokeGamified(
-      message,
-      gameChatId,
+    const buffer: Interaction[] = [];
+    const responseObservable$ = (
+      await this.llmService.invokeGamified(message, gameChatId)
+    ).pipe(
+      tap((value) => {
+        buffer.push(value);
+      }),
+      finalize(() => void this.pushInteractions(gameChatId, buffer)),
     );
     return responseObservable$;
+  }
+
+  async pushInteractions(gameChatId: string, interactions: Interaction[]) {
+    const thread = await this.gamechatRepository.findOneByOrFail({
+      id: gameChatId,
+    });
+    const filteredInteractions = interactions.filter(
+      (i) => i.type !== 'ai-chunk',
+    );
+    thread.thread.push(...filteredInteractions);
+    await this.gamechatRepository.save(thread);
   }
 }

@@ -28,11 +28,11 @@ export class ChatsService {
     const responseObservable = (
       await promptFunction(prompt, chatId, hasTitle)
     ).pipe(
+      filter((value) => value.content.trim().length > 0),
       tap((value) => {
-        if (value.content.trim().length !== 0) buffer.push(value);
+        buffer.push(value);
         if (value.name === 'title') newTitle = value.content;
       }),
-      filter((value) => value.content.trim().length > 0),
       finalize(() => void this.pushInteractions(thread.id, buffer, newTitle)),
     );
     return responseObservable;
