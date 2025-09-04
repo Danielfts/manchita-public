@@ -1,4 +1,14 @@
-import { Component, inject, input, OnInit, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  OnChanges,
+  OnInit,
+  signal,
+  SimpleChanges,
+} from '@angular/core';
 import { ChatComponent } from '../../chat/chat.component';
 import Chapter from '../../../domain/chapter.dto';
 import { TitleCasePipe } from '@angular/common';
@@ -8,6 +18,7 @@ import DOMPurify from 'dompurify';
 import { DomSanitizer } from '@angular/platform-browser';
 import { AppToastService } from '../../../services/app-toast.service';
 import { GameChatDto } from '../../../domain/game-save.dto';
+import { ParsedInteraction } from '../../../domain/chat-detail.dto';
 
 const renderer = new marked.Renderer();
 renderer.html = () => '';
@@ -25,17 +36,19 @@ marked.setOptions({
   templateUrl: './game-chat.component.html',
   styleUrl: './game-chat.component.scss',
 })
-export class GameChatComponent implements OnInit {
+export class GameChatComponent implements OnInit, OnChanges {
   private readonly chatService = inject(ChatService);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly toastService = inject(AppToastService);
   chapter = input.required<Chapter>();
   gameChat = input.required<GameChatDto | null>();
 
-  responsePending = signal<boolean>(false);
-  messages = signal(new Map());
+  messages = signal<Map<string, ParsedInteraction>>(new Map());
   promptSignal = signal('');
-  allowSubmit = signal(true);
+  responsePending = signal<boolean>(false);
+  allowSubmit = computed(
+    () => !this.responsePending() && this.gameChat() !== null
+  );
   handleReaction = () => {};
   handleComment = () => {};
   handlePromptSend = async () => {
@@ -59,7 +72,7 @@ export class GameChatComponent implements OnInit {
         const parsedInteraction = { ...data, htmlContent };
         this.messages.update((current) => {
           current.set(parsedInteraction.id!, parsedInteraction);
-          return current;
+          return new Map(current);
         });
       },
       error: (error) => {
@@ -76,4 +89,16 @@ export class GameChatComponent implements OnInit {
   };
 
   ngOnInit(): void {}
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['gameChat']) {
+      const existingThread = this.gameChat()?.thread ?? [];
+      const parsedThread: ParsedInteraction[] = existingThread.map((item) => ({
+        ...item,
+        htmlContent: item.content,
+      }));
+      const threadMap = new Map(parsedThread.map((m) => [m.id!, m]));
+      this.messages.set(threadMap);
+    }
+  }
 }
