@@ -85,10 +85,10 @@ export class GameService {
     } else if (thread.game.userId !== doneBy) {
       throw new ForbiddenException();
     }
-    const responseObservable = await this.llmService.invokeGamified(
+    const responseObservable$ = await this.llmService.invokeGamified(
       message,
       gameChatId,
     );
-    return responseObservable;
+    return responseObservable$;
   }
 }

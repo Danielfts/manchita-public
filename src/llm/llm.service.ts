@@ -3,6 +3,7 @@ import { PDFLoader } from '@langchain/community/document_loaders/fs/pdf';
 import { PGVectorStore } from '@langchain/community/vectorstores/pgvector';
 import { Document } from '@langchain/core/documents';
 import {
+  AIMessage,
   AIMessageChunk,
   BaseMessage,
   HumanMessage,
@@ -18,7 +19,16 @@ import {
 import { ConfigService } from '@nestjs/config';
 import * as fs from 'fs';
 import * as path from 'path';
-import { concatMap, delay, filter, map, Observable, of } from 'rxjs';
+import {
+  concatMap,
+  delay,
+  filter,
+  map,
+  merge,
+  Observable,
+  of,
+  share,
+} from 'rxjs';
 import { IConfiguration } from 'src/config/configuration';
 import FileExtension from './file-extensions';
 import { stateGraphFactory } from './graphs/custom-agents';
@@ -260,7 +270,7 @@ export class LlmService {
     const graph = this.gamifiedGraph;
     const humanMessage = { messages: [new HumanMessage({ content: message })] };
     const stream = await graph.stream(humanMessage, {
-      streamMode: ['messages'],
+      streamMode: ['messages', 'values'],
       configurable: { thread_id: gameId },
     });
     const stream$ = new Observable((observer) => {
@@ -276,12 +286,11 @@ export class LlmService {
         }
       };
       void process();
-    });
-    const outputStream$ = stream$.pipe(
+    }).pipe(share());
+    const tokenStream$ = stream$.pipe(
       filter((data) => {
         const [stepType, stepData] = data as any;
-        if (stepType === 'messages') return true;
-        return false;
+        return stepType === 'messages';
       }),
       map((data) => {
         const [stepType, stepData] = data as any;
@@ -295,7 +304,31 @@ export class LlmService {
         };
       }),
     );
-    return outputStream$ as Observable<Interaction>;
+    const stateStream$ = stream$.pipe(
+      filter((data) => {
+        const [stepType, stepData] = data as any;
+        if (stepType !== 'values') return false;
+        const { messages } = stepData;
+        const message = messages.at(-1);
+        const isHumanMessage = message instanceof HumanMessage;
+        const isAIMessage =
+          message instanceof AIMessageChunk || message instanceof AIMessage;
+        return isHumanMessage || isAIMessage;
+      }),
+      map((data) => {
+        const [_stepType, stepData] = data as any;
+        const { messages } = stepData;
+        const message: BaseMessage = messages.at(-1)!;
+        return {
+          id: message.id,
+          name: '',
+          content: message.content,
+          type: message.getType(),
+          reaction: ReactionType.NONE,
+        };
+      }),
+    );
+    return merge(tokenStream$, stateStream$) as Observable<Interaction>;
   };
 
   public dummyInvoke = (

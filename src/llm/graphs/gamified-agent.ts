@@ -8,6 +8,7 @@ import {
   StateGraph,
 } from '@langchain/langgraph';
 import { HumanMessage } from '@langchain/core/messages';
+import { ChatPromptTemplate } from '@langchain/core/prompts';
 
 export function gamifiedGraphFactory(
   llm: AzureChatOpenAI,
@@ -17,8 +18,17 @@ export function gamifiedGraphFactory(
   const generate = async (state: typeof MessagesAnnotation.State) => {
     const humanMessage = state.messages
       .filter((i) => i instanceof HumanMessage)
-      .at(0);
-    const response = await llm.invoke([humanMessage!]);
+      .at(-1);
+    const prompt = ChatPromptTemplate.fromTemplate(
+      `Analiza la entrada y traducela al italiano. Aquí está la entrada:
+          \n ------- \n
+          {message} 
+          \n ------- \n
+          Sólo entrega el mensaje traducido:`,
+    );
+    const response = await prompt
+      .pipe(llm)
+      .invoke({ message: humanMessage?.content });
     return { messages: [response] };
   };
 
