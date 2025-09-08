@@ -1,4 +1,4 @@
-<div class="container-fluid d-flex flex-column" style="height: 100%">
+<div class="container-fluid d-flex flex-column h-100">
   <div class="row" style="min-height: 5rem; height: min-content">
     <div class="col" style="background-color: orange">
       <h1 class="pt-2" style="display: inline">
@@ -20,7 +20,7 @@
         style="object-fit: cover; height: 100%; width: 100%; display: block"
       />
     </div>
-    <div class="col-9">
+    <div class="col-9 ps-0" style="max-height: 100%">
       <app-chat
         [chatId]="gameChat()?.id || null"
         [messages]="messages()"
