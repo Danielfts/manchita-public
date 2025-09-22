@@ -113,11 +113,7 @@ export class GameComponent implements OnDestroy, OnInit {
     this.selectedChat$,
   ]).pipe(
     map(([chapterId, chatId, chapter, chat]) => {
-      const shouldShow =
-        chapterId !== null &&
-        chatId !== null &&
-        chapter !== null &&
-        chat !== null;
+      const shouldShow = !![chapterId, chatId, chapter, chat].every(Boolean);
       return { shouldShow, chapter, chat };
     })
   );
