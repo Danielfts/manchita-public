@@ -49,6 +49,15 @@ export class GameController {
     return this.gameService.findAll(doneBy);
   }
 
+  @Get(':gameId/chapters/:chapterId/chats')
+  findChatsByChapter(
+    @Param('gameId', ParseUUIDPipe) gameId: string,
+    @Param('chapterId', ParseUUIDPipe) chapterId: string,
+    @RequestUserId() doneBy: string,
+  ) {
+    return this.gameService.findChatsByChapter(gameId, chapterId, doneBy);
+  }
+
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.gameService.findOne(+id);

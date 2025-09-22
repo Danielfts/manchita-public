@@ -25,9 +25,6 @@ export class GameService {
 
   create(createGameDto: CreateGameDto, userId: string) {
     const { name } = createGameDto;
-    // return this.gameRepository.save(
-    //   this.gameRepository.create({ name: name || undefined, userId }),
-    // );
     const result = this.gameRepository.manager.transaction(async (manager) => {
       const savedGame = await manager.save(
         this.gameRepository.create({ name: name || undefined, userId }),
@@ -58,6 +55,16 @@ export class GameService {
 
   findOne(id: number) {
     return `This action returns a #${id} game`;
+  }
+
+  async findChatsByChapter(gameId: string, chapterId: string, userId: string) {
+    // TODO optimize sql query
+    const game = await this.gameRepository.findOneOrFail({
+      where: { userId, id: gameId },
+      relations: { chats: true },
+    });
+    const chats = game.chats.filter((v) => v.chapterId === chapterId);
+    return chats;
   }
 
   async update(id: string, updateGameDto: UpdateGameDto, userId: string) {
