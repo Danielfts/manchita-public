@@ -1,4 +1,4 @@
-import { Component, inject, OnDestroy, OnInit } from '@angular/core';
+import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { MatIcon } from '@angular/material/icon';
 import { MatStepperModule } from '@angular/material/stepper';
 import {
@@ -64,6 +64,7 @@ export class GameComponent implements OnDestroy, OnInit {
     filter((v) => v !== undefined)
   );
   chapters$ = this.gameService.getChapters();
+  stepperIndex: number | null = null;
   selectedIndex$ = new BehaviorSubject<number | null>(null);
   navigateToChapter$ = combineLatest([
     this.selectedGame$,
@@ -120,9 +121,9 @@ export class GameComponent implements OnDestroy, OnInit {
     })
   );
 
-  onIndexChange(event: StepperSelectionEvent) {
-    const selectedIndex = event.selectedIndex;
+  onIndexChange(selectedIndex: number) {
     console.debug('Index changed to ', selectedIndex);
+    this.stepperIndex = selectedIndex;
     this.selectedIndex$.next(selectedIndex);
   }
   async ngOnInit(): Promise<void> {
@@ -132,10 +133,17 @@ export class GameComponent implements OnDestroy, OnInit {
     const chatId = paramMap.get('chatid');
     if (chapterId === null && chatId === null) {
       this.selectedIndex$.next(0);
+      this.stepperIndex = 0;
     } else {
-      const chapters = await firstValueFrom(this.chapters$);
-      const chapterIndex = chapters.findIndex((v) => v.id === chapterId);
-      this.selectedIndex$.next(chapterIndex === -1 ? null : chapterIndex);
+      const chapters = await firstValueFrom(
+        this.chapters$.pipe(filter((v) => v.length > 0))
+      );
+      let chapterIndex: number | null = chapters.findIndex(
+        (v) => v.id === chapterId
+      );
+      chapterIndex = chapterIndex === -1 ? null : chapterIndex;
+      this.selectedIndex$.next(chapterIndex);
+      this.stepperIndex = chapterIndex;
     }
   }
   ngOnDestroy(): void {

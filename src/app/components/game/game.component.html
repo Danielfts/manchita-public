@@ -1,16 +1,20 @@
 <div class="game-container">
-  <mat-stepper labelPosition="bottom" (selectionChange)="onIndexChange($event)">
+  @if (((chapters$ | async)?.length ?? 0 > 0) && (stepperIndex !== null)) {
+  <mat-stepper
+    labelPosition="bottom"
+    [selectedIndex]="stepperIndex"
+    (selectedIndexChange)="onIndexChange($event)"
+  >
     @for (item of chapters$ | async; track item.id) {
     <mat-step [label]="item.shortTitle | titlecase" completed="false">
     </mat-step>
     }
-
     <!-- Icon overrides. -->
     <ng-template matStepperIcon="edit">
       <mat-icon>location_on</mat-icon>
     </ng-template>
   </mat-stepper>
-  @if ( (chatChapterData$ | async)?.shouldShow ) {
+  } @if ( (chatChapterData$ | async)?.shouldShow ) {
   <app-game-chat
     class="banner-chat"
     [gameChat]="(chatChapterData$ | async)!.chat!"
