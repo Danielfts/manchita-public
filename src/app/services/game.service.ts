@@ -4,7 +4,7 @@ import { BehaviorSubject, firstValueFrom } from 'rxjs';
 import Chapter from '../domain/chapter.dto';
 import { environment } from '../../environments/environment';
 import { ApiResponse } from '../domain';
-import GameSaveDTO from '../domain/game-save.dto';
+import GameSaveDTO, { GameChatDto } from '../domain/game-save.dto';
 import { ChatService } from './chat.service';
 
 @Injectable({
@@ -50,6 +50,18 @@ export class GameService {
   public getGames() {
     this.refreshGames();
     return this.games$.asObservable();
+  }
+
+  // Get Chats
+
+  private requestChatsByChapter(gameid: string, chapterId: string) {
+    const url = `${this.baseUrl}/games/${gameid}/chapters/${chapterId}/chats`;
+    return firstValueFrom(this.http.get<ApiResponse<GameChatDto[]>>(url));
+  }
+
+  public getChatsByChapter(gameid: string, chapterId: string) {
+    // TODO add caching logic
+    return this.requestChatsByChapter(gameid, chapterId);
   }
 
   // Create

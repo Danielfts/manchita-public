@@ -16,6 +16,7 @@ import {
   map,
   Observable,
   Subject,
+  switchMap,
   takeUntil,
   tap,
 } from 'rxjs';
@@ -100,9 +101,12 @@ export class GameComponent implements OnDestroy, OnInit {
     this.selectedChapter$,
   ]).pipe(
     tap(() => console.debug('Updating selected chat')),
-    map(([game, chapter]) => {
+    switchMap(async ([game, chapter]) => {
       if (!chapter) return null;
-      const chat = game?.chats.find((v) => v.chapterId === chapter.id);
+      const chats = (
+        await this.gameService.getChatsByChapter(game!.id, chapter.id)
+      ).data;
+      const chat = chats.find((v) => v.chapterId === chapter.id);
       if (!chat) return null;
       console.debug('---Selected Chat---');
       return chat;
