@@ -19,6 +19,7 @@ import {
 import { GameService } from '../../services/game.service';
 import { ActivatedRoute } from '@angular/router';
 import { GameChatDto } from '../../domain/game-save.dto';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 
 @Component({
   selector: 'app-game',
@@ -26,6 +27,7 @@ import { GameChatDto } from '../../domain/game-save.dto';
   imports: [
     MatStepperModule,
     MatIcon,
+    MatProgressSpinnerModule,
     GameChatComponent,
     AsyncPipe,
     TitleCasePipe,
@@ -48,13 +50,19 @@ export class GameComponent {
   selectedChapter$ = combineLatest([this.selectedIndex$, this.chapters$]).pipe(
     map(([i, c]) => c[i] ?? null)
   );
-  selectedGameId$ = this.activatedRoute.paramMap.pipe(
+  private readonly paramMap = this.activatedRoute.paramMap;
+
+  routeGameId$ = this.paramMap.pipe(
     map((value) => value.get('gameId')),
     filter((value) => value !== null)
   );
+  routeChapterId$ = this.paramMap.pipe(map((value) => value.get('chapterId')));
+
+  routeChatId$ = this.paramMap.pipe(map((value) => value.get('chatId')));
+
   selectedChat$: Observable<GameChatDto | null> = combineLatest([
     this.games$,
-    this.selectedGameId$,
+    this.routeGameId$,
     this.selectedChapter$,
   ]).pipe(
     tap(() => console.debug('Updating selected chat')),

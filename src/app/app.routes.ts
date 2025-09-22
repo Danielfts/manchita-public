@@ -45,6 +45,11 @@ export const routes: Routes = [
           },
           { path: 'new', component: NewGameComponent, pathMatch: 'full' },
           { path: ':gameId', component: GameComponent, pathMatch: 'full' },
+          {
+            path: ':gameId/chapter/:chapterId/chat/:chatId',
+            component: GameComponent,
+            pathMatch: 'full',
+          },
         ],
       },
       {
