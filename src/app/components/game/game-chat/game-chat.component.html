@@ -1,12 +1,30 @@
 <div class="container-fluid d-flex flex-column h-100">
-  <div class="row" style="min-height: 5rem; height: min-content">
-    <div class="col" style="background-color: orange">
+  <div
+    class="row"
+    style="min-height: 5rem; height: min-content; background-color: orange"
+  >
+    <div class="col-10">
       <h1 class="pt-2" style="display: inline">
         Capítulo {{ chapter().index }}: {{ chapter().title | titlecase }}
       </h1>
       @if (chapter().subtitle) {
       <h2 style="display: inline">- {{ chapter().subtitle | titlecase }}</h2>
       }
+    </div>
+    <div class="col-2 d-flex flex-column justify-content-center">
+      <div ngbDropdown>
+        <div ngbDropdownToggle class="btn btn-secondary" type="button">
+          Intento - {{ attemptNumber() }}
+        </div>
+        <ul ngbDropdownMenu>
+          @for (item of chapterChats() || []; track item.id; let i = $index) {
+          <button ngbDropdownItem>Intento - {{ i + 1 }}</button>
+          }
+          <button ngbDropdownItem>
+            <i class="bi bi-plus-square"></i> Nuevo Intento
+          </button>
+        </ul>
+      </div>
     </div>
   </div>
   <div

@@ -96,7 +96,7 @@ export class GameComponent implements OnDestroy, OnInit {
     map(([chapters, id]) => chapters.find((v) => v.id === id) ?? null)
   );
 
-  selectedChat$: Observable<GameChatDto | null> = combineLatest([
+  chapterChats$: Observable<GameChatDto[] | null> = combineLatest([
     this.selectedGame$,
     this.selectedChapter$,
   ]).pipe(
@@ -106,22 +106,28 @@ export class GameComponent implements OnDestroy, OnInit {
       const chats = (
         await this.gameService.getChatsByChapter(game!.id, chapter.id)
       ).data;
-      const chat = chats.find((v) => v.chapterId === chapter.id);
-      if (!chat) return null;
-      console.debug('---Selected Chat---');
-      return chat;
+      return chats;
     })
   );
+
+  selectedChat$ = this.chapterChats$.pipe(map((chats) => chats?.at(0) ?? null));
 
   chatChapterData$ = combineLatest([
     this.routeChapterId$,
     this.routeChatId$,
     this.selectedChapter$,
     this.selectedChat$,
+    this.chapterChats$,
   ]).pipe(
-    map(([chapterId, chatId, chapter, chat]) => {
-      const shouldShow = !![chapterId, chatId, chapter, chat].every(Boolean);
-      return { shouldShow, chapter, chat };
+    map(([chapterId, chatId, chapter, chat, chapterChats]) => {
+      const shouldShow = !![
+        chapterId,
+        chatId,
+        chapter,
+        chat,
+        chapterChats,
+      ].every(Boolean);
+      return { shouldShow, chapter, chat, chapterChats };
     })
   );
 

@@ -18,6 +18,7 @@
   <app-game-chat
     class="banner-chat"
     [gameChat]="(chatChapterData$ | async)!.chat!"
+    [chapterChats]="(chatChapterData$ | async)!.chapterChats!"
     [chapter]="(chatChapterData$ | async)!.chapter!"
   ></app-game-chat>
   } @else {

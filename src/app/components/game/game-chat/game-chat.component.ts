@@ -1,7 +1,6 @@
 import {
   Component,
   computed,
-  effect,
   inject,
   input,
   OnChanges,
@@ -19,6 +18,7 @@ import { DomSanitizer } from '@angular/platform-browser';
 import { AppToastService } from '../../../services/app-toast.service';
 import { GameChatDto } from '../../../domain/game-save.dto';
 import { ParsedInteraction } from '../../../domain/chat-detail.dto';
+import { NgbDropdownModule } from '@ng-bootstrap/ng-bootstrap';
 
 const renderer = new marked.Renderer();
 renderer.html = () => '';
@@ -32,7 +32,7 @@ marked.setOptions({
 @Component({
   selector: 'app-game-chat',
   standalone: true,
-  imports: [ChatComponent, TitleCasePipe],
+  imports: [ChatComponent, TitleCasePipe, NgbDropdownModule],
   templateUrl: './game-chat.component.html',
   styleUrl: './game-chat.component.scss',
 })
@@ -41,7 +41,15 @@ export class GameChatComponent implements OnInit, OnChanges {
   private readonly sanitizer = inject(DomSanitizer);
   private readonly toastService = inject(AppToastService);
   chapter = input.required<Chapter>();
+  chapterChats = input.required<GameChatDto[] | null>();
   gameChat = input.required<GameChatDto | null>();
+  attemptNumber = computed(() => {
+    const chats = this.chapterChats();
+    const selectedChat = this.gameChat();
+    if (chats === null || selectedChat === null) return 0;
+    const index = chats.findIndex((v) => (v.id = selectedChat.id));
+    return index + 1;
+  });
 
   messages = signal<Map<string, ParsedInteraction>>(new Map());
   promptSignal = signal('');
