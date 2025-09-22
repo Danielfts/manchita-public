@@ -10,12 +10,11 @@
       <mat-icon>location_on</mat-icon>
     </ng-template>
   </mat-stepper>
-  @if ((routeGameId$ | async) && (routeChatId$ | async) && (selectedChapter$ |
-  async) && (selectedChat$ | async)) {
+  @if ( (chatChapterData$ | async)?.shouldShow ) {
   <app-game-chat
     class="banner-chat"
-    [gameChat]="(selectedChat$ | async)!"
-    [chapter]="(selectedChapter$ | async)!"
+    [gameChat]="(chatChapterData$ | async)!.chat!"
+    [chapter]="(chatChapterData$ | async)!.chapter!"
   ></app-game-chat>
   } @else {
   <div class="spinner-container">

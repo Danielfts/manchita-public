@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, OnDestroy, OnInit } from '@angular/core';
 import { MatIcon } from '@angular/material/icon';
 import { MatStepperModule } from '@angular/material/stepper';
 import {
@@ -14,10 +14,12 @@ import {
   filter,
   map,
   Observable,
+  Subject,
+  takeUntil,
   tap,
 } from 'rxjs';
 import { GameService } from '../../services/game.service';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { GameChatDto } from '../../domain/game-save.dto';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 
@@ -41,45 +43,95 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
     },
   ],
 })
-export class GameComponent {
+export class GameComponent implements OnDestroy, OnInit {
+  private readonly router = inject(Router);
   private readonly activatedRoute = inject(ActivatedRoute);
   private readonly gameService = inject(GameService);
-  games$ = this.gameService.getGames();
-  chapters$ = this.gameService.getChapters();
-  selectedIndex$ = new BehaviorSubject<number>(0);
-  selectedChapter$ = combineLatest([this.selectedIndex$, this.chapters$]).pipe(
-    map(([i, c]) => c[i] ?? null)
-  );
   private readonly paramMap = this.activatedRoute.paramMap;
+  private readonly destroy$ = new Subject<void>();
 
   routeGameId$ = this.paramMap.pipe(
     map((value) => value.get('gameId')),
     filter((value) => value !== null)
   );
-  routeChapterId$ = this.paramMap.pipe(map((value) => value.get('chapterId')));
+  games$ = this.gameService.getGames();
+  selectedGame$ = combineLatest([this.games$, this.routeGameId$]).pipe(
+    map(([games, routeGameId]) => games.find((v) => v.id === routeGameId)),
+    filter((v) => v !== undefined)
+  );
+  chapters$ = this.gameService.getChapters();
+  selectedIndex$ = new BehaviorSubject<number>(0);
+  navigateToChapter$ = combineLatest([
+    this.selectedGame$,
+    this.routeGameId$,
+    this.selectedIndex$,
+    this.chapters$,
+  ]).pipe(
+    tap(([game, gameId, index, chapters]) => {
+      console.debug('navigating to chapter');
+      const selectedChapter = chapters.at(index);
+      if (selectedChapter === undefined) return;
+      const chat = game?.chats.find((v) => v.chapterId === selectedChapter.id);
+      if (chat === undefined) return;
+      this.router.navigate([
+        '/',
+        'game',
+        gameId,
+        'chapter',
+        selectedChapter.id,
+        'chat',
+        chat.id,
+      ]);
+    })
+  );
 
+  routeChapterId$ = this.paramMap.pipe(map((value) => value.get('chapterId')));
   routeChatId$ = this.paramMap.pipe(map((value) => value.get('chatId')));
 
+  selectedChapter$ = combineLatest([this.chapters$, this.routeChapterId$]).pipe(
+    map(([chapters, id]) => chapters.find((v) => v.id === id) ?? null)
+  );
+
   selectedChat$: Observable<GameChatDto | null> = combineLatest([
-    this.games$,
-    this.routeGameId$,
+    this.selectedGame$,
     this.selectedChapter$,
   ]).pipe(
     tap(() => console.debug('Updating selected chat')),
-    map((data) => {
-      const [games, gameId, chapter] = data;
-      const game = games.find((v) => v.id === gameId);
+    map(([game, chapter]) => {
+      if (!chapter) return null;
       const chat = game?.chats.find((v) => v.chapterId === chapter.id);
       if (!chat) return null;
       console.debug('---Selected Chat---');
-      console.debug(data);
-      console.debug(game);
-      console.debug(chat);
       return chat;
     })
   );
 
+  chatChapterData$ = combineLatest([
+    this.routeChapterId$,
+    this.routeChatId$,
+    this.selectedChapter$,
+    this.selectedChat$,
+  ]).pipe(
+    map(([chapterId, chatId, chapter, chat]) => {
+      const shouldShow =
+        chapterId !== null &&
+        chatId !== null &&
+        chapter !== null &&
+        chat !== null;
+      return { shouldShow, chapter, chat };
+    })
+  );
+
   onIndexChange(event: StepperSelectionEvent) {
-    this.selectedIndex$.next(event.selectedIndex);
+    const selectedIndex = event.selectedIndex;
+    console.debug('Index changed to ', selectedIndex);
+    this.selectedIndex$.next(selectedIndex);
+  }
+  ngOnInit(): void {
+    this.navigateToChapter$.pipe(takeUntil(this.destroy$)).subscribe();
+  }
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 }
