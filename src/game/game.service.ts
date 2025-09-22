@@ -53,7 +53,8 @@ export class GameService {
       gameId: savedGame.id,
       chapterId: chapterId,
     });
-    return chat;
+    const savedChat = await this.gamechatRepository.save(chat);
+    return savedChat;
   }
 
   findAll(userId: string) {
