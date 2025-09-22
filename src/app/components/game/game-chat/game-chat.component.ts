@@ -52,6 +52,7 @@ export class GameChatComponent implements OnInit, OnChanges {
   handleReaction = () => {};
   handleComment = () => {};
   handlePromptSend = async () => {
+    if (!this.allowSubmit()) return;
     const chat = this.gameChat();
     if (chat === null || chat === undefined) return;
     const { gameId, id: chatId } = chat;
