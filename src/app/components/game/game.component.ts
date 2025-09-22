@@ -12,6 +12,7 @@ import {
   BehaviorSubject,
   combineLatest,
   filter,
+  firstValueFrom,
   map,
   Observable,
   Subject,
@@ -54,13 +55,16 @@ export class GameComponent implements OnDestroy, OnInit {
     map((value) => value.get('gameId')),
     filter((value) => value !== null)
   );
+  routeChapterId$ = this.paramMap.pipe(map((value) => value.get('chapterId')));
+  routeChatId$ = this.paramMap.pipe(map((value) => value.get('chatId')));
+
   games$ = this.gameService.getGames();
   selectedGame$ = combineLatest([this.games$, this.routeGameId$]).pipe(
     map(([games, routeGameId]) => games.find((v) => v.id === routeGameId)),
     filter((v) => v !== undefined)
   );
   chapters$ = this.gameService.getChapters();
-  selectedIndex$ = new BehaviorSubject<number>(0);
+  selectedIndex$ = new BehaviorSubject<number | null>(null);
   navigateToChapter$ = combineLatest([
     this.selectedGame$,
     this.routeGameId$,
@@ -69,6 +73,7 @@ export class GameComponent implements OnDestroy, OnInit {
   ]).pipe(
     tap(([game, gameId, index, chapters]) => {
       console.debug('navigating to chapter');
+      if (index === null) return;
       const selectedChapter = chapters.at(index);
       if (selectedChapter === undefined) return;
       const chat = game?.chats.find((v) => v.chapterId === selectedChapter.id);
@@ -84,9 +89,6 @@ export class GameComponent implements OnDestroy, OnInit {
       ]);
     })
   );
-
-  routeChapterId$ = this.paramMap.pipe(map((value) => value.get('chapterId')));
-  routeChatId$ = this.paramMap.pipe(map((value) => value.get('chatId')));
 
   selectedChapter$ = combineLatest([this.chapters$, this.routeChapterId$]).pipe(
     map(([chapters, id]) => chapters.find((v) => v.id === id) ?? null)
@@ -123,11 +125,22 @@ export class GameComponent implements OnDestroy, OnInit {
     console.debug('Index changed to ', selectedIndex);
     this.selectedIndex$.next(selectedIndex);
   }
-  ngOnInit(): void {
+  async ngOnInit(): Promise<void> {
     this.navigateToChapter$.pipe(takeUntil(this.destroy$)).subscribe();
+    const paramMap = this.activatedRoute.snapshot.paramMap;
+    const chapterId = paramMap.get('chapterId');
+    const chatId = paramMap.get('chatid');
+    if (chapterId === null && chatId === null) {
+      this.selectedIndex$.next(0);
+    } else {
+      const chapters = await firstValueFrom(this.chapters$);
+      const chapterIndex = chapters.findIndex((v) => v.id === chapterId);
+      this.selectedIndex$.next(chapterIndex === -1 ? null : chapterIndex);
+    }
   }
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
+    this.selectedIndex$.complete();
   }
 }
