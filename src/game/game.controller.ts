@@ -44,6 +44,15 @@ export class GameController {
     return this.gameService.create(createGameDto, doneBy);
   }
 
+  @Post(':gameId/chapters/:chapterId/chats')
+  createAttempt(
+    @Param('gameId', ParseUUIDPipe) gameId: string,
+    @Param('chapterId', ParseUUIDPipe) chapterId: string,
+    @RequestUserId() doneBy: string,
+  ) {
+    return this.gameService.createChatInChapter(gameId, chapterId, doneBy);
+  }
+
   @Get()
   findAll(@RequestUserId() doneBy: string) {
     return this.gameService.findAll(doneBy);

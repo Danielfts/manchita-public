@@ -45,6 +45,17 @@ export class GameService {
     return result;
   }
 
+  async createChatInChapter(gameId: string, chapterId: string, doneBy: string) {
+    const savedGame = await this.gameRepository.findOneOrFail({
+      where: { id: gameId, userId: doneBy },
+    });
+    const chat = this.gamechatRepository.create({
+      gameId: savedGame.id,
+      chapterId: chapterId,
+    });
+    return chat;
+  }
+
   findAll(userId: string) {
     return this.gameRepository.find({
       where: { userId },
