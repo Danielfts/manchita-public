@@ -57,6 +57,25 @@ export class GameService {
     return savedChat;
   }
 
+  async findChatInChapter(
+    gameId: string,
+    chapterId: string,
+    chatId: string,
+    doneBy: string,
+  ) {
+    const chat = await this.gamechatRepository.findOneOrFail({
+      where: {
+        chapterId,
+        gameId,
+        id: chatId,
+      },
+      relations: { game: true },
+    });
+    const ownerId = chat.game.userId;
+    if (ownerId !== doneBy) throw new NotFoundException();
+    return chat;
+  }
+
   findAll(userId: string) {
     return this.gameRepository.find({
       where: { userId },
