@@ -55,6 +55,7 @@ export class GameChatComponent implements OnInit, OnChanges {
     );
   });
   selectedGameChat = input.required<GameChatDto | null>();
+  createChat = input.required<() => void>();
   // attemptNumber = computed(() => {
   //   const chats = this.sortedChapterChats();
   //   const selectedChat = this.gameChat();
@@ -107,18 +108,6 @@ export class GameChatComponent implements OnInit, OnChanges {
         this.responsePending.set(false);
       },
     });
-  };
-
-  createChatInChapter = async () => {
-    const gameId = this.selectedGameChat()?.gameId;
-    const chapterId = this.selectedGameChat()?.chapterId;
-    if (gameId === undefined || chapterId === undefined) return;
-    console.debug('Creating new chat');
-    const result = await this.gameService.createChatInChapter(
-      gameId,
-      chapterId
-    );
-    console.debug(result.data);
   };
 
   navigateToChatId = (chatId: string) => {

@@ -76,11 +76,12 @@ export class GameComponent implements OnDestroy, OnInit {
     this.gameChapterChats = this.selectedGame!.chats.filter(
       (i) => i.chapterId === this.selectedChapter!.id
     );
-    this.gameChapterChats.sort(
-      (a, b) =>
-        new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+    const selectedChat = this.gameChapterChats.reduce((latest, current) =>
+      new Date(current.createdAt) > new Date(latest.createdAt)
+        ? current
+        : latest
     );
-    this.selectedChatId = this.gameChapterChats.at(-1)?.id ?? null;
+    this.selectedChatId = selectedChat?.id ?? null;
     if (this.selectedChatId !== null && this.selectedChapter) {
       await this._getChat(
         this.selectedGame.id,
@@ -97,6 +98,19 @@ export class GameComponent implements OnDestroy, OnInit {
       ]);
     }
   }
+
+  createChatInChapter = async () => {
+    const chat = this.selectedChat;
+    if (chat === null) return;
+    const gameId = chat.gameId;
+    const chapterId = chat.chapterId;
+    console.debug('Creating new chat');
+    const result = (
+      await this.gameService.createChatInChapter(gameId, chapterId)
+    ).data;
+    this.gameChapterChats.push(result);
+    console.debug(result);
+  };
 
   private _getRouteParams() {
     const paramMap = this.activatedRoute.snapshot.paramMap;
@@ -140,11 +154,12 @@ export class GameComponent implements OnDestroy, OnInit {
       this.gameChapterChats = this.selectedGame!.chats.filter(
         (i) => i.chapterId === this.selectedChapter!.id
       );
-      this.gameChapterChats.sort(
-        (a, b) =>
-          new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+      const selectedChat = this.gameChapterChats.reduce((latest, current) =>
+        new Date(current.createdAt) > new Date(latest.createdAt)
+          ? current
+          : latest
       );
-      this.selectedChatId = this.gameChapterChats.at(-1)?.id ?? null;
+      this.selectedChatId = selectedChat?.id ?? null;
       if (this.selectedChatId !== null && this.selectedChapter) {
         this.router.navigate([
           'game',
