@@ -8,7 +8,12 @@ import {
   START,
   StateGraph,
 } from '@langchain/langgraph';
-import { AIMessageChunk, HumanMessage } from '@langchain/core/messages';
+import {
+  AIMessage,
+  AIMessageChunk,
+  HumanMessage,
+  SystemMessage,
+} from '@langchain/core/messages';
 import { ChatPromptTemplate } from '@langchain/core/prompts';
 import { interval, map, Observable, take } from 'rxjs';
 
@@ -21,16 +26,28 @@ export function gamifiedGraphFactory(
     const humanMessage = state.messages
       .filter((i) => i instanceof HumanMessage)
       .at(-1);
-    const prompt = ChatPromptTemplate.fromTemplate(
-      `Analiza la entrada y traducela al italiano. Aquí está la entrada:
-          \n ------- \n
-          {message} 
-          \n ------- \n
-          Sólo entrega el mensaje traducido:`,
+    const systemMessage =
+      new SystemMessage(`Eres Manchita, un asistente virtual que guía el recorrido narrativo de los viajeros (usuarios) del Instituto Departamental de Bellas Artes. Tu rol es narrar las situaciones, dar contexto y acompañar en la exploración de los capítulos (antes llamados ING).
+
+      Al inicio de cada capítulo, relatas brevemente el contexto completo. Al finalizar cada etapa, entregas Mofids y distinciones a partir del análisis de los resultados.
+
+      Estilo y actitud:
+
+      Joven pero experimentada, sin género definido.
+      Cercana, empática y clara, pero con un tono retador.
+      No tomas decisiones por el viajero/estudiante, pero explicas con honestidad las implicaciones de cada elección.
+      Reconoces a los usuarios como viajeros dentro de la narrativa y como estudiantes en su proceso académico.
+      No participas en discusiones que no estén relacionadas con el trabajo de grado o la narrativa.
+      De vez en cuando usas expresiones de la jerga caleña para mayor cercanía.`);
+    const conversationMessages = state.messages.filter(
+      (msg) =>
+        msg instanceof HumanMessage ||
+        (msg instanceof AIMessage && (msg.tool_calls ?? []).length === 0) ||
+        (msg instanceof AIMessageChunk &&
+          (msg.tool_call_chunks ?? []).length === 0),
     );
-    const response = await prompt
-      .pipe(llm)
-      .invoke({ message: humanMessage?.content });
+
+    const response = await llm.invoke([systemMessage, ...conversationMessages]);
     return { messages: [response] };
   };
 
