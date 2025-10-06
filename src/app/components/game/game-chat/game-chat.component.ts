@@ -1,6 +1,7 @@
 import {
   Component,
   computed,
+  effect,
   inject,
   input,
   model,
@@ -18,7 +19,10 @@ import DOMPurify from 'dompurify';
 import { DomSanitizer } from '@angular/platform-browser';
 import { AppToastService } from '../../../services/app-toast.service';
 import { GameChatDto } from '../../../domain/game-save.dto';
-import { ParsedInteraction } from '../../../domain/chat-detail.dto';
+import {
+  Interaction,
+  ParsedInteraction,
+} from '../../../domain/chat-detail.dto';
 import { NgbDropdownModule } from '@ng-bootstrap/ng-bootstrap';
 import { GameService } from '../../../services/game.service';
 import { Router } from '@angular/router';
@@ -68,9 +72,30 @@ export class GameChatComponent implements OnInit, OnChanges {
   messages = signal<Map<string, ParsedInteraction>>(new Map());
   promptSignal = signal('');
   responsePending = signal<boolean>(false);
+  cutsceneInProgress = signal<boolean>(true);
   allowSubmit = computed(
-    () => !this.responsePending() && this.selectedGameChat() !== null
+    () =>
+      !this.cutsceneInProgress() &&
+      !this.responsePending() &&
+      this.selectedGameChat() !== null
   );
+
+  processInteraction = async (data: Interaction) => {
+    if (data.type === 'ai-chunk') {
+      const existingInteraction = this.messages().get(data.id!);
+      if (existingInteraction && existingInteraction.type === 'ai-chunk')
+        data.content = existingInteraction.content += data.content;
+    }
+    const unsanitizedHtml = await marked.parse(data.content);
+    const sanitizedHtml = DOMPurify.sanitize(unsanitizedHtml);
+    const htmlContent = this.sanitizer.bypassSecurityTrustHtml(sanitizedHtml);
+    const parsedInteraction = { ...data, htmlContent };
+    this.messages.update((current) => {
+      current.set(parsedInteraction.id!, parsedInteraction);
+      return new Map(current);
+    });
+  };
+
   handleReaction = () => {};
   handleComment = () => {};
   handlePromptSend = async () => {
@@ -82,22 +107,7 @@ export class GameChatComponent implements OnInit, OnChanges {
     const prompt = this.promptSignal();
     this.promptSignal.set('');
     this.chatService.requestGameInteraction(gameId, chatId, prompt).subscribe({
-      next: async (data) => {
-        if (data.type === 'ai-chunk') {
-          const existingInteraction = this.messages().get(data.id!);
-          if (existingInteraction && existingInteraction.type === 'ai-chunk')
-            data.content = existingInteraction.content += data.content;
-        }
-        const unsanitizedHtml = await marked.parse(data.content);
-        const sanitizedHtml = DOMPurify.sanitize(unsanitizedHtml);
-        const htmlContent =
-          this.sanitizer.bypassSecurityTrustHtml(sanitizedHtml);
-        const parsedInteraction = { ...data, htmlContent };
-        this.messages.update((current) => {
-          current.set(parsedInteraction.id!, parsedInteraction);
-          return new Map(current);
-        });
-      },
+      next: this.processInteraction,
       error: (error) => {
         console.error(error);
         this.toastService.show(
@@ -123,5 +133,39 @@ export class GameChatComponent implements OnInit, OnChanges {
       const threadMap = new Map(parsedThread.map((m) => [m.id!, m]));
       this.messages.set(threadMap);
     }
+
+    if (changes['selectedGameChat'] || changes['chapter']) {
+      const chapter = this.chapter();
+      const chat = this.selectedGameChat();
+      if (chapter === null || chat === null) return;
+      if (
+        chat.chapterId === chapter.id &&
+        chapter.index === 1 &&
+        chat.thread.length === 0
+      ) {
+        console.log('Trigger cutscene!!');
+        this.responsePending.set(true);
+        this.cutsceneInProgress.set(true);
+        this.chatService.triggerPrologue(chat.gameId, chat.id).subscribe({
+          next: this.processInteraction,
+          error: (error) => {
+            console.error(error);
+            this.toastService.show(
+              'Hubo un error inesperado en la interacción',
+              ''
+            );
+          },
+          complete: () => {
+            this.responsePending.set(false);
+            this.cutsceneInProgress.set(false);
+          },
+        });
+      } else {
+        this.cutsceneInProgress.set(false);
+      }
+    }
   }
+
+  // chapter specific effects
+  // prologueTrigger = effect(() => {});
 }
