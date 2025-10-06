@@ -16,7 +16,7 @@
     <div class="col-2 d-flex flex-column justify-content-center">
       <div ngbDropdown>
         <div ngbDropdownToggle class="btn btn-secondary" type="button">
-          Intento - {{ "?" }}
+          Intento - {{ attemptNumber() }}
         </div>
         <ul ngbDropdownMenu>
           @for (item of sortedChapterChats() || []; track item.id; let i =

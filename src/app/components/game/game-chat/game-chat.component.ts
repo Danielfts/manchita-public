@@ -56,13 +56,13 @@ export class GameChatComponent implements OnInit, OnChanges {
   });
   selectedGameChat = input.required<GameChatDto | null>();
   createChat = input.required<() => void>();
-  // attemptNumber = computed(() => {
-  //   const chats = this.sortedChapterChats();
-  //   const selectedChat = this.gameChat();
-  //   if (chats === null || selectedChat === null) return 0;
-  //   const index = chats.findIndex((v) => (v.id = selectedChat.id));
-  //   return index + 1;
-  // });
+  attemptNumber = computed(() => {
+    const chats = this.sortedChapterChats();
+    const selectedChat = this.selectedGameChat();
+    if (chats === null || selectedChat === null) return 0;
+    const index = chats.findIndex((v) => (v.id = selectedChat.id));
+    return index + 1;
+  });
 
   messages = signal<Map<string, ParsedInteraction>>(new Map());
   promptSignal = signal('');
