@@ -62,10 +62,11 @@ export class GameComponent implements OnDestroy, OnInit {
 
   gameChapterChats: GameChatDto[] = [];
   selectedChatId: string | null = null;
+  selectedChat: GameChatDto | null = null;
 
   stepperIndex: number | null = null;
 
-  onIndexChange(selectedIndex: number) {
+  async onIndexChange(selectedIndex: number) {
     console.debug('Index changed to ', selectedIndex);
     if (this.selectedGame === null || this.chapters.length === 0) {
       return;
@@ -81,6 +82,11 @@ export class GameComponent implements OnDestroy, OnInit {
     );
     this.selectedChatId = this.gameChapterChats.at(-1)?.id ?? null;
     if (this.selectedChatId !== null && this.selectedChapter) {
+      await this._getChat(
+        this.selectedGame.id,
+        this.selectedChapter.id,
+        this.selectedChatId
+      );
       this.router.navigate([
         'game',
         this.selectedGame.id,
@@ -111,6 +117,14 @@ export class GameComponent implements OnDestroy, OnInit {
       this.gameService.getGames().pipe(filter((i) => i.length > 0))
     );
     this.selectedGame = this.games.find((i) => i.id === gameId) ?? null;
+  }
+
+  private async _getChat(gameId: string, chapterId: string, chatId: string) {
+    this.selectedChat = await this.gameService.getChatInChapter(
+      gameId,
+      chapterId,
+      chatId
+    );
   }
 
   async ngOnInit(): Promise<void> {
@@ -148,6 +162,7 @@ export class GameComponent implements OnDestroy, OnInit {
       );
       this.selectedChatId = chatId;
       this.stepperIndex = this.chapters.findIndex((i) => i.id === chapterId);
+      this._getChat(gameId!, chapterId!, chatId!);
     }
   }
 

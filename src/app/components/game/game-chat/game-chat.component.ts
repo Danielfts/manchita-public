@@ -54,12 +54,7 @@ export class GameChatComponent implements OnInit, OnChanges {
         new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
     );
   });
-  gameChatId = input.required<string | null>();
-  selectedGameChat = computed(() => {
-    const chats = this.chapterChats();
-    const id = this.gameChatId();
-    return chats?.find((item) => item.id === id);
-  });
+  selectedGameChat = input.required<GameChatDto | null>();
   // attemptNumber = computed(() => {
   //   const chats = this.sortedChapterChats();
   //   const selectedChat = this.gameChat();
@@ -133,7 +128,7 @@ export class GameChatComponent implements OnInit, OnChanges {
   ngOnInit(): void {}
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['gameChat']) {
+    if (changes['selectedGameChat']) {
       const existingThread = this.selectedGameChat()?.thread ?? [];
       const parsedThread: ParsedInteraction[] = existingThread.map((item) => ({
         ...item,

@@ -77,6 +77,18 @@ export class GameService {
     return result;
   }
 
+  public async getChatInChapter(
+    gameid: string,
+    chapterId: string,
+    chatId: string
+  ) {
+    const url = `${this.baseUrl}/games/${gameid}/chapters/${chapterId}/chats/${chatId}`;
+    const result = await firstValueFrom(
+      this.http.get<ApiResponse<GameChatDto>>(url)
+    );
+    return result.data;
+  }
+
   // Create
   private requestCreateGame(name?: string) {
     const url = `${this.baseUrl}/games`;
