@@ -175,4 +175,15 @@ export class GameService {
     ];
     return this.llmService.invokeScript(lines);
   }
+
+  async invokeEnding() {
+    const lines = [
+      '¡Lo lograste, explorador!',
+      'Has llegado al final de esta primera gran etapa de tu travesía. Atravesaste valles de duda, sorteaste pantanos de inacción, trazaste rutas con inteligencia, y defendiste tu proyecto frente a los guardianes del conocimiento. No todos llegan hasta aquí, pero tú lo hiciste con tu mochila llena de ideas claras, decisiones valientes y una bitácora bien escrita.',
+      'Del otro lado de esta frontera se extiende un nuevo territorio. Es distinto al que acabas de recorrer: más exigente, más profundo. Aquí ya no basta con imaginar caminos; ahora debes construir puentes sólidos entre la realidad y tu propuesta. Este es el momento de observar el terreno con precisión, de identificar con claridad qué problemática vas a enfrentar, a quién afecta, cómo se manifiesta, y por qué es relevante abordarla desde el diseño.',
+      'También será el momento de afilar tu brújula conceptual y marcar objetivos concretos: metas alcanzables, medibles, que orienten cada paso que darás de ahora en adelante. El terreno puede parecer incierto, pero no estarás solo. Yo seguiré caminando a tu lado, aunque ahora, el desafío será más técnico y reflexivo.',
+      'Bienvenido al territorio del propósito específico. Aquí es donde comienza tu verdadero proyecto. Prepara tus herramientas, abre un nuevo capítulo en tu bitácora, y sobre todo… no dejes de mirar al horizonte.',
+    ];
+    return this.llmService.invokeScript(lines);
+  }
 }

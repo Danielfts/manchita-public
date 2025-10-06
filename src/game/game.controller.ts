@@ -47,6 +47,17 @@ export class GameController {
     return concat(stream, of({ data: 'END' }));
   }
 
+  @Sse(':gameId/chats/:chatId/ending')
+  async invokeEnding(
+    @Param('chatId', ParseUUIDPipe) id: string,
+    @RequestUserId() doneBy: string,
+  ) {
+    const stream = (await this.gameService.invokeEnding()).pipe(
+      map((data) => ({ data }) as MessageEvent),
+    );
+    return concat(stream, of({ data: 'END' }));
+  }
+
   @Post()
   create(
     @Body() createGameDto: CreateGameDto,
