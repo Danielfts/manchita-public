@@ -103,6 +103,9 @@ export class GameComponent implements OnDestroy, OnInit {
     ).data;
     this.selectedGame!.chats.push(result);
     this.gameChapterChats.push(result);
+    this.selectedChatId = result.id;
+    this.selectedChat = result;
+    this.navigateToChapterChat(chapterId, result.id);
     console.debug(result);
   };
 
