@@ -45,7 +45,7 @@ export class GameChatComponent implements OnInit, OnChanges {
   private readonly gameService = inject(GameService);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly toastService = inject(AppToastService);
-  chapter = input.required<Chapter>();
+  chapter = input.required<Chapter | null>();
   chapterChats = input.required<GameChatDto[] | null>();
   sortedChapterChats = computed(() => {
     const chats = this.chapterChats() || [];
@@ -54,26 +54,31 @@ export class GameChatComponent implements OnInit, OnChanges {
         new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
     );
   });
-  gameChat = model.required<GameChatDto | null>();
-  attemptNumber = computed(() => {
-    const chats = this.sortedChapterChats();
-    const selectedChat = this.gameChat();
-    if (chats === null || selectedChat === null) return 0;
-    const index = chats.findIndex((v) => (v.id = selectedChat.id));
-    return index + 1;
+  gameChatId = input.required<string | null>();
+  selectedGameChat = computed(() => {
+    const chats = this.chapterChats();
+    const id = this.gameChatId();
+    return chats?.find((item) => item.id === id);
   });
+  // attemptNumber = computed(() => {
+  //   const chats = this.sortedChapterChats();
+  //   const selectedChat = this.gameChat();
+  //   if (chats === null || selectedChat === null) return 0;
+  //   const index = chats.findIndex((v) => (v.id = selectedChat.id));
+  //   return index + 1;
+  // });
 
   messages = signal<Map<string, ParsedInteraction>>(new Map());
   promptSignal = signal('');
   responsePending = signal<boolean>(false);
   allowSubmit = computed(
-    () => !this.responsePending() && this.gameChat() !== null
+    () => !this.responsePending() && this.selectedGameChat() !== null
   );
   handleReaction = () => {};
   handleComment = () => {};
   handlePromptSend = async () => {
     if (!this.allowSubmit()) return;
-    const chat = this.gameChat();
+    const chat = this.selectedGameChat();
     if (chat === null || chat === undefined) return;
     const { gameId, id: chatId } = chat;
     this.responsePending.set(true);
@@ -110,8 +115,8 @@ export class GameChatComponent implements OnInit, OnChanges {
   };
 
   createChatInChapter = async () => {
-    const gameId = this.gameChat()?.gameId;
-    const chapterId = this.gameChat()?.chapterId;
+    const gameId = this.selectedGameChat()?.gameId;
+    const chapterId = this.selectedGameChat()?.chapterId;
     if (gameId === undefined || chapterId === undefined) return;
     console.debug('Creating new chat');
     const result = await this.gameService.createChatInChapter(
@@ -122,27 +127,14 @@ export class GameChatComponent implements OnInit, OnChanges {
   };
 
   navigateToChatId = (chatId: string) => {
-    const gameId = this.gameChat()?.gameId;
-    const chapterId = this.gameChat()?.chapterId;
-    if (gameId === undefined || chapterId === undefined) return;
-    console.log(chatId);
-    console.log(this.chapterChats());
-    // this.router.navigate([
-    //   '/',
-    //   'game',
-    //   gameId,
-    //   'chapter',
-    //   chapterId,
-    //   'chat',
-    //   chatId,
-    // ]);
+    console.debug('Selected chat id: ' + chatId);
   };
 
   ngOnInit(): void {}
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['gameChat']) {
-      const existingThread = this.gameChat()?.thread ?? [];
+      const existingThread = this.selectedGameChat()?.thread ?? [];
       const parsedThread: ParsedInteraction[] = existingThread.map((item) => ({
         ...item,
         htmlContent: item.content,
