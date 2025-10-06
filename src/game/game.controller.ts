@@ -59,12 +59,18 @@ export class GameController {
   }
 
   @Get(':gameId/chapters/:chapterId/chats')
-  findChatsByChapter(
+  async findChatsByChapter(
     @Param('gameId', ParseUUIDPipe) gameId: string,
     @Param('chapterId', ParseUUIDPipe) chapterId: string,
     @RequestUserId() doneBy: string,
   ) {
-    return this.gameService.findChatsByChapter(gameId, chapterId, doneBy);
+    const result = await this.gameService.findChatsByChapter(
+      gameId,
+      chapterId,
+      doneBy,
+    );
+    console.debug(result);
+    return result;
   }
 
   @Get(':id')
