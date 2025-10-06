@@ -21,7 +21,7 @@
         <ul ngbDropdownMenu>
           @for (item of sortedChapterChats() || []; track item.id; let i =
           $index) {
-          <button ngbDropdownItem (click)="navigateToChatId(item.id)">
+          <button ngbDropdownItem (click)="navigateToChatId()(item.id)">
             Intento - {{ i + 1 }}
           </button>
           }

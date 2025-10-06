@@ -88,14 +88,7 @@ export class GameComponent implements OnDestroy, OnInit {
         this.selectedChapter.id,
         this.selectedChatId
       );
-      this.router.navigate([
-        'game',
-        this.selectedGame.id,
-        'chapter',
-        this.selectedChapter.id,
-        'chat',
-        this.selectedChatId,
-      ]);
+      this.navigateToChapterChat(this.selectedChapter.id, this.selectedChatId);
     }
   }
 
@@ -111,6 +104,40 @@ export class GameComponent implements OnDestroy, OnInit {
     this.gameChapterChats.push(result);
     console.debug(result);
   };
+
+  navigateToChat = async (chatId: string) => {
+    console.debug('Clicked chat id: ' + chatId);
+    const chaperChats = this.gameChapterChats;
+    const gameId = this.selectedGame?.id;
+    const chapterId = this.selectedChapter?.id;
+    if (
+      chaperChats.length === 0 ||
+      gameId === undefined ||
+      chapterId === undefined
+    )
+      return;
+    const upToDateChat = await this.gameService.getChatInChapter(
+      gameId,
+      chapterId,
+      chatId
+    );
+    this.selectedChatId = chatId;
+    this.selectedChat = upToDateChat;
+    this.navigateToChapterChat(chapterId, chatId);
+  };
+
+  private navigateToChapterChat(chapterId: string, chatId: string) {
+    const gameId = this.selectedGame?.id;
+    if (!gameId) return;
+    this.router.navigate([
+      'game',
+      gameId,
+      'chapter',
+      chapterId,
+      'chat',
+      chatId,
+    ]);
+  }
 
   private _getRouteParams() {
     const paramMap = this.activatedRoute.snapshot.paramMap;
@@ -161,14 +188,10 @@ export class GameComponent implements OnDestroy, OnInit {
       );
       this.selectedChatId = selectedChat?.id ?? null;
       if (this.selectedChatId !== null && this.selectedChapter) {
-        this.router.navigate([
-          'game',
-          gameId,
-          'chapter',
+        this.navigateToChapterChat(
           this.selectedChapter.id,
-          'chat',
-          this.selectedChatId,
-        ]);
+          this.selectedChatId
+        );
       }
     } else {
       this.selectedChapter = this.chapters.find((i) => i.id === chapterId)!;

@@ -56,11 +56,12 @@ export class GameChatComponent implements OnInit, OnChanges {
   });
   selectedGameChat = input.required<GameChatDto | null>();
   createChat = input.required<() => void>();
+  navigateToChatId = input.required<(chatId: string) => void>();
   attemptNumber = computed(() => {
     const chats = this.sortedChapterChats();
     const selectedChat = this.selectedGameChat();
     if (chats === null || selectedChat === null) return 0;
-    const index = chats.findIndex((v) => (v.id = selectedChat.id));
+    const index = chats.findIndex((v) => v.id === selectedChat.id);
     return index + 1;
   });
 
@@ -108,10 +109,6 @@ export class GameChatComponent implements OnInit, OnChanges {
         this.responsePending.set(false);
       },
     });
-  };
-
-  navigateToChatId = (chatId: string) => {
-    console.debug('Selected chat id: ' + chatId);
   };
 
   ngOnInit(): void {}
