@@ -154,6 +154,13 @@ export class ChatService {
     return this.requestLlmInteraction(url);
   }
 
+  triggerEnding(gameId: string, gameChatId: string) {
+    console.debug('Ending requested');
+    const accessToken = this.auth.getAccessToken();
+    const url = `${this.apiUrl}/games/${gameId}/chats/${gameChatId}/ending?token=${accessToken}`;
+    return this.requestLlmInteraction(url);
+  }
+
   private requestLlmInteraction(url: string) {
     const response = new Observable<Interaction>((observer) => {
       const eventSource = new EventSource(url);

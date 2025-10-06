@@ -26,6 +26,7 @@ import {
 import { NgbDropdownModule } from '@ng-bootstrap/ng-bootstrap';
 import { GameService } from '../../../services/game.service';
 import { Router } from '@angular/router';
+import { Observable } from 'rxjs';
 
 const renderer = new marked.Renderer();
 renderer.html = () => '';
@@ -143,29 +144,44 @@ export class GameChatComponent implements OnInit, OnChanges {
         chapter.index === 1 &&
         chat.thread.length === 0
       ) {
-        console.log('Trigger cutscene!!');
-        this.responsePending.set(true);
-        this.cutsceneInProgress.set(true);
-        this.chatService.triggerPrologue(chat.gameId, chat.id).subscribe({
-          next: this.processInteraction,
-          error: (error) => {
-            console.error(error);
-            this.toastService.show(
-              'Hubo un error inesperado en la interacción',
-              ''
-            );
-          },
-          complete: () => {
-            this.responsePending.set(false);
-            this.cutsceneInProgress.set(false);
-          },
-        });
+        this.triggerCutscene(
+          chat,
+          this.chatService.triggerPrologue(chat.gameId, chat.id)
+        );
+      } else if (
+        chat.chapterId === chapter.id &&
+        chapter.index === 10 &&
+        chat.thread.length === 0
+      ) {
+        this.triggerCutscene(
+          chat,
+          this.chatService.triggerEnding(chat.gameId, chat.id)
+        );
       } else {
         this.cutsceneInProgress.set(false);
       }
     }
   }
 
+  private triggerCutscene(chat: GameChatDto, source: Observable<Interaction>) {
+    console.log('Trigger cutscene!!');
+    this.responsePending.set(true);
+    this.cutsceneInProgress.set(true);
+    source.subscribe({
+      next: this.processInteraction,
+      error: (error) => {
+        console.error(error);
+        this.toastService.show(
+          'Hubo un error inesperado en la interacción',
+          ''
+        );
+      },
+      complete: () => {
+        this.responsePending.set(false);
+        this.cutsceneInProgress.set(false);
+      },
+    });
+  }
   // chapter specific effects
   // prologueTrigger = effect(() => {});
 }
