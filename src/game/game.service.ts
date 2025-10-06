@@ -76,12 +76,16 @@ export class GameService {
     return chat;
   }
 
-  findAll(userId: string) {
-    return this.gameRepository.find({
+  async findAll(userId: string) {
+    const games = await this.gameRepository.find({
       where: { userId },
       order: { updatedAt: 'DESC' },
-      relations: { chats: true },
+      relations: { chats: { chapter: true } },
     });
+    for (const g of games) {
+      g.chats.sort((a, b) => a.chapter.index - b.chapter.index);
+    }
+    return games;
   }
 
   findOne(id: number) {

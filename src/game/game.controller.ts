@@ -54,8 +54,10 @@ export class GameController {
   }
 
   @Get()
-  findAll(@RequestUserId() doneBy: string) {
-    return this.gameService.findAll(doneBy);
+  async findAll(@RequestUserId() doneBy: string) {
+    const result = await this.gameService.findAll(doneBy);
+    console.debug(JSON.stringify(result, undefined, 2));
+    return result;
   }
 
   @Get(':gameId/chapters/:chapterId/chats')
