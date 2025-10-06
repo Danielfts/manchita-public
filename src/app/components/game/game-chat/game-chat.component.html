@@ -17,10 +17,13 @@
           Intento - {{ attemptNumber() }}
         </div>
         <ul ngbDropdownMenu>
-          @for (item of chapterChats() || []; track item.id; let i = $index) {
-          <button ngbDropdownItem>Intento - {{ i + 1 }}</button>
+          @for (item of sortedChapterChats() || []; track item; let i = $index)
+          {
+          <button ngbDropdownItem (click)="navigateToChatId(item.id)">
+            Intento - {{ i + 1 }}
+          </button>
           }
-          <button ngbDropdownItem>
+          <button ngbDropdownItem (click)="createChatInChapter()">
             <i class="bi bi-plus-square"></i> Nuevo Intento
           </button>
         </ul>

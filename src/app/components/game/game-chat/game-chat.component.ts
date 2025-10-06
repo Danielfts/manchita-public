@@ -3,6 +3,7 @@ import {
   computed,
   inject,
   input,
+  model,
   OnChanges,
   OnInit,
   signal,
@@ -19,6 +20,8 @@ import { AppToastService } from '../../../services/app-toast.service';
 import { GameChatDto } from '../../../domain/game-save.dto';
 import { ParsedInteraction } from '../../../domain/chat-detail.dto';
 import { NgbDropdownModule } from '@ng-bootstrap/ng-bootstrap';
+import { GameService } from '../../../services/game.service';
+import { Router } from '@angular/router';
 
 const renderer = new marked.Renderer();
 renderer.html = () => '';
@@ -37,14 +40,23 @@ marked.setOptions({
   styleUrl: './game-chat.component.scss',
 })
 export class GameChatComponent implements OnInit, OnChanges {
+  private readonly router = inject(Router);
   private readonly chatService = inject(ChatService);
+  private readonly gameService = inject(GameService);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly toastService = inject(AppToastService);
   chapter = input.required<Chapter>();
   chapterChats = input.required<GameChatDto[] | null>();
-  gameChat = input.required<GameChatDto | null>();
+  sortedChapterChats = computed(() => {
+    const chats = this.chapterChats() || [];
+    return chats.sort(
+      (a, b) =>
+        new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+    );
+  });
+  gameChat = model.required<GameChatDto | null>();
   attemptNumber = computed(() => {
-    const chats = this.chapterChats();
+    const chats = this.sortedChapterChats();
     const selectedChat = this.gameChat();
     if (chats === null || selectedChat === null) return 0;
     const index = chats.findIndex((v) => (v.id = selectedChat.id));
@@ -95,6 +107,35 @@ export class GameChatComponent implements OnInit, OnChanges {
         this.responsePending.set(false);
       },
     });
+  };
+
+  createChatInChapter = async () => {
+    const gameId = this.gameChat()?.gameId;
+    const chapterId = this.gameChat()?.chapterId;
+    if (gameId === undefined || chapterId === undefined) return;
+    console.debug('Creating new chat');
+    const result = await this.gameService.createChatInChapter(
+      gameId,
+      chapterId
+    );
+    console.debug(result.data);
+  };
+
+  navigateToChatId = (chatId: string) => {
+    const gameId = this.gameChat()?.gameId;
+    const chapterId = this.gameChat()?.chapterId;
+    if (gameId === undefined || chapterId === undefined) return;
+    console.log(chatId);
+    console.log(this.chapterChats());
+    // this.router.navigate([
+    //   '/',
+    //   'game',
+    //   gameId,
+    //   'chapter',
+    //   chapterId,
+    //   'chat',
+    //   chatId,
+    // ]);
   };
 
   ngOnInit(): void {}

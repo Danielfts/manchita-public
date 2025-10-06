@@ -1,11 +1,17 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { BehaviorSubject, firstValueFrom } from 'rxjs';
+import {
+  BehaviorSubject,
+  distinctUntilChanged,
+  firstValueFrom,
+  shareReplay,
+} from 'rxjs';
 import Chapter from '../domain/chapter.dto';
 import { environment } from '../../environments/environment';
 import { ApiResponse } from '../domain';
 import GameSaveDTO, { GameChatDto } from '../domain/game-save.dto';
 import { ChatService } from './chat.service';
+import { ChatDetailDto } from '../domain/chat-detail.dto';
 
 @Injectable({
   providedIn: 'root',
@@ -29,8 +35,14 @@ export class GameService {
   }
 
   public getChapters() {
-    this.refreshChapters();
-    return this.chapters$.asObservable();
+    if (this.chapters$.getValue().length === 0) this.refreshChapters();
+    return this.chapters$
+      .asObservable()
+      .pipe(
+        distinctUntilChanged(
+          (prev, curr) => JSON.stringify(prev) === JSON.stringify(curr)
+        )
+      );
   }
 
   // Games
@@ -48,8 +60,8 @@ export class GameService {
   }
 
   public getGames() {
-    this.refreshGames();
-    return this.games$.asObservable();
+    if (this.games$.getValue().length === 0) this.refreshGames();
+    return this.games$.asObservable().pipe(shareReplay(1));
   }
 
   // Get Chats
@@ -59,9 +71,10 @@ export class GameService {
     return firstValueFrom(this.http.get<ApiResponse<GameChatDto[]>>(url));
   }
 
-  public getChatsByChapter(gameid: string, chapterId: string) {
+  public async getChatsByChapter(gameid: string, chapterId: string) {
     // TODO add caching logic
-    return this.requestChatsByChapter(gameid, chapterId);
+    const result = await this.requestChatsByChapter(gameid, chapterId);
+    return result;
   }
 
   // Create
@@ -79,6 +92,20 @@ export class GameService {
     current.unshift(data);
     this.games$.next(current);
     return result;
+  }
+
+  // Create chat in chapter
+
+  private requestCreateChatInChapter(gameId: string, chapterId: string) {
+    const url = `${this.baseUrl}/games/${gameId}/chapters/${chapterId}/chats`;
+    const response = firstValueFrom(
+      this.http.post<ApiResponse<GameChatDto>>(url, {})
+    );
+    return response;
+  }
+
+  public createChatInChapter(gameId: string, chapterId: string) {
+    return this.requestCreateChatInChapter(gameId, chapterId);
   }
 
   // Rename

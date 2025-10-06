@@ -1,5 +1,6 @@
 <div class="game-container">
-  @if (((chapters$ | async)?.length ?? 0 > 0) && (stepperIndex !== null)) {
+  @if((chapters$ | async); as chapters){ @if ((chapters?.length ?? 0 > 0) &&
+  (stepperIndex !== null)) {
   <mat-stepper
     labelPosition="bottom"
     [selectedIndex]="stepperIndex"
@@ -14,16 +15,17 @@
       <mat-icon>location_on</mat-icon>
     </ng-template>
   </mat-stepper>
-  } @if ( (chatChapterData$ | async)?.shouldShow ) {
+  } } @if (chatChapterData$ | async; as chatData) { @if ( chatData?.shouldShow )
+  {
   <app-game-chat
     class="banner-chat"
-    [gameChat]="(chatChapterData$ | async)!.chat!"
-    [chapterChats]="(chatChapterData$ | async)!.chapterChats!"
-    [chapter]="(chatChapterData$ | async)!.chapter!"
+    [(gameChat)]="chatData!.chat!"
+    [chapterChats]="chatData!.chapterChats!"
+    [chapter]="chatData!.chapter!"
   ></app-game-chat>
   } @else {
   <div class="spinner-container">
     <mat-spinner></mat-spinner>
   </div>
-  }
+  } }
 </div>

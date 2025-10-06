@@ -11,10 +11,12 @@ import { AsyncPipe, TitleCasePipe } from '@angular/common';
 import {
   BehaviorSubject,
   combineLatest,
+  distinctUntilChanged,
   filter,
   firstValueFrom,
   map,
   Observable,
+  shareReplay,
   Subject,
   switchMap,
   takeUntil,
@@ -49,32 +51,62 @@ export class GameComponent implements OnDestroy, OnInit {
   private readonly router = inject(Router);
   private readonly activatedRoute = inject(ActivatedRoute);
   private readonly gameService = inject(GameService);
-  private readonly paramMap = this.activatedRoute.paramMap;
+  private readonly paramMap = this.activatedRoute.paramMap.pipe(
+    distinctUntilChanged((prev, curr) => {
+      return (
+        prev.get('gameId') === curr.get('gameId') &&
+        prev.get('chapterId') === curr.get('chapterId') &&
+        prev.get('chatId') === curr.get('chatId')
+      );
+    }),
+    tap((v) => console.debug('Params changed: ', v)),
+    shareReplay(1),
+    tap((v) => console.debug('Params consumed: ', v))
+  );
   private readonly destroy$ = new Subject<void>();
 
   routeGameId$ = this.paramMap.pipe(
+    tap((v) => console.debug('Game Id changed')),
     map((value) => value.get('gameId')),
-    filter((value) => value !== null)
+    filter((value) => value !== null),
+    distinctUntilChanged(),
+    shareReplay(1)
   );
-  routeChapterId$ = this.paramMap.pipe(map((value) => value.get('chapterId')));
-  routeChatId$ = this.paramMap.pipe(map((value) => value.get('chatId')));
+  routeChapterId$ = this.paramMap.pipe(
+    tap((v) => console.debug('Chapter Id changed')),
+    map((value) => value.get('chapterId')),
+    filter((value) => value !== null),
+    distinctUntilChanged(),
+    shareReplay(1)
+  );
+  routeChatId$ = this.paramMap.pipe(
+    tap((v) => console.debug('Chat Id changed')),
+    map((value) => value.get('chatId')),
+    filter((value) => value !== null),
+    distinctUntilChanged(),
+    shareReplay(1)
+  );
 
-  games$ = this.gameService.getGames();
+  games$ = this.gameService.getGames().pipe(
+    filter((v) => v.length > 0),
+    tap(() => console.debug('Games obtained'))
+  );
+  // suspect of causing re-trigger
   selectedGame$ = combineLatest([this.games$, this.routeGameId$]).pipe(
+    tap(() => console.debug('Selected game')),
     map(([games, routeGameId]) => games.find((v) => v.id === routeGameId)),
     filter((v) => v !== undefined)
   );
-  chapters$ = this.gameService.getChapters();
+  chapters$ = this.gameService.getChapters().pipe(filter((v) => v.length > 0));
   stepperIndex: number | null = null;
   selectedIndex$ = new BehaviorSubject<number | null>(null);
   navigateToChapter$ = combineLatest([
     this.selectedGame$,
-    this.routeGameId$,
-    this.selectedIndex$,
+    this.selectedIndex$.pipe(filter((v) => v !== null)),
     this.chapters$,
   ]).pipe(
-    tap(([game, gameId, index, chapters]) => {
-      console.debug('navigating to chapter');
+    tap(([game, index, chapters]) => {
+      console.debug('navigating to chapter', [game, index, chapters]);
       if (index === null) return;
       const selectedChapter = chapters.at(index);
       if (selectedChapter === undefined) return;
@@ -83,7 +115,7 @@ export class GameComponent implements OnDestroy, OnInit {
       this.router.navigate([
         '/',
         'game',
-        gameId,
+        game!.id,
         'chapter',
         selectedChapter.id,
         'chat',
@@ -100,7 +132,6 @@ export class GameComponent implements OnDestroy, OnInit {
     this.selectedGame$,
     this.selectedChapter$,
   ]).pipe(
-    tap(() => console.debug('Updating selected chat')),
     switchMap(async ([game, chapter]) => {
       if (!chapter) return null;
       const chats = (
@@ -108,9 +139,13 @@ export class GameComponent implements OnDestroy, OnInit {
       ).data;
       return chats;
     })
+    // shareReplay(1)
   );
 
-  selectedChat$ = this.chapterChats$.pipe(map((chats) => chats?.at(0) ?? null));
+  selectedChat$ = combineLatest([
+    this.chapterChats$.pipe(filter((v) => v !== null && v.length > 0)),
+    this.routeChatId$.pipe(filter((v) => v !== null)),
+  ]).pipe(map(([chapters, id]) => chapters!.find((v) => v.id === id)));
 
   chatChapterData$ = combineLatest([
     this.routeChapterId$,
@@ -120,13 +155,9 @@ export class GameComponent implements OnDestroy, OnInit {
     this.chapterChats$,
   ]).pipe(
     map(([chapterId, chatId, chapter, chat, chapterChats]) => {
-      const shouldShow = !![
-        chapterId,
-        chatId,
-        chapter,
-        chat,
-        chapterChats,
-      ].every(Boolean);
+      const shouldShow = [chapterId, chatId, chapter, chat, chapterChats].every(
+        (v) => v !== null
+      );
       return { shouldShow, chapter, chat, chapterChats };
     })
   );
