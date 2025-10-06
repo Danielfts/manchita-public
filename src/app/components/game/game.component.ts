@@ -36,7 +36,6 @@ import Chapter from '../../domain/chapter.dto';
     MatIcon,
     MatProgressSpinnerModule,
     GameChatComponent,
-    AsyncPipe,
     TitleCasePipe,
   ],
   templateUrl: './game.component.html',
@@ -56,8 +55,13 @@ export class GameComponent implements OnDestroy, OnInit {
   private readonly destroy$ = new Subject<void>();
 
   games: GameSaveDTO[] = [];
+  selectedGame: GameSaveDTO | null = null;
 
   chapters: Chapter[] = [];
+  selectedChapter: Chapter | null = null;
+
+  gameChapterChats: GameChatDto[] = [];
+  selectedChatId: string | null = null;
 
   stepperIndex: number | null = null;
 
@@ -74,11 +78,54 @@ export class GameComponent implements OnDestroy, OnInit {
     return { gameId, chapterId, chatId };
   }
 
+  private async _getChapters() {
+    this.chapters = await firstValueFrom(
+      this.gameService.getChapters().pipe(filter((i) => i.length > 0))
+    );
+  }
+
+  private async _getGame(gameId: string) {
+    this.games = await firstValueFrom(
+      this.gameService.getGames().pipe(filter((i) => i.length > 0))
+    );
+    this.selectedGame = this.games.find((i) => i.id === gameId) ?? null;
+  }
+
   async ngOnInit(): Promise<void> {
+    console.debug('Initializing game component');
+    // Get network data
     const { gameId, chapterId, chatId } = this._getRouteParams();
+    const chapterPromise = this._getChapters();
+    const gamePromise = this._getGame(gameId!);
+    await Promise.all([chapterPromise, gamePromise]);
     if (chapterId === null && chatId === null) {
       this.stepperIndex = 0;
+      this.selectedChapter = this.chapters.at(this.stepperIndex)!;
+      this.gameChapterChats = this.selectedGame!.chats.filter(
+        (i) => i.chapterId === this.selectedChapter!.id
+      );
+      this.gameChapterChats.sort(
+        (a, b) =>
+          new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+      );
+      this.selectedChatId = this.gameChapterChats.at(0)?.id ?? null;
+      if (this.selectedChatId !== null && this.selectedChapter) {
+        this.router.navigate([
+          'game',
+          gameId,
+          'chapter',
+          this.selectedChapter.id,
+          'chat',
+          this.selectedChatId,
+        ]);
+      }
     } else {
+      this.selectedChapter = this.chapters.find((i) => i.id === chapterId)!;
+      this.gameChapterChats = this.selectedGame!.chats.filter(
+        (i) => i.chapterId === chapterId
+      );
+      this.selectedChatId = chatId;
+      this.stepperIndex = this.chapters.findIndex((i) => i.id === chapterId);
     }
   }
 

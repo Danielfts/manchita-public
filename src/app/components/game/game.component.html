@@ -14,12 +14,12 @@
       <mat-icon>location_on</mat-icon>
     </ng-template>
   </mat-stepper>
-  } @if (false) {
+  } @if (gameChapterChats && selectedChapter && selectedChatId) {
   <app-game-chat
     class="banner-chat"
-    [chapterChats]="[]"
-    [chapter]="null"
-    [gameChatId]="null"
+    [chapterChats]="gameChapterChats"
+    [chapter]="selectedChapter"
+    [gameChatId]="selectedChatId"
   ></app-game-chat>
   } @else {
   <div class="spinner-container">
