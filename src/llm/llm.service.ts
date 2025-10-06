@@ -41,8 +41,7 @@ import { DocumentListDto } from './document-list.dto';
 import { IterableReadableStream } from '@langchain/core/utils/stream';
 import { Interaction } from 'src/chats/dto/interaction';
 import { ReactionType } from 'src/chats/dto/reaction.dto';
-import { gamifiedGraphFactory } from './graphs/gamified-agent';
-import { threadId } from 'worker_threads';
+import { gamifiedGraphFactory, scriptReader } from './graphs/gamified-agent';
 
 @Injectable()
 export class LlmService {
@@ -330,6 +329,20 @@ export class LlmService {
     );
     return merge(tokenStream$, stateStream$) as Observable<Interaction>;
   };
+
+  public invokeScript(lines: string[]) {
+    return scriptReader(lines).pipe(
+      map((data) => {
+        return {
+          id: data.id,
+          name: '',
+          content: data.content,
+          type: 'ai-chunk',
+          reaction: ReactionType.NONE,
+        };
+      }),
+    );
+  }
 
   public dummyInvoke = (
     message: string,
