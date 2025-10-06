@@ -67,7 +67,29 @@ export class GameComponent implements OnDestroy, OnInit {
 
   onIndexChange(selectedIndex: number) {
     console.debug('Index changed to ', selectedIndex);
+    if (this.selectedGame === null || this.chapters.length === 0) {
+      return;
+    }
     this.stepperIndex = selectedIndex;
+    this.selectedChapter = this.chapters.at(selectedIndex) ?? null;
+    this.gameChapterChats = this.selectedGame!.chats.filter(
+      (i) => i.chapterId === this.selectedChapter!.id
+    );
+    this.gameChapterChats.sort(
+      (a, b) =>
+        new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+    );
+    this.selectedChatId = this.gameChapterChats.at(-1)?.id ?? null;
+    if (this.selectedChatId !== null && this.selectedChapter) {
+      this.router.navigate([
+        'game',
+        this.selectedGame.id,
+        'chapter',
+        this.selectedChapter.id,
+        'chat',
+        this.selectedChatId,
+      ]);
+    }
   }
 
   private _getRouteParams() {
@@ -108,7 +130,7 @@ export class GameComponent implements OnDestroy, OnInit {
         (a, b) =>
           new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
       );
-      this.selectedChatId = this.gameChapterChats.at(0)?.id ?? null;
+      this.selectedChatId = this.gameChapterChats.at(-1)?.id ?? null;
       if (this.selectedChatId !== null && this.selectedChapter) {
         this.router.navigate([
           'game',
