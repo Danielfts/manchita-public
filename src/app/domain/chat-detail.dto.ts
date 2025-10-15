@@ -40,6 +40,13 @@ export interface ParsedInteraction extends Interaction {
   htmlContent: SafeHtml;
 }
 
+export class HumanOptions {
+  constructor(
+    public id: string,
+    public options: { label: string; action: () => void }[]
+  ) {}
+}
+
 export interface ChatDetailDto {
   name: string;
   thread: Interaction[];

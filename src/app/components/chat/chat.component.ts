@@ -7,7 +7,11 @@ import {
   OnInit,
 } from '@angular/core';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { ParsedInteraction, ReactionType } from '../../domain/chat-detail.dto';
+import {
+  HumanOptions,
+  ParsedInteraction,
+  ReactionType,
+} from '../../domain/chat-detail.dto';
 import { ChatFeedbackComponent } from '../chat-feedback/chat-feedback.component';
 import { ChatBubbleComponent } from './chat-bubble/chat-bubble.component';
 import { ToolBubbleComponent } from './tool-bubble/tool-bubble.component';
@@ -30,7 +34,7 @@ import { HumanOptionsComponent } from './human-options/human-options.component';
 })
 export class ChatComponent implements OnInit, OnDestroy {
   chatId = input.required<string | null>();
-  messages = input.required<Map<string, ParsedInteraction>>();
+  messages = input.required<Map<string, ParsedInteraction | HumanOptions>>();
   allowSubmit = input.required<boolean>();
   handleReaction = input.required<
     | undefined
@@ -69,4 +73,15 @@ export class ChatComponent implements OnInit, OnDestroy {
     const handler = this.handlePromptSend();
     if (handler) handler();
   };
+
+  // Type guards
+  isOptionsItem(item: HumanOptions | ParsedInteraction): item is HumanOptions {
+    return item instanceof HumanOptions;
+  }
+
+  isContentItem(
+    item: HumanOptions | ParsedInteraction
+  ): item is ParsedInteraction {
+    return !!(item as ParsedInteraction).htmlContent;
+  }
 }

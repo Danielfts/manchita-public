@@ -1,5 +1,5 @@
 import { Component, input } from '@angular/core';
-import { Interaction } from '../../../domain/chat-detail.dto';
+import { HumanOptions, Interaction } from '../../../domain/chat-detail.dto';
 
 @Component({
   selector: 'app-human-options',
@@ -9,5 +9,5 @@ import { Interaction } from '../../../domain/chat-detail.dto';
   styleUrl: './human-options.component.scss',
 })
 export class HumanOptionsComponent {
-  interaction = input.required<Interaction>();
+  options = input.required<HumanOptions>();
 }

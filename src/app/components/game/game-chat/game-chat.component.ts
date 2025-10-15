@@ -20,6 +20,7 @@ import { DomSanitizer } from '@angular/platform-browser';
 import { AppToastService } from '../../../services/app-toast.service';
 import { GameChatDto } from '../../../domain/game-save.dto';
 import {
+  HumanOptions,
   Interaction,
   ParsedInteraction,
   ReactionType,
@@ -71,7 +72,7 @@ export class GameChatComponent implements OnInit, OnChanges {
     return index + 1;
   });
 
-  messages = signal<Map<string, ParsedInteraction>>(new Map());
+  messages = signal<Map<string, ParsedInteraction | HumanOptions>>(new Map());
   promptSignal = signal('');
   responsePending = signal<boolean>(false);
   cutsceneInProgress = signal<boolean>(true);
@@ -84,7 +85,9 @@ export class GameChatComponent implements OnInit, OnChanges {
 
   processInteraction = async (data: Interaction) => {
     if (data.type === 'ai-chunk') {
-      const existingInteraction = this.messages().get(data.id!);
+      const existingInteraction = this.messages().get(
+        data.id!
+      ) as ParsedInteraction;
       if (existingInteraction && existingInteraction.type === 'ai-chunk')
         data.content = existingInteraction.content += data.content;
     }
@@ -172,17 +175,24 @@ export class GameChatComponent implements OnInit, OnChanges {
       );
       if (continueCutscene) {
         index++;
+        let resolveContinue: () => void;
+        const continuePromise = new Promise<void>((resolve) => {
+          resolveContinue = resolve;
+        });
         this.messages.update((current) => {
           let id = 'human-options-' + index;
-          current.set(id, {
-            id,
-            content: 'hola',
-            htmlContent: 'hola',
-            type: 'human-options',
-            reaction: ReactionType.NONE,
-          });
+          let options = new HumanOptions(id, [
+            {
+              label: 'De una!',
+              action: () => {
+                resolveContinue();
+              },
+            },
+          ]);
+          current.set(id, options);
           return new Map(current);
         });
+        await continuePromise;
       }
     }
     this.cutsceneInProgress.set(false);
