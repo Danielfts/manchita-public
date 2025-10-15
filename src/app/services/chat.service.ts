@@ -147,10 +147,14 @@ export class ChatService {
     return this.requestLlmInteraction(url);
   }
 
-  triggerPrologue(gameId: string, gameChatId: string) {
+  triggerPrologue(gameId: string, gameChatId: string, index?: number) {
     console.debug('Prologue requested');
     const accessToken = this.auth.getAccessToken();
-    const url = `${this.apiUrl}/games/${gameId}/chats/${gameChatId}/prologue?token=${accessToken}`;
+    const url = `${
+      this.apiUrl
+    }/games/${gameId}/chats/${gameChatId}/prologue?token=${accessToken}${
+      index !== undefined ? '&index=' + index : ''
+    }`;
     return this.requestLlmInteraction(url);
   }
 

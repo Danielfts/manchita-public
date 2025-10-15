@@ -1,12 +1,13 @@
-import { Component } from '@angular/core';
+import { Component, input } from '@angular/core';
+import { Interaction } from '../../../domain/chat-detail.dto';
 
 @Component({
   selector: 'app-human-options',
   standalone: true,
   imports: [],
   templateUrl: './human-options.component.html',
-  styleUrl: './human-options.component.scss'
+  styleUrl: './human-options.component.scss',
 })
 export class HumanOptionsComponent {
-
+  interaction = input.required<Interaction>();
 }

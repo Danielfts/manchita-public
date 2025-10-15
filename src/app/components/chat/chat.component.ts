@@ -5,16 +5,14 @@ import {
   model,
   OnDestroy,
   OnInit,
-  signal,
 } from '@angular/core';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { marked } from 'marked';
 import { ParsedInteraction, ReactionType } from '../../domain/chat-detail.dto';
 import { ChatFeedbackComponent } from '../chat-feedback/chat-feedback.component';
 import { ChatBubbleComponent } from './chat-bubble/chat-bubble.component';
 import { ToolBubbleComponent } from './tool-bubble/tool-bubble.component';
 import { ApiResponse } from '../../domain';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { HumanOptionsComponent } from './human-options/human-options.component';
 
 @Component({
   selector: 'app-chat',
@@ -25,6 +23,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
     ReactiveFormsModule,
     ToolBubbleComponent,
     ChatFeedbackComponent,
+    HumanOptionsComponent,
   ],
   templateUrl: './chat.component.html',
   styleUrl: './chat.component.scss',

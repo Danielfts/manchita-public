@@ -12,6 +12,8 @@
     ></app-chat-feedback>
     } } @else if (item.type === 'tool' && item.name === 'retrieve') {
     <app-tool-bubble [toolMessage]="item"></app-tool-bubble>
+    } @else if (item.type === 'human-options') {
+    <app-human-options [interaction]="item"></app-human-options>
     } }
   </div>
   <div class="row prompt-row mw-100 mb-3">

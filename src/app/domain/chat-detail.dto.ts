@@ -31,7 +31,7 @@ export interface Interaction {
   name?: string;
   content: string;
   artifact?: SourceDocument[];
-  type: 'human' | 'ai' | 'tool' | 'ai-chunk';
+  type: 'human' | 'ai' | 'tool' | 'ai-chunk' | 'human-options';
   reaction: ReactionType;
   comment?: string;
 }

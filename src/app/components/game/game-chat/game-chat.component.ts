@@ -22,11 +22,12 @@ import { GameChatDto } from '../../../domain/game-save.dto';
 import {
   Interaction,
   ParsedInteraction,
+  ReactionType,
 } from '../../../domain/chat-detail.dto';
 import { NgbDropdownModule } from '@ng-bootstrap/ng-bootstrap';
 import { GameService } from '../../../services/game.service';
 import { Router } from '@angular/router';
-import { Observable } from 'rxjs';
+import { catchError, lastValueFrom, Observable, tap } from 'rxjs';
 
 const renderer = new marked.Renderer();
 renderer.html = () => '';
@@ -144,10 +145,7 @@ export class GameChatComponent implements OnInit, OnChanges {
         chapter.index === 1 &&
         chat.thread.length === 0
       ) {
-        this.triggerCutscene(
-          chat,
-          this.chatService.triggerPrologue(chat.gameId, chat.id)
-        );
+        this.triggerIntro(chat);
       } else if (
         chat.chapterId === chapter.id &&
         chapter.index === 10 &&
@@ -163,25 +161,57 @@ export class GameChatComponent implements OnInit, OnChanges {
     }
   }
 
-  private triggerCutscene(chat: GameChatDto, source: Observable<Interaction>) {
+  private async triggerIntro(chat: GameChatDto) {
+    this.cutsceneInProgress.set(true);
+    let continueCutscene = true;
+    let index = 0;
+    while (continueCutscene) {
+      continueCutscene = await this.triggerCutscene(
+        chat,
+        this.chatService.triggerPrologue(chat.gameId, chat.id, index)
+      );
+      if (continueCutscene) {
+        index++;
+        this.messages.update((current) => {
+          let id = 'human-options-' + index;
+          current.set(id, {
+            id,
+            content: 'hola',
+            htmlContent: 'hola',
+            type: 'human-options',
+            reaction: ReactionType.NONE,
+          });
+          return new Map(current);
+        });
+      }
+    }
+    this.cutsceneInProgress.set(false);
+  }
+
+  private async triggerCutscene(
+    chat: GameChatDto,
+    source: Observable<Interaction>
+  ) {
     console.log('Trigger cutscene!!');
     this.responsePending.set(true);
-    this.cutsceneInProgress.set(true);
-    source.subscribe({
-      next: this.processInteraction,
-      error: (error) => {
+    const pipedSource = source.pipe(
+      tap((value) => this.processInteraction(value))
+    );
+    try {
+      await lastValueFrom(pipedSource);
+      this.responsePending.set(false);
+    } catch (error) {
+      if (!(error instanceof MessageEvent && error.data === 'Not Found')) {
         console.error(error);
         this.toastService.show(
           'Hubo un error inesperado en la interacción',
           ''
         );
-      },
-      complete: () => {
-        this.responsePending.set(false);
-        this.cutsceneInProgress.set(false);
-      },
-    });
+      } else {
+        console.debug('Cutscene finished');
+      }
+      return false;
+    }
+    return true;
   }
-  // chapter specific effects
-  // prologueTrigger = effect(() => {});
 }
