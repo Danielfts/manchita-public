@@ -11,6 +11,7 @@ import {
   ParseUUIDPipe,
   Query,
   MessageEvent,
+  ParseIntPipe,
 } from '@nestjs/common';
 import { GameService } from './game.service';
 import { CreateGameDto } from './dto/create-game.dto';
@@ -40,10 +41,14 @@ export class GameController {
   async invokePrologue(
     @Param('chatId', ParseUUIDPipe) id: string,
     @RequestUserId() doneBy: string,
+    @Query('index', new ParseIntPipe({ optional: true })) index?: number,
   ) {
-    const stream = (await this.gameService.invokeIntro()).pipe(
-      map((data) => ({ data }) as MessageEvent),
-    );
+    if (index !== null && index !== undefined) {
+      this.gameService.checkIntroLineExists(index);
+    }
+    const stream = (
+      await this.gameService.invokeIntro(index !== null ? index : undefined)
+    ).pipe(map((data) => ({ data }) as MessageEvent));
     return concat(stream, of({ data: 'END' }));
   }
 
@@ -78,7 +83,6 @@ export class GameController {
   @Get()
   async findAll(@RequestUserId() doneBy: string) {
     const result = await this.gameService.findAll(doneBy);
-    console.debug(JSON.stringify(result, undefined, 2));
     return result;
   }
 

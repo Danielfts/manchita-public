@@ -330,8 +330,8 @@ export class LlmService {
     return merge(tokenStream$, stateStream$) as Observable<Interaction>;
   };
 
-  public invokeScript(lines: string[]) {
-    return scriptReader(lines).pipe(
+  public invokeScript(lines: string[], index?: number) {
+    return scriptReader(lines, index).pipe(
       map((data) => {
         return {
           id: data.id,

@@ -58,7 +58,10 @@ export function gamifiedGraphFactory(
   return graphBuilder.compile({ checkpointer });
 }
 
-export function scriptReader(script: string[]) {
+export function scriptReader(script: string[], index?: number) {
+  if (index !== undefined) {
+    script = [script[index]];
+  }
   const idScript = script.map((line) => ({ line, id: uuidv4() }));
   const splitScript = idScript.map((idLine) =>
     idLine.line.split(' ').map((token) => ({ token, id: idLine.id })),
