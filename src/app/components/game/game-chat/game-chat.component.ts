@@ -29,6 +29,7 @@ import { NgbDropdownModule } from '@ng-bootstrap/ng-bootstrap';
 import { GameService } from '../../../services/game.service';
 import { Router } from '@angular/router';
 import { catchError, lastValueFrom, Observable, tap } from 'rxjs';
+import { AFFIRMATIONS } from '../constants/affirmations';
 
 const renderer = new marked.Renderer();
 renderer.html = () => '';
@@ -181,9 +182,12 @@ export class GameChatComponent implements OnInit, OnChanges {
         });
         this.messages.update((current) => {
           let id = 'human-options-' + index;
+          const labels = AFFIRMATIONS;
+          const random = Math.floor(Math.random() * labels.length);
+          const label = labels[random];
           let options = new HumanOptions(id, [
             {
-              label: 'De una!',
+              label,
               action: () => {
                 resolveContinue();
               },
@@ -195,6 +199,7 @@ export class GameChatComponent implements OnInit, OnChanges {
         await continuePromise;
       }
     }
+    console.debug('Cutscene finished');
     this.cutsceneInProgress.set(false);
   }
 
@@ -211,14 +216,15 @@ export class GameChatComponent implements OnInit, OnChanges {
       await lastValueFrom(pipedSource);
       this.responsePending.set(false);
     } catch (error) {
-      if (!(error instanceof MessageEvent && error.data === 'Not Found')) {
+      if (error instanceof MessageEvent && error.data === 'Not Found') {
+        console.debug('Cutscene finished');
+        this.responsePending.set(false);
+      } else {
         console.error(error);
         this.toastService.show(
           'Hubo un error inesperado en la interacción',
           ''
         );
-      } else {
-        console.debug('Cutscene finished');
       }
       return false;
     }
