@@ -41,7 +41,7 @@ import { DocumentListDto } from './document-list.dto';
 import { IterableReadableStream } from '@langchain/core/utils/stream';
 import { Interaction } from 'src/chats/dto/interaction';
 import { ReactionType } from 'src/chats/dto/reaction.dto';
-import { gamifiedGraphFactory, scriptReader } from './graphs/gamified-agent';
+import { chapter1GraphFactory, scriptReader } from './graphs/gamified-agent';
 
 @Injectable()
 export class LlmService {
@@ -77,7 +77,7 @@ export class LlmService {
       .catch(() => console.error('Error seting up Vector store'));
     const graph = stateGraphFactory(llm, vectorStore, checkPointer);
     this.qnaGraph = graph;
-    this.gamifiedGraph = gamifiedGraphFactory(llm, vectorStore, checkPointer);
+    this.gamifiedGraph = chapter1GraphFactory(llm, vectorStore, checkPointer);
   }
 
   private getIsReady() {
@@ -264,10 +264,17 @@ export class LlmService {
     return streamObservable as Observable<Interaction>;
   };
 
-  public invokeGamified = async (message: string, gameId: string) => {
+  public invokeGamified = async (
+    message: string,
+    gameId: string,
+    username: string,
+  ) => {
     this.getIsReady();
     const graph = this.gamifiedGraph;
-    const humanMessage = { messages: [new HumanMessage({ content: message })] };
+    const humanMessage = {
+      messages: [new HumanMessage({ content: message })],
+      username,
+    };
     const stream = await graph.stream(humanMessage, {
       streamMode: ['messages', 'values'],
       configurable: { thread_id: gameId },

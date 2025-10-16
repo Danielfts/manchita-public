@@ -122,7 +122,7 @@ export class GameService {
   async prompt(gameChatId: string, message: string, doneBy: string) {
     const thread = await this.gamechatRepository.findOne({
       where: { id: gameChatId },
-      relations: { game: true },
+      relations: { game: { user: true } },
     });
     if (thread === null) {
       throw new NotFoundException();
@@ -131,7 +131,11 @@ export class GameService {
     }
     const buffer: Interaction[] = [];
     const responseObservable$ = (
-      await this.llmService.invokeGamified(message, gameChatId)
+      await this.llmService.invokeGamified(
+        message,
+        gameChatId,
+        thread.game.user.givenName,
+      )
     ).pipe(
       tap((value) => {
         buffer.push(value);
@@ -161,7 +165,7 @@ export class GameService {
     'Te acompañaré hasta el punto en el que tengas una idea base de tu trabajo de grado que será el paso a la frontera de un nuevo territorio -un borrador de anteproyecto de tu trabajo de grado-, en ese punto podríamos abordar una siguiente etapa en la que lleguemos hasta la definición del problema. Cuando estemos listos para la siguiente etapa, yo te presentaré un nuevo entorno dentro de esta gran aventura.',
     '+ Ya cuentas con cierta noción de tu Ruta Cronológica y tienes una Exploración de Terreno preliminar, ¿cierto? Con esos cimientos, podemos iniciar el recorrido. Si no los tienes te puedo ayudar a darte ideas para crearlos.\n+ Si en algún punto te sientes perdido, recuerda que tu Bitácora del Explorador será la herramienta donde irás anotando cada progreso e idea relevante.\n+ También revisa y guarda las conversaciones que vamos teniendo que quedan registradas, esa información podrás profundizarla con una investigación más precisa.\n+ Cuando nuestras conversaciones se hagan muy extensas o sientas que los resultados divagan un poco (lo siento no soy infalible), te recomiendo hacer otra nueva conversación en la que resumas lo trabajado y puedas avanzar con más detalle.',
     'Ten en cuenta que solo soy una ayuda para tu trabajo, pero tú eres quien tiene que tomar las decisiones y sobre todo, consulta tus propuestas con tus profesores, yo puedo cometer imprecisiones y tus profes ya tienen mucha experiencia, siempre es mejor llevar avances que presentar solo una hoja en blanco.',
-    '¿Listo para alzar la vista y escoger tu Horizonte Temático? aplícate protector solar, ponte sombrero, ajusta tus botas y acompáñame, que la aventura apenas comienza. Dame tu nombre para empezar.',
+    '¿Listo para alzar la vista y escoger tu Horizonte Temático? aplícate protector solar, ponte sombrero, ajusta tus botas y acompáñame, que la aventura apenas comienza.',
   ];
 
   checkIntroLineExists(index: number) {

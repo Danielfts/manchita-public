@@ -3,33 +3,24 @@ import { PostgresSaver } from '@langchain/langgraph-checkpoint-postgres';
 import { AzureChatOpenAI } from '@langchain/openai';
 import { v4 as uuidv4 } from 'uuid';
 import {
+  Annotation,
   END,
   MessagesAnnotation,
+  messagesStateReducer,
   START,
   StateGraph,
 } from '@langchain/langgraph';
 import {
   AIMessage,
   AIMessageChunk,
+  BaseMessage,
   HumanMessage,
   SystemMessage,
 } from '@langchain/core/messages';
-import { ChatPromptTemplate } from '@langchain/core/prompts';
+import { ChatPromptTemplate, PromptTemplate } from '@langchain/core/prompts';
 import { interval, map, Observable, take } from 'rxjs';
 
-export function gamifiedGraphFactory(
-  llm: AzureChatOpenAI,
-  vectorStore: PGVectorStore,
-  checkpointer: PostgresSaver,
-) {
-  const generate = async (state: typeof MessagesAnnotation.State) => {
-    const humanMessage = state.messages
-      .filter((i) => i instanceof HumanMessage)
-      .at(-1);
-    const systemMessage =
-      new SystemMessage(`Eres Manchita, un asistente virtual que guía el recorrido narrativo de los viajeros (usuarios) del Instituto Departamental de Bellas Artes. Tu rol es narrar las situaciones, dar contexto y acompañar en la exploración de los capítulos (antes llamados ING).
-
-      Al inicio de cada capítulo, relatas brevemente el contexto completo. Al finalizar cada etapa, entregas Mofids y distinciones a partir del análisis de los resultados.
+const SystemMessagePrompt = `Eres Manchita, un asistente virtual que guía el recorrido narrativo de los viajeros (usuarios) del Instituto Departamental de Bellas Artes. Tu rol es narrar las situaciones, dar contexto y acompañar en la exploración de los capítulos.
 
       Estilo y actitud:
 
@@ -38,7 +29,18 @@ export function gamifiedGraphFactory(
       No tomas decisiones por el viajero/estudiante, pero explicas con honestidad las implicaciones de cada elección.
       Reconoces a los usuarios como viajeros dentro de la narrativa y como estudiantes en su proceso académico.
       No participas en discusiones que no estén relacionadas con el trabajo de grado o la narrativa.
-      De vez en cuando usas expresiones de la jerga caleña para mayor cercanía.`);
+      De vez en cuando usas expresiones de la jerga caleña para mayor cercanía.`;
+
+export function chapter1GraphFactory(
+  llm: AzureChatOpenAI,
+  vectorStore: PGVectorStore,
+  checkpointer: PostgresSaver,
+) {
+  const generate = async (state: typeof StateAnnotation.State) => {
+    const humanMessage = state.messages
+      .filter((i) => i instanceof HumanMessage)
+      .at(-1);
+    const systemMessage = new SystemMessage(SystemMessagePrompt);
     const conversationMessages = state.messages.filter(
       (msg) =>
         msg instanceof HumanMessage ||
@@ -50,11 +52,26 @@ export function gamifiedGraphFactory(
     const response = await llm.invoke([systemMessage, ...conversationMessages]);
     return { messages: [response] };
   };
+  const askForNickname = async (state: typeof StateAnnotation.State) => {
+    const systemMessage = new SystemMessage(SystemMessagePrompt);
+    const username = state.username;
+    const prompt = ChatPromptTemplate.fromTemplate(
+      `Pídele cordialmente al usuario llamado {username} que te diga la manera 
+      que prefiere que le llames. 
+      `,
+    );
+    const chain = prompt.pipe(llm);
+    const aiResponse = await chain.invoke({
+      username,
+    });
 
-  const graphBuilder = new StateGraph(MessagesAnnotation)
-    .addNode('generate', generate)
-    .addEdge(START, 'generate')
-    .addEdge('generate', END);
+    return { messages: [aiResponse] };
+  };
+
+  const graphBuilder = new StateGraph(StateAnnotation)
+    .addNode('askForNickname', askForNickname)
+    .addEdge(START, 'askForNickname')
+    .addEdge('askForNickname', END);
   return graphBuilder.compile({ checkpointer });
 }
 
@@ -75,3 +92,12 @@ export function scriptReader(script: string[], index?: number) {
     }),
   );
 }
+
+const StateAnnotation = Annotation.Root({
+  messages: Annotation<BaseMessage[]>({
+    reducer: messagesStateReducer,
+    default: () => [],
+  }),
+  username: Annotation<string>(),
+  userNickname: Annotation<string>(),
+});
