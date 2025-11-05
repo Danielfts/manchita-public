@@ -55,11 +55,15 @@ export function chapter1GraphFactory(
   const askForNickname = async (state: typeof StateAnnotation.State) => {
     const systemMessage = new SystemMessage(SystemMessagePrompt);
     const username = state.username;
-    const prompt = ChatPromptTemplate.fromTemplate(
-      `Pídele cordialmente al usuario llamado {username} que te diga la manera 
-      que prefiere que le llames. 
-      `,
-    );
+    const prompt = ChatPromptTemplate.fromMessages([
+      systemMessage,
+      [
+        'human',
+        `Pídele cordialmente al usuario llamado {username} que comiencen con el 
+        diciéndote la manera en que prefiere que le llames. 
+        No lo saludes, el usuario ya fue saludado previamente.`,
+      ],
+    ]);
     const chain = prompt.pipe(llm);
     const aiResponse = await chain.invoke({
       username,

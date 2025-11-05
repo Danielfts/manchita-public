@@ -43,11 +43,12 @@ export class GameController {
     @RequestUserId() doneBy: string,
     @Query('index', new ParseIntPipe({ optional: true })) index?: number,
   ) {
-    if (index !== null && index !== undefined) {
-      this.gameService.checkIntroLineExists(index);
-    }
     const stream = (
-      await this.gameService.invokeIntro(index !== null ? index : undefined)
+      await this.gameService.invokeIntro(
+        doneBy,
+        id,
+        index !== null ? index : undefined,
+      )
     ).pipe(map((data) => ({ data }) as MessageEvent));
     return concat(stream, of({ data: 'END' }));
   }

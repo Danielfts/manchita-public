@@ -24,7 +24,6 @@ export class SessionService {
         where: { userId },
       });
       const currentTime = new Date();
-      console.debug(currentTime);
       const sessionActivity = this.sessionRepository.create({
         userId: id,
         ldapUsername,

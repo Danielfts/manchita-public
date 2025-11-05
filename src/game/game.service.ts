@@ -13,6 +13,7 @@ import { LlmService } from 'src/llm/llm.service';
 import { Chapter } from 'src/chapter/entities/chapter.entity';
 import { finalize, tap } from 'rxjs';
 import { Interaction } from 'src/chats/dto/interaction';
+import { ReactionType } from 'src/chats/dto/reaction.dto';
 
 @Injectable()
 export class GameService {
@@ -168,6 +169,10 @@ export class GameService {
     '¿Listo para alzar la vista y escoger tu Horizonte Temático? aplícate protector solar, ponte sombrero, ajusta tus botas y acompáñame, que la aventura apenas comienza.',
   ];
 
+  /**
+   *
+   * @deprecated
+   */
   checkIntroLineExists(index: number) {
     if (index >= this.introLines.length) {
       console.debug('Index not found');
@@ -175,8 +180,19 @@ export class GameService {
     }
   }
 
-  async invokeIntro(index?: number) {
+  async invokeIntro(userId: string, chatId: string, index?: number) {
     if (index !== undefined && index >= this.introLines.length) {
+      await this.pushInteractions(
+        chatId,
+        this.introLines.map((e, i) => ({
+          id: `intro-${i}`,
+          content: e,
+          name: '',
+          reaction: ReactionType.NONE,
+          type: 'ai',
+        })),
+      );
+      console.debug('Inserted conversation');
       throw new NotFoundException();
     }
     return this.llmService.invokeScript(this.introLines, index);
