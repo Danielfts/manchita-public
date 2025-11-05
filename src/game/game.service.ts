@@ -131,11 +131,13 @@ export class GameService {
       throw new ForbiddenException();
     }
     const buffer: Interaction[] = [];
+    const resume = thread.thread.length > 0;
     const responseObservable$ = (
       await this.llmService.invokeGamified(
         message,
         gameChatId,
         thread.game.user.givenName,
+        resume,
       )
     ).pipe(
       tap((value) => {

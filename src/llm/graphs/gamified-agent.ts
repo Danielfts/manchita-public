@@ -5,6 +5,7 @@ import { v4 as uuidv4 } from 'uuid';
 import {
   Annotation,
   END,
+  interrupt,
   MessagesAnnotation,
   messagesStateReducer,
   START,
@@ -72,10 +73,27 @@ export function chapter1GraphFactory(
     return { messages: [aiResponse] };
   };
 
+  const getNickname = async (state: typeof StateAnnotation.State) => {
+    const lastAiMessage = state.messages.at(-1);
+    if (
+      !(
+        lastAiMessage instanceof AIMessage ||
+        lastAiMessage instanceof AIMessageChunk
+      )
+    ) {
+      throw new Error('Invalid state');
+    }
+    console.debug('Interrupting graph execution!!');
+    const nickname = interrupt(lastAiMessage.content);
+    console.debug(`Nickname response :${nickname}`);
+  };
+
   const graphBuilder = new StateGraph(StateAnnotation)
     .addNode('askForNickname', askForNickname)
+    .addNode('getNickname', getNickname)
     .addEdge(START, 'askForNickname')
-    .addEdge('askForNickname', END);
+    .addEdge('askForNickname', 'getNickname')
+    .addEdge('getNickname', END);
   return graphBuilder.compile({ checkpointer });
 }
 

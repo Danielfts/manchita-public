@@ -42,6 +42,7 @@ import { IterableReadableStream } from '@langchain/core/utils/stream';
 import { Interaction } from 'src/chats/dto/interaction';
 import { ReactionType } from 'src/chats/dto/reaction.dto';
 import { chapter1GraphFactory, scriptReader } from './graphs/gamified-agent';
+import { Command } from '@langchain/langgraph';
 
 @Injectable()
 export class LlmService {
@@ -268,6 +269,7 @@ export class LlmService {
     message: string,
     gameId: string,
     username: string,
+    resume: boolean,
   ) => {
     this.getIsReady();
     const graph = this.gamifiedGraph;
@@ -275,14 +277,22 @@ export class LlmService {
       messages: [new HumanMessage({ content: message })],
       username,
     };
-    const stream = await graph.stream(humanMessage, {
-      streamMode: ['messages', 'values'],
-      configurable: { thread_id: gameId },
-    });
+    const stream = resume
+      ? await graph.stream(new Command({ resume: message }), {
+          streamMode: ['messages', 'values', 'updates'],
+          configurable: { thread_id: gameId },
+        })
+      : await graph.stream(humanMessage, {
+          streamMode: ['messages', 'values', 'updates'],
+          configurable: { thread_id: gameId },
+        });
     const stream$ = new Observable((observer) => {
       const process = async () => {
         try {
           for await (const step of stream) {
+            if (step[0] == 'updates' && step[1].__interrupt__) {
+              console.debug(step[1].__interrupt__);
+            }
             observer.next(step);
           }
           observer.complete();
