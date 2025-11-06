@@ -246,6 +246,25 @@ export function chapter1GraphFactory(
   return graphBuilder.compile({ checkpointer });
 }
 
+export function chapter2GraphFactory(
+  llm: AzureChatOpenAI,
+  vectorStore: PGVectorStore,
+  checkpointer: PostgresSaver,
+) {
+  const greeting = async (state: StateType) => {
+    const response = await llm.invoke([
+      ManchitaSystemMessage,
+      { role: 'human', content: 'Hola manchita!' },
+    ]);
+    return { messages: [response] };
+  };
+  const graphBuilder = new StateGraph(StateAnnotation)
+    .addNode('greeting', greeting)
+    .addEdge(START, 'greeting')
+    .addEdge('greeting', END);
+  return graphBuilder.compile({ checkpointer });
+}
+
 export function scriptReader(script: string[], index?: number) {
   if (index !== undefined) {
     script = [script[index]];

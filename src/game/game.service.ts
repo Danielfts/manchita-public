@@ -123,7 +123,7 @@ export class GameService {
   async prompt(gameChatId: string, message: string, doneBy: string) {
     const thread = await this.gamechatRepository.findOne({
       where: { id: gameChatId },
-      relations: { game: { user: true } },
+      relations: { game: { user: true }, chapter: true },
     });
     if (thread === null) {
       throw new NotFoundException();
@@ -138,6 +138,7 @@ export class GameService {
       await this.llmService.invokeGamified(
         message,
         gameChatId,
+        thread.chapter.index,
         thread.game.user.givenName,
         resume,
       )

@@ -42,8 +42,12 @@ import { DocumentListDto } from './document-list.dto';
 import { IterableReadableStream } from '@langchain/core/utils/stream';
 import { Interaction } from 'src/chats/dto/interaction';
 import { ReactionType } from 'src/chats/dto/reaction.dto';
-import { chapter1GraphFactory, scriptReader } from './graphs/gamified-agent';
-import { Command } from '@langchain/langgraph';
+import {
+  chapter1GraphFactory,
+  chapter2GraphFactory,
+  scriptReader,
+} from './graphs/gamified-agent';
+import { Command, CompiledStateGraph } from '@langchain/langgraph';
 import { RESPONSE_NODE } from './graphs/tags';
 
 @Injectable()
@@ -51,7 +55,7 @@ export class LlmService {
   private readonly documentsPath: string;
   private readonly documentIndexPath: string;
   private qnaGraph;
-  private gamifiedGraph;
+  private gamifiedGraphs: Map<number, any> = new Map();
   private vectorStore: PGVectorStore;
 
   constructor(private configService: ConfigService<IConfiguration>) {
@@ -80,7 +84,14 @@ export class LlmService {
       .catch(() => console.error('Error seting up Vector store'));
     const graph = stateGraphFactory(llm, vectorStore, checkPointer);
     this.qnaGraph = graph;
-    this.gamifiedGraph = chapter1GraphFactory(llm, vectorStore, checkPointer);
+    this.gamifiedGraphs.set(
+      1,
+      chapter1GraphFactory(llm, vectorStore, checkPointer),
+    );
+    this.gamifiedGraphs.set(
+      2,
+      chapter2GraphFactory(llm, vectorStore, checkPointer),
+    );
   }
 
   private getIsReady() {
@@ -268,11 +279,12 @@ export class LlmService {
   public invokeGamified = async (
     message: string,
     gameId: string,
+    chapterIndex: number,
     username: string,
     resume: boolean,
   ) => {
     this.getIsReady();
-    const graph = this.gamifiedGraph;
+    const graph = this.gamifiedGraphs.get(chapterIndex);
     const humanMessage = {
       messages: [new HumanMessage({ content: message })],
       username,
