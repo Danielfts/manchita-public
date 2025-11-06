@@ -18,7 +18,7 @@ export function llmFactory(llmConfig: AzureOpenAIInput) {
     azureOpenAIApiVersion: llmConfig.azureOpenAIApiVersion,
     azureOpenAIApiDeploymentName: llmConfig.azureOpenAIApiDeploymentName,
   };
-  return new AzureChatOpenAI(completionsLlmConfig);
+  return new AzureChatOpenAI({ ...completionsLlmConfig, temperature: 0.2 });
 }
 
 export function embeddingsFactory(llmConfig: AzureOpenAIInput) {

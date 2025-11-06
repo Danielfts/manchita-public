@@ -25,6 +25,7 @@ import {
   filter,
   map,
   merge,
+  mergeMap,
   Observable,
   of,
   share,
@@ -43,6 +44,7 @@ import { Interaction } from 'src/chats/dto/interaction';
 import { ReactionType } from 'src/chats/dto/reaction.dto';
 import { chapter1GraphFactory, scriptReader } from './graphs/gamified-agent';
 import { Command } from '@langchain/langgraph';
+import { RESPONSE_NODE } from './graphs/tags';
 
 @Injectable()
 export class LlmService {
@@ -220,9 +222,7 @@ export class LlmService {
         } else if (stepType === 'messages') {
           const [chunk, metadata] = stepData;
           if (
-            !(
-              isAIMessageChunk(chunk) && metadata.tags.includes('response_node')
-            )
+            !(isAIMessageChunk(chunk) && metadata.tags.includes(RESPONSE_NODE))
           )
             return false;
         }
@@ -286,14 +286,15 @@ export class LlmService {
           streamMode: ['messages', 'values', 'updates'],
           configurable: { thread_id: gameId },
         });
-    const stream$ = new Observable((observer) => {
+    const originalStream$ = new Observable((observer) => {
       const process = async () => {
         try {
           for await (const step of stream) {
             if (step[0] == 'updates' && step[1].__interrupt__) {
               console.debug(step[1].__interrupt__);
+            } else {
+              observer.next(step);
             }
-            observer.next(step);
           }
           observer.complete();
         } catch (error) {
@@ -308,9 +309,7 @@ export class LlmService {
         if (stepType === 'messages') {
           const [chunk, metadata] = stepData;
           if (
-            !(
-              isAIMessageChunk(chunk) && metadata.tags.includes('response_node')
-            )
+            !(isAIMessageChunk(chunk) && metadata.tags.includes(RESPONSE_NODE))
           )
             return false;
         }
@@ -318,48 +317,52 @@ export class LlmService {
       }),
       share(),
     );
-    const tokenStream$ = stream$.pipe(
-      filter((data) => {
-        const [stepType, stepData] = data as any;
-        return stepType === 'messages';
-      }),
+    const streamObservable$ = originalStream$.pipe(
       map((data) => {
         const [stepType, stepData] = data as any;
-        const [chunk, metadata] = stepData;
-        return {
-          id: chunk.id,
-          name: '',
-          content: chunk.content,
-          type: 'ai-chunk',
-          reaction: ReactionType.NONE,
-        };
+        if (stepType == 'messages') {
+          const [chunk, metadata] = stepData;
+          return {
+            id: chunk.id,
+            name: '',
+            content: chunk.content,
+            type: 'ai-chunk',
+            reaction: ReactionType.NONE,
+          };
+        } else if (stepType == 'values') {
+          // const { messages } = stepData;
+          // const message: BaseMessage = messages.at(-1)!;
+          // return {
+          //   id: message.id,
+          //   name: '',
+          //   content: message.content,
+          //   type: message.getType(),
+          //   reaction: ReactionType.NONE,
+          // };
+          return null;
+        } else {
+          // updates
+          const update = Object.values(stepData)[0] as Record<string, any>;
+          if (update.messages === undefined) return null;
+          const { messages } = update;
+          return messages.map((message: BaseMessage) => {
+            return {
+              id: message.id,
+              name: '',
+              content: message.content,
+              type: message.getType(),
+              reaction: ReactionType.NONE,
+            };
+          });
+        }
       }),
-    );
-    const stateStream$ = stream$.pipe(
       filter((data) => {
-        const [stepType, stepData] = data as any;
-        if (stepType !== 'values') return false;
-        const { messages } = stepData;
-        const message = messages.at(-1);
-        const isHumanMessage = message instanceof HumanMessage;
-        const isAIMessage =
-          message instanceof AIMessageChunk || message instanceof AIMessage;
-        return isHumanMessage || isAIMessage;
+        return data !== null;
       }),
-      map((data) => {
-        const [_stepType, stepData] = data as any;
-        const { messages } = stepData;
-        const message: BaseMessage = messages.at(-1)!;
-        return {
-          id: message.id,
-          name: '',
-          content: message.content,
-          type: message.getType(),
-          reaction: ReactionType.NONE,
-        };
-      }),
+      mergeMap((value) => (Array.isArray(value) ? value : [value])),
     );
-    return merge(tokenStream$, stateStream$) as Observable<Interaction>;
+
+    return streamObservable$ as Observable<Interaction>;
   };
 
   public invokeScript(lines: string[], index?: number) {

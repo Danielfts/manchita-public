@@ -131,7 +131,9 @@ export class GameService {
       throw new ForbiddenException();
     }
     const buffer: Interaction[] = [];
-    const resume = thread.thread.some((v) => v.type == 'human');
+    const resume = thread.thread.some(
+      (v) => v.type == 'ai' && v.name !== 'cutscene_message',
+    );
     const responseObservable$ = (
       await this.llmService.invokeGamified(
         message,
@@ -189,7 +191,7 @@ export class GameService {
         this.introLines.map((e, i) => ({
           id: `intro-${i}`,
           content: e,
-          name: '',
+          name: 'cutscene_message',
           reaction: ReactionType.NONE,
           type: 'ai',
         })),
