@@ -6,7 +6,6 @@ import {
   Annotation,
   END,
   interrupt,
-  MessagesAnnotation,
   messagesStateReducer,
   START,
   StateGraph,
@@ -18,8 +17,10 @@ import {
   HumanMessage,
   SystemMessage,
 } from '@langchain/core/messages';
-import { ChatPromptTemplate, PromptTemplate } from '@langchain/core/prompts';
-import { interval, map, Observable, take } from 'rxjs';
+import { ChatPromptTemplate } from '@langchain/core/prompts';
+import { interval, map, take } from 'rxjs';
+import { z } from 'zod';
+import { RESPONSE_NODE } from './tags';
 
 const SystemMessagePrompt = `Eres Manchita, un asistente virtual que guía el recorrido narrativo de los viajeros (usuarios) del Instituto Departamental de Bellas Artes. Tu rol es narrar las situaciones, dar contexto y acompañar en la exploración de los capítulos.
 
@@ -37,22 +38,6 @@ export function chapter1GraphFactory(
   vectorStore: PGVectorStore,
   checkpointer: PostgresSaver,
 ) {
-  const generate = async (state: typeof StateAnnotation.State) => {
-    const humanMessage = state.messages
-      .filter((i) => i instanceof HumanMessage)
-      .at(-1);
-    const systemMessage = new SystemMessage(SystemMessagePrompt);
-    const conversationMessages = state.messages.filter(
-      (msg) =>
-        msg instanceof HumanMessage ||
-        (msg instanceof AIMessage && (msg.tool_calls ?? []).length === 0) ||
-        (msg instanceof AIMessageChunk &&
-          (msg.tool_call_chunks ?? []).length === 0),
-    );
-
-    const response = await llm.invoke([systemMessage, ...conversationMessages]);
-    return { messages: [response] };
-  };
   const askForNickname = async (state: typeof StateAnnotation.State) => {
     const systemMessage = new SystemMessage(SystemMessagePrompt);
     const username = state.username;
@@ -65,12 +50,49 @@ export function chapter1GraphFactory(
         No lo saludes, el usuario ya fue saludado previamente.`,
       ],
     ]);
-    const chain = prompt.pipe(llm);
+    const chain = prompt.pipe(llm.withConfig({ tags: [RESPONSE_NODE] }));
     const aiResponse = await chain.invoke({
       username,
     });
 
     return { messages: [aiResponse] };
+  };
+
+  const validateNickname = async (message: string) => {
+    // Prompt tailored to extract a single, validated nickname from free-form input.
+    const prompt = ChatPromptTemplate.fromTemplate(`
+      You extract a preferred nickname from a user's free-form message.
+
+      Instructions:
+      - Input is the user's text describing how they'd like to be called.
+      - Extract a single concise nickname only (e.g., Pete, Sam, Ana María).
+      - Strip helper phrases like: "call me", "you can call me", "my name is", "I'm", "I am", "just".
+      - If you cannot confidently identify a nickname, output exactly null
+
+      Validation rules for the nickname:
+      - Trim leading/trailing whitespace.
+      - 1 to 30 characters.
+      - No surrounding quotes or punctuation.
+      - No labels like Name:, Nickname:, Title:, etc.
+
+      Output format:
+      - Return ONLY the nickname text or null. No extra words.
+
+      User message: "{message}"
+      Nickname:`);
+    const chain = prompt.pipe(
+      llm.withStructuredOutput(
+        z.object({
+          nickname: z
+            .string()
+            .nullable()
+            .describe('The extracted nickname of the user or null'),
+        }),
+      ),
+    );
+    const ai = await chain.invoke({ message });
+
+    return ai.nickname;
   };
 
   const getNickname = async (state: typeof StateAnnotation.State) => {
@@ -83,9 +105,15 @@ export function chapter1GraphFactory(
     ) {
       throw new Error('Invalid state');
     }
-    console.debug('Interrupting graph execution!!');
-    const nickname = interrupt(lastAiMessage.content);
-    console.debug(`Nickname response :${nickname}`);
+    let nickname: string | null = null;
+    let nicknameMsg: string | null = null;
+    while (nickname === null) {
+      console.debug('Interrupting graph execution!!');
+      nicknameMsg = interrupt(lastAiMessage.content);
+      nickname = await validateNickname(nicknameMsg ?? '');
+      console.debug(`Nickname response :${nickname}`);
+    }
+    return { messages: [new HumanMessage(nicknameMsg ?? '')] };
   };
 
   const graphBuilder = new StateGraph(StateAnnotation)
@@ -106,7 +134,7 @@ export function scriptReader(script: string[], index?: number) {
     idLine.line.split(' ').map((token) => ({ token, id: idLine.id })),
   );
   const flattenedScript = splitScript.flat(1);
-  return interval(30).pipe(
+  return interval(5).pipe(
     take(flattenedScript.length),
     map((i) => {
       const item = flattenedScript[i];

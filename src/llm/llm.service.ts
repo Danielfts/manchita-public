@@ -302,7 +302,22 @@ export class LlmService {
         }
       };
       void process();
-    }).pipe(share());
+    }).pipe(
+      filter((value) => {
+        const [stepType, stepData] = value as any;
+        if (stepType === 'messages') {
+          const [chunk, metadata] = stepData;
+          if (
+            !(
+              isAIMessageChunk(chunk) && metadata.tags.includes('response_node')
+            )
+          )
+            return false;
+        }
+        return true;
+      }),
+      share(),
+    );
     const tokenStream$ = stream$.pipe(
       filter((data) => {
         const [stepType, stepData] = data as any;

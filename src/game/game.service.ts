@@ -131,7 +131,7 @@ export class GameService {
       throw new ForbiddenException();
     }
     const buffer: Interaction[] = [];
-    const resume = thread.thread.length > 0;
+    const resume = thread.thread.some((v) => v.type == 'human');
     const responseObservable$ = (
       await this.llmService.invokeGamified(
         message,

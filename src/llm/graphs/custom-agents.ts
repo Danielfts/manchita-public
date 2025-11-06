@@ -20,6 +20,7 @@ import { ToolNode, toolsCondition } from '@langchain/langgraph/prebuilt';
 import { AzureChatOpenAI } from '@langchain/openai';
 import { ChatPromptTemplate } from '@langchain/core/prompts';
 import { z } from 'zod';
+import { RESPONSE_NODE } from './tags';
 
 const SYSTEM_MESSAGE = `
   Eres Manchita, un asistente virtual basado en RAG que responde exclusivamente 
@@ -52,9 +53,6 @@ const USE_CONTEXT_MESSAGE = `Usa las siguientes partes del contexto recuperado
 para responder la pregunta. Si no sabes la respuesta, di que no lo sabes. 
 Usa máximo tres oraciones y mantén la respuesta concisa. Debes responder en español.
 `;
-
-const RESPONSE_NODE = 'response_node';
-const IGNORE_OUTPUT = 'ignore_output';
 
 export function stateGraphFactory(
   llm: AzureChatOpenAI,
