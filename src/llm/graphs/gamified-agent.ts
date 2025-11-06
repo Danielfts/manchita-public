@@ -165,18 +165,18 @@ export function chapter1GraphFactory(
       Extrae las habilidades principales del usuario a partir del siguiente mensaje en lenguaje natural.
 
       Instrucciones:
-      - La entrada es el texto del usuario que describe sus habilidades, experiencia o capacidades.
-      - No incluyas palabras de relleno ni descripciones largas; prefiere frases nominales cortas.
-      - Si no se pueden identificar habilidades, devuelve una lista vacía.
-      - Solo considera habilidades que sean conceptos reales de habilidades técnicas. No tengas
-        en cuenta palabras como "nada" o balbuceos.
+      - Verifica primero si el texto contiene palabras reales o frases completas con sentido. 
+      - Si el texto contiene balbuceos, caracteres aleatorios o no tiene una estructura coherente, devuelve {{"skills": []}}.
+      - No incluyas palabras de relleno, errores tipográficos, ni palabras inventadas.
+      - Las habilidades deben ser conceptos reales, como "programación", "diseño gráfico", o "análisis estadístico".
+      - Si no se pueden identificar habilidades reales, devuelve una lista vacía.
 
       Reglas de salida:
       - Devuelve SOLO un objeto JSON con una sola clave 'skills' cuyo valor sea un arreglo de cadenas.
-      - No incluyas en la respuesta palabras que no tengan sentido
       - Ejemplo: {{"skills": ["Diseño gráfico", "Ilustración"]}}
 
       Mensaje del usuario: "{message}"
+
       `);
 
     const chain = prompt.pipe(
