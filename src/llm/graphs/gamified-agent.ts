@@ -251,11 +251,31 @@ export function chapter2GraphFactory(
   vectorStore: PGVectorStore,
   checkpointer: PostgresSaver,
 ) {
+  const ChapterGoal = `
+    Nombre del capítulo: Capítulo 2: Cruce de Senderos: Escoge tu modalidad de travesía
+
+    Objetivo de este capítulo: Ayudar al estudiante a seleccionar la modalidad 
+    de trabajo de grado que más se ajusta a sus intereses, habilidades y condiciones actuales,
+    reconociendo los recursos necesarios y las implicaciones de cada elección.
+    
+    Narrativa de la trayectoria: El viajero / estudiante se encuentra en una intersección clave del camino. Frente a él se abren varios senderos que recorren distintos terrenos. Cada uno lleva hacia la frontera de la definición temática del Trabajo de Grado, pero los desafíos, ritmos y herramientas requeridas cambian dependiendo de la ruta que se elija. 
+
+    El viajero / estudiante puede elegir trabajo de grado en Investigación, investigación-creación, diplomado, portafolio y pasantía. 
+
+    En este punto de la expedición, debe tomar una decisión informada: ¿qué tipo de travesía emprenderá? ¿Una ruta más técnica y estructurada como la investigación aplicada? ¿Un recorrido creativo y proyectual como el diseño? ¿O quizás un camino de creación de portafolios? Esta elección marcará el tipo de equipo que deberá llevar en su mochila, el ritmo del viaje y los refugios a los que podrá acudir. 
+
+    En este cruce, también tiene la oportunidad de revisar historias de otros caminantes que completaron con éxito su travesía y que dejaron talladas en las piedras para que el viajero encuentre inspiración en sus decisiones y resultados.  
+    `;
   const greeting = async (state: StateType) => {
-    const response = await llm.invoke([
-      ManchitaSystemMessage,
-      { role: 'human', content: 'Hola manchita!' },
+    const prompt = ChatPromptTemplate.fromMessages([
+      new SystemMessage(SystemMessagePrompt + ChapterGoal),
+      [
+        'human',
+        'Saluda al usuario {username} y explicale el objetivo de esta etapa de la aventura',
+      ],
     ]);
+    const chain = prompt.pipe(llm.withConfig({ tags: [RESPONSE_NODE] }));
+    const response = await chain.invoke({ username: state.username });
     return { messages: [response] };
   };
   const graphBuilder = new StateGraph(StateAnnotation)
