@@ -294,7 +294,10 @@ export function chapter2GraphFactory(
       ...state.messages,
       [
         'system',
-        `Pregúntale al usuario {nickname} cómo desea desarrollar su trabajo de grado.
+        `Pregúntale al usuario {nickname} cómo desea desarrollar su trabajo de grado. 
+        Pregúntale también si desea escuchar una historia sobre otro estudiante
+        que pueda ayudarle a tomar una decisión.
+        
         Las únicas opciones son: Investigación, investigación-creación, 
         diplomado, portafolio y pasantía.
         
@@ -360,24 +363,101 @@ export function chapter2GraphFactory(
     return focusArea;
   };
 
-  const getFocusArea = async (state: StateType) => {
-    const response: string = interrupt('Get focus area from user');
-    const focusArea = await validateFocusArea(response);
+  const shouldTellAStory = async (message: string) => {
+    const prompt = ChatPromptTemplate.fromTemplate(`Determina si el usuario
+      quiere escuchar una historia sobre otro estudiante.
+      Mensaje del usuario: {message}`);
+
+    const chain = prompt.pipe(
+      llm.withStructuredOutput(
+        z.object({
+          tellStory: z.boolean()
+            .describe(`Verdadero si el usuario quiere escuchar
+          una historia. Falso de lo contrario o si no es claro.`),
+        }),
+      ),
+    );
+
+    const response = await chain.invoke({ message });
+    return response.tellStory;
+  };
+
+  const getFocusAreaOrTellStory = async (state: StateType) => {
+    const userResponse: string = interrupt(
+      'Get focus area from user or tell a story',
+    );
+    const humanMessage = new HumanMessage(userResponse);
+    const tellStory = await shouldTellAStory(userResponse);
+    if (tellStory)
+      return new Command({
+        goto: 'tellAStory',
+        update: { messages: [humanMessage] },
+      });
+    const focusArea = await validateFocusArea(userResponse);
     const goto = focusArea === null ? 'askForFocusArea' : END;
     console.debug('Focus area selected: ' + focusArea);
     return new Command({
       goto,
-      update: { messages: [new HumanMessage(response)] },
+      update: { messages: [humanMessage] },
     });
+  };
+
+  const tellAStory = async (state: StateType) => {
+    const lastHumanMsg = state.messages.at(-1) as HumanMessage;
+    const lastAiMsg = state.messages.at(-2) as AIMessage;
+    const prompt = ChatPromptTemplate.fromMessages([
+      chapterSystemMessage,
+      lastAiMsg,
+      lastHumanMsg,
+      [
+        'system',
+        `Cuéntele al usuario {nickname} una de las siguientes historias que le pueden ayudar
+        a escojer la modalidad de su trabajo de grado. Escoje la historia de forma
+        aleatoria: 
+
+        1. Martín y la Travesía de Investigación Aplicada 
+        “Martín tenía una mirada meticulosa, siempre anotaba todo en su libreta. Eligió el sendero de la investigación aplicada. Su tema: cómo afecta la identidad visual de marcas locales en la percepción de productos alimenticios. 
+
+        Fue un viaje con mucho trabajo de campo: entrevistas, análisis de piezas gráficas, cuestionarios. En una parte del recorrido, sus hipótesis se nublaron y casi se pierde. Pero supo hacer una pausa, ajustar su brújula metodológica y redefinir sus variables. 
+
+        Lo admirable de Martín fue su rigor: no dejaba pasar una piedra sin observarla bien. Al final, su informe fue claro, con datos valiosos para emprendedores locales. Aprendió que investigar es dudar, corregir y volver a observar el terreno.” 
+
+        2. Camila y la Ruta Creativa 
+        “Camila llegó al campamento con un cuaderno lleno de dibujos y poemas. Quería hacer una obra transmedia sobre la memoria barrial usando ilustración, collage y animación. Eligió la ruta de investigación-creación, y aunque el camino era menos señalizado, ella trazó su propio sendero. 
+
+        Su reto fue defender la propuesta ante quienes pedían claridad en metodología. Para eso, construyó un marco conceptual que explicaba el sentido poético de su obra y cómo esta se vinculaba con procesos de resistencia cultural. 
+
+        Cuando llegó al final del trayecto, su proyecto era una instalación interactiva que fue expuesta en una casa cultural. Su mayor aprendizaje fue que la intuición también necesita estructura para comunicar con fuerza.” 
+
+        3. Luna y el Sendero del Diplomado 
+        “A Luna la conocí al pie de un sendero muy prometedor: el camino del diplomado profesionalizante. No tenía un tema fijo en mente, pero sí un fuerte deseo de especializarse en diseño web. 
+
+        Eligió esa modalidad porque quería fortalecer su perfil profesional y tenía poco tiempo disponible por un trabajo de medio tiempo. Su mochila no iba llena de preguntas de investigación, sino de ganas de aprender, herramientas técnicas y disposición para vincular su formación con el mundo laboral. 
+
+        Durante su travesía, atravesó talleres intensos, trabajó en un portafolio profesional con apoyo docente y realizó una práctica breve en una agencia de diseño. El reto fue organizar su tiempo y conectar cada actividad con una reflexión crítica. 
+
+        Al llegar a su cima, Luna tenía una carpeta profesional sólida, un informe reflexivo sobre su proceso y una invitación para continuar colaborando con la agencia donde practicó. Aprendió que a veces el camino más directo no es el más fácil, pero sí el más adecuado para su momento de vida.”  
+        `,
+      ],
+    ]);
+    const chain = prompt.pipe(llm.withConfig({ tags: [RESPONSE_NODE] }));
+    const response = await chain.invoke({
+      nickname: state.userNickname || state.username,
+    });
+    return { messages: [response] };
   };
 
   const graphBuilder = new StateGraph(StateAnnotation)
     .addNode('greeting', greeting)
     .addNode('askForFocusArea', askForFocusArea)
-    .addNode('getFocusArea', getFocusArea, { ends: [END, 'askForFocusArea'] })
+    .addNode('tellAStory', tellAStory)
+    .addNode('getFocusArea', getFocusAreaOrTellStory, {
+      ends: [END, 'askForFocusArea', 'tellAStory'],
+    })
     .addEdge(START, 'greeting')
     .addEdge('greeting', 'askForFocusArea')
-    .addEdge('askForFocusArea', 'getFocusArea');
+    .addEdge('askForFocusArea', 'getFocusArea')
+    .addEdge('tellAStory', 'askForFocusArea');
   return graphBuilder.compile({ checkpointer });
 }
 
