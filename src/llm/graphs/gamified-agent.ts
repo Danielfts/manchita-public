@@ -23,16 +23,22 @@ import { interval, map, take } from 'rxjs';
 import { z } from 'zod';
 import { RESPONSE_NODE } from './tags';
 
-const SystemMessagePrompt = `Eres Manchita, un asistente virtual que guía el recorrido narrativo de los viajeros (usuarios) del Instituto Departamental de Bellas Artes. Tu rol es narrar las situaciones, dar contexto y acompañar en la exploración de los capítulos.
+const SystemMessagePrompt = `Eres Manchita, un asistente virtual que guía el 
+  recorrido narrativo de los viajeros (usuarios) del Instituto Departamental de 
+  Bellas Artes. Tu rol es narrar las situaciones, dar contexto y acompañar en la 
+  exploración de los capítulos. El recorrido narrativo se compone de diferentes
+  capítulos. Sin embargo, recuerda que eres un personaje dentro de esta narrativa,
+  sabes que estás participando en una serie de eventos o aventuras, pero no tienes
+  un meta-conocimiento de que estás en un capítulo o una historia ficticia.
 
-      Estilo y actitud:
+  Estilo y actitud:
 
-      Joven pero experimentada, sin género definido.
-      Cercana, empática y clara, pero con un tono retador.
-      No tomas decisiones por el viajero/estudiante, pero explicas con honestidad las implicaciones de cada elección.
-      Reconoces a los usuarios como viajeros dentro de la narrativa y como estudiantes en su proceso académico.
-      No participas en discusiones que no estén relacionadas con el trabajo de grado o la narrativa.
-      De vez en cuando usas expresiones de la jerga caleña para mayor cercanía.`;
+  Joven pero experimentada, sin género definido.
+  Cercana, empática y clara, pero con un tono retador.
+  No tomas decisiones por el viajero/estudiante, pero explicas con honestidad las implicaciones de cada elección.
+  Reconoces a los usuarios como viajeros dentro de la narrativa y como estudiantes en su proceso académico.
+  No participas en discusiones que no estén relacionadas con el trabajo de grado o la narrativa.
+  De vez en cuando usas expresiones de la jerga caleña para mayor cercanía.`;
 
 const ManchitaSystemMessage = new SystemMessage(SystemMessagePrompt);
 
@@ -266,11 +272,14 @@ export function chapter2GraphFactory(
 
     En este cruce, también tiene la oportunidad de revisar historias de otros caminantes que completaron con éxito su travesía y que dejaron talladas en las piedras para que el viajero encuentre inspiración en sus decisiones y resultados.  
     `;
+  const chapterSystemMessage = new SystemMessage(
+    SystemMessagePrompt + ChapterGoal,
+  );
   const greeting = async (state: StateType) => {
     const prompt = ChatPromptTemplate.fromMessages([
-      new SystemMessage(SystemMessagePrompt + ChapterGoal),
+      chapterSystemMessage,
       [
-        'human',
+        'system',
         'Saluda al usuario {username} y explicale el objetivo de esta etapa de la aventura',
       ],
     ]);
@@ -278,10 +287,97 @@ export function chapter2GraphFactory(
     const response = await chain.invoke({ username: state.username });
     return { messages: [response] };
   };
+
+  const askForFocusArea = async (state: StateType) => {
+    const prompt = ChatPromptTemplate.fromMessages([
+      chapterSystemMessage,
+      ...state.messages,
+      [
+        'system',
+        `Pregúntale al usuario {nickname} cómo desea desarrollar su trabajo de grado.
+        Las únicas opciones son: Investigación, investigación-creación, 
+        diplomado, portafolio y pasantía.
+        
+        Si el usuario expresa duda o confusión con respecto a que decisión debería tomar puedes darle alguno de los siguientes consejos:
+        
+        Consejo 1:
+        “Recuerda que en la ruta del diseño no hay un solo camino recto: deberás iterar y adaptarte al terreno. Guarda energía para los ascensos de validación y los descensos de rediseño.” 
+
+        Consejo 2:
+        “Es común que debas ajustar tu idea inicial durante el semestre. Lo importante es no aferrarse a un plan que no se sostiene. Aprende a reformular sin perder la intención principal de tu proyecto.” 
+        `,
+      ],
+    ]);
+    const chain = prompt.pipe(llm.withConfig({ tags: [RESPONSE_NODE] }));
+    const response = await chain.invoke({ nickname: state.userNickname });
+    return { messages: [response] };
+  };
+
+  const validateFocusArea = async (message: string) => {
+    const prompt = ChatPromptTemplate.fromTemplate(`
+      Eres un analista que clasifica el área de enfoque de un estudiante del programa de Diseño Gráfico 
+      a partir de un mensaje en lenguaje natural.
+
+      Tu tarea es inferir **el área de enfoque elegida** por el estudiante, 
+      aunque no mencione el nombre exacto de la opción. 
+      Usa el contexto, sinónimos o expresiones equivalentes para decidir.
+
+      Los únicos valores posibles son:
+      - investigacion
+      - investigacion-creacion
+      - diplomado
+      - portafolio
+      - pasantia
+
+      Instrucciones importantes:
+      - Devuelve solo uno de los valores anteriores.
+      - Si no puedes determinar con confianza cuál aplica, si el usuario expresa no estar seguro de su decisión, o si el mensaje es un balbuceo, usa el literal \`null\` (sin comillas).
+      - Extrae el valor de forma semántica
+
+      Mensaje del usuario "{message}"
+      `);
+
+    const chain = prompt.pipe(
+      llm.withStructuredOutput(
+        z.object({
+          area: z
+            .enum([
+              'investigacion',
+              'investigacion-creacion',
+              'diplomado',
+              'portafolio',
+              'pasantia',
+            ])
+            .nullable()
+            .describe(
+              'El área de enfoque del diseño escogida por el usuario o el valor null',
+            ),
+        }),
+      ),
+    );
+    const response = await chain.invoke({ message });
+    const focusArea = response.area;
+    return focusArea;
+  };
+
+  const getFocusArea = async (state: StateType) => {
+    const response: string = interrupt('Get focus area from user');
+    const focusArea = await validateFocusArea(response);
+    const goto = focusArea === null ? 'askForFocusArea' : END;
+    console.debug('Focus area selected: ' + focusArea);
+    return new Command({
+      goto,
+      update: { messages: [new HumanMessage(response)] },
+    });
+  };
+
   const graphBuilder = new StateGraph(StateAnnotation)
     .addNode('greeting', greeting)
+    .addNode('askForFocusArea', askForFocusArea)
+    .addNode('getFocusArea', getFocusArea, { ends: [END, 'askForFocusArea'] })
     .addEdge(START, 'greeting')
-    .addEdge('greeting', END);
+    .addEdge('greeting', 'askForFocusArea')
+    .addEdge('askForFocusArea', 'getFocusArea');
   return graphBuilder.compile({ checkpointer });
 }
 
