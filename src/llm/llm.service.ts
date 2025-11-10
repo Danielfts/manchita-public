@@ -49,6 +49,7 @@ import {
 } from './graphs/gamified-agent';
 import { Command, CompiledStateGraph } from '@langchain/langgraph';
 import { RESPONSE_NODE } from './graphs/tags';
+import { chapter3GraphFactory } from './graphs/gamified-graphs.ts/ch3-graph';
 
 @Injectable()
 export class LlmService {
@@ -91,6 +92,10 @@ export class LlmService {
     this.gamifiedGraphs.set(
       2,
       chapter2GraphFactory(llm, vectorStore, checkPointer),
+    );
+    this.gamifiedGraphs.set(
+      3,
+      chapter3GraphFactory(llm, vectorStore, checkPointer),
     );
   }
 
