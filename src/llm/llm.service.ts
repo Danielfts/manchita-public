@@ -3,8 +3,6 @@ import { PDFLoader } from '@langchain/community/document_loaders/fs/pdf';
 import { PGVectorStore } from '@langchain/community/vectorstores/pgvector';
 import { Document } from '@langchain/core/documents';
 import {
-  AIMessage,
-  AIMessageChunk,
   BaseMessage,
   HumanMessage,
   isAIMessageChunk,
@@ -24,7 +22,6 @@ import {
   delay,
   filter,
   map,
-  merge,
   mergeMap,
   Observable,
   of,
@@ -34,12 +31,10 @@ import { IConfiguration } from 'src/config/configuration';
 import FileExtension from './file-extensions';
 import { stateGraphFactory } from './graphs/custom-agents';
 import { getLlmComponents } from './graphs/llm';
-import { reactAgentFactory } from './graphs/react-agent';
 import { plainToInstance } from 'class-transformer';
 import { FileListDto } from './file-list.dto';
 import { validateSync } from 'class-validator';
 import { DocumentListDto } from './document-list.dto';
-import { IterableReadableStream } from '@langchain/core/utils/stream';
 import { Interaction } from 'src/chats/dto/interaction';
 import { ReactionType } from 'src/chats/dto/reaction.dto';
 import {
@@ -47,9 +42,10 @@ import {
   chapter2GraphFactory,
   scriptReader,
 } from './graphs/gamified-agent';
-import { Command, CompiledStateGraph } from '@langchain/langgraph';
+import { Command } from '@langchain/langgraph';
 import { RESPONSE_NODE } from './graphs/tags';
 import { chapter3GraphFactory } from './graphs/gamified-graphs.ts/ch3-graph';
+import { chapter4GraphFactory } from './graphs/gamified-graphs.ts/ch4-graph';
 
 @Injectable()
 export class LlmService {
@@ -96,6 +92,10 @@ export class LlmService {
     this.gamifiedGraphs.set(
       3,
       chapter3GraphFactory(llm, vectorStore, checkPointer),
+    );
+    this.gamifiedGraphs.set(
+      4,
+      chapter4GraphFactory(llm, vectorStore, checkPointer),
     );
   }
 

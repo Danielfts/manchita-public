@@ -17,10 +17,7 @@ import {
   SystemMessage,
 } from '@langchain/core/messages';
 import { SystemMessagePrompt } from './system-prompt';
-import {
-  ChatMessagePromptTemplate,
-  ChatPromptTemplate,
-} from '@langchain/core/prompts';
+import { ChatPromptTemplate } from '@langchain/core/prompts';
 import { RESPONSE_NODE } from '../tags';
 import { pickRandomString } from '../utils';
 import { z } from 'zod';
