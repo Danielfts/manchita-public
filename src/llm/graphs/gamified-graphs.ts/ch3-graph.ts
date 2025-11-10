@@ -94,7 +94,9 @@ export function chapter3GraphFactory(
     const response = await chain.invoke([
       ...state.messages,
       new SystemMessage(`Pídele al usuario que reflexione sobre una posible 
-        estrategia que pueda usar para superar este contratiempo.`),
+        estrategia que pueda usar para superar este contratiempo. También 
+        pregúntale si le gustaría recibir un consejo desde tu experiencia como 
+        explorador`),
     ]);
     return { messages: [response] };
   };
@@ -126,9 +128,59 @@ export function chapter3GraphFactory(
     return response.satisfactory;
   };
 
-  const getUserStrategy = async (state: StateType) => {
-    const userMessage: string = interrupt("Get the user's pivot strategy");
+  const shouldGiveAdvice = async (message: string) => {
+    const prompt = ChatPromptTemplate.fromTemplate(`Determina si el usuario
+      quiere recibir un consejo.
+      Mensaje del usuario: {message}`);
+
+    const chain = prompt.pipe(
+      llm.withStructuredOutput(
+        z.object({
+          giveAdvice: z.boolean().describe(
+            `Verdadero si el usuario quiere recibir un consejo. 
+              Falso de lo contrario o si no es claro.`,
+          ),
+        }),
+      ),
+    );
+
+    const response = await chain.invoke({ message });
+    return response.giveAdvice;
+  };
+
+  const giveAdvice = async (state: StateType) => {
+    const advices = [
+      'Un buen aliado —que ya conoce los senderos, los atajos y los riesgos del terreno— puede ayudarte a ver lo que no está escrito en ningún manual. Escúchalo. Su experiencia puede ser la diferencia entre definir con claridad o perderte en una ruta equivocada.',
+      'No puedes resolverlo todo. Organiza tus ideas y delimita bien el enfoque del proyecto. La claridad conceptual te permitirá identificar con precisión qué investigar, qué diseñar y qué dejar fuera.',
+    ];
+    const lastHumanMsg = state.messages.at(-1);
+    if (!(lastHumanMsg instanceof HumanMessage)) {
+      throw new Error('Invalid state');
+    }
+    const chain = llm.withConfig({ tags: [RESPONSE_NODE] });
+    const response = await chain.invoke([
+      ChapterSystemMessage,
+      lastHumanMsg,
+      new SystemMessage(
+        `Dale un consejo al estudiante. Inspirate en los siguientes posibles consejos:
+        ${advices.join('\n')}`,
+      ),
+    ]);
+    return { messages: [response] };
+  };
+
+  const getUserStrategyOrGiveAdvice = async (state: StateType) => {
+    const userMessage: string = interrupt(
+      "Get the user's pivot strategy or give advice",
+    );
     const newMessages = [new HumanMessage(userMessage)];
+    const giveAdvice = await shouldGiveAdvice(userMessage);
+    if (giveAdvice) {
+      return new Command({
+        goto: 'giveAdvice',
+        update: { messages: newMessages },
+      });
+    }
     const satisfactory = await validateStrategy(state.setback, userMessage);
     const goto = satisfactory ? 'congratulateUser' : 'askUserForStrategy';
 
@@ -154,12 +206,14 @@ export function chapter3GraphFactory(
   const graphBuilder = new StateGraph(StateAnnotation)
     .addNode('chapterIntro', chapterIntro)
     .addNode('askUserForStrategy', askUserForStrategy)
-    .addNode('getUserStrategy', getUserStrategy, {
-      ends: ['askUserForStrategy', 'congratulateUser'],
+    .addNode('getUserStrategy', getUserStrategyOrGiveAdvice, {
+      ends: ['askUserForStrategy', 'congratulateUser', 'giveAdvice'],
     })
     .addNode('congratulateUser', congratulateUser, { ends: [END] })
+    .addNode('giveAdvice', giveAdvice)
     .addEdge(START, 'chapterIntro')
     .addEdge('chapterIntro', 'askUserForStrategy')
-    .addEdge('askUserForStrategy', 'getUserStrategy');
+    .addEdge('askUserForStrategy', 'getUserStrategy')
+    .addEdge('giveAdvice', 'askUserForStrategy');
   return graphBuilder.compile({ checkpointer });
 }
