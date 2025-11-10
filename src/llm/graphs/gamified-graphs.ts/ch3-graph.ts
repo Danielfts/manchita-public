@@ -10,12 +10,17 @@ import { PostgresSaver } from '@langchain/langgraph-checkpoint-postgres';
 import { AzureChatOpenAI } from '@langchain/openai';
 import { StateAnnotation, StateType } from './graph-state';
 import {
+  AIMessage,
+  AIMessageChunk,
   BaseMessage,
   HumanMessage,
   SystemMessage,
 } from '@langchain/core/messages';
 import { SystemMessagePrompt } from './system-prompt';
-import { ChatPromptTemplate } from '@langchain/core/prompts';
+import {
+  ChatMessagePromptTemplate,
+  ChatPromptTemplate,
+} from '@langchain/core/prompts';
 import { RESPONSE_NODE } from '../tags';
 import { pickRandomString } from '../utils';
 import { z } from 'zod';
@@ -64,29 +69,76 @@ export function chapter3GraphFactory(
     const nickname = state.userNickname || state.username;
     const chain = llm.withConfig({ tags: [RESPONSE_NODE] });
     const responses: BaseMessage[] = [];
-    const randomSetback = pickRandomString(setbacks)!;
     responses.push(
       await chain.invoke([
         ChapterSystemMessage,
         new SystemMessage(
           `Llevas horas caminando con el usuario ${nickname}. Descríbele el lugar en
-        el que se encuentran caminando. El clima aún no ha cambiado, pero le adviertes
-        al usuario que esté atento a posibles cambios extraños. Pregúntale al final
-        si se siente listo para continuar.`,
+          el que se encuentran caminando. El clima aún no ha cambiado, pero le adviertes
+          al usuario que esté atento a posibles cambios extraños. Pregúntale al final
+          si se siente listo para continuar.`,
         ),
       ]),
     );
-    responses.push(
-      await chain.invoke([
-        ChapterSystemMessage,
-        ...responses,
-        new SystemMessage(
-          `De repente ocurre lo temido. Debes explicarle el contratiempo al 
-          usuario: ${randomSetback}. Aún no incentives al usuario a reflexionar sobre una posible solución. Limitate exclusivamente a describit el contratiempo`,
-        ),
-      ]),
+    return { messages: responses };
+  };
+
+  const waitForUser = async (state: StateType) => {
+    const messages = state.messages;
+    const lastHumanMessage = messages.at(-1)!;
+    const firstAiMessage = messages
+      .filter((i) => i instanceof AIMessageChunk || i instanceof AIMessage)
+      .at(0)!;
+    const chain = llm.withConfig({ tags: [RESPONSE_NODE] });
+    const response = await chain.invoke([
+      ChapterSystemMessage,
+      firstAiMessage,
+      lastHumanMessage,
+      new SystemMessage(`Tranquiliza al usuario y dile que lo esperaras hasta 
+        que esté listo`),
+    ]);
+    return { messages: [response] };
+  };
+
+  const validateIsReady = async (message: string) => {
+    const prompt = ChatPromptTemplate.fromTemplate(`
+      Determina si el usuario está listo para continuar en base a su mensaje.
+      Mensaje del usuario: {message}
+      `);
+    const chain = prompt.pipe(
+      llm.withStructuredOutput(
+        z.object({
+          isReady: z.boolean()
+            .describe(`true si el usuario expresa estar listo para continuar. 
+              false de lo contrario o si no es claro.`),
+        }),
+      ),
     );
-    return { messages: responses, setback: randomSetback };
+    return (await chain.invoke({ message })).isReady;
+  };
+
+  const getUserIsReady = async (state: StateType) => {
+    const userMsg = interrupt('Wait for user to be ready');
+    const isReady = await validateIsReady(userMsg);
+    const goto = isReady ? 'announceSetback' : 'waitForUser';
+    return new Command({
+      goto,
+      update: { messages: [new HumanMessage(userMsg)] },
+    });
+  };
+
+  const announceSetback = async (state: StateType) => {
+    const randomSetback = pickRandomString(setbacks)!;
+    const chain = llm.withConfig({ tags: [RESPONSE_NODE] });
+    const response = await chain.invoke([
+      ChapterSystemMessage,
+      ...state.messages,
+      new SystemMessage(
+        `De repente ocurre lo temido. Debes explicarle el contratiempo al 
+        usuario: ${randomSetback}. Aún no incentives al usuario a reflexionar sobre una posible solución ni le preguntes que deberían hacer. Limitate exclusivamente a describir el contratiempo`,
+      ),
+    ]);
+    return { messages: [response], setback: randomSetback };
   };
 
   const askUserForStrategy = async (state: StateType) => {
@@ -130,7 +182,7 @@ export function chapter3GraphFactory(
 
   const shouldGiveAdvice = async (message: string) => {
     const prompt = ChatPromptTemplate.fromTemplate(`Determina si el usuario
-      quiere recibir un consejo.
+      está pidiendo explícitamente recibir un consejo.
       Mensaje del usuario: {message}`);
 
     const chain = prompt.pipe(
@@ -205,6 +257,11 @@ export function chapter3GraphFactory(
 
   const graphBuilder = new StateGraph(StateAnnotation)
     .addNode('chapterIntro', chapterIntro)
+    .addNode('getUserIsReady', getUserIsReady, {
+      ends: ['waitForUser', 'announceSetback'],
+    })
+    .addNode('waitForUser', waitForUser)
+    .addNode('announceSetback', announceSetback)
     .addNode('askUserForStrategy', askUserForStrategy)
     .addNode('getUserStrategy', getUserStrategyOrGiveAdvice, {
       ends: ['askUserForStrategy', 'congratulateUser', 'giveAdvice'],
@@ -212,8 +269,11 @@ export function chapter3GraphFactory(
     .addNode('congratulateUser', congratulateUser, { ends: [END] })
     .addNode('giveAdvice', giveAdvice)
     .addEdge(START, 'chapterIntro')
-    .addEdge('chapterIntro', 'askUserForStrategy')
+    .addEdge('chapterIntro', 'getUserIsReady')
+    .addEdge('waitForUser', 'getUserIsReady')
+    .addEdge('announceSetback', 'askUserForStrategy')
     .addEdge('askUserForStrategy', 'getUserStrategy')
-    .addEdge('giveAdvice', 'askUserForStrategy');
+    .addEdge('giveAdvice', 'askUserForStrategy')
+    .addEdge('congratulateUser', END);
   return graphBuilder.compile({ checkpointer });
 }
