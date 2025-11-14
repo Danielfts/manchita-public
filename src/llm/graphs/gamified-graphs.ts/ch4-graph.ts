@@ -6,13 +6,20 @@ import {
   HumanMessage,
   SystemMessage,
 } from '@langchain/core/messages';
-import { START, StateGraph } from '@langchain/langgraph';
+import {
+  Command,
+  END,
+  interrupt,
+  START,
+  StateGraph,
+} from '@langchain/langgraph';
 import { PostgresSaver } from '@langchain/langgraph-checkpoint-postgres';
 import { AzureChatOpenAI } from '@langchain/openai';
 import { StateAnnotation, StateType } from './graph-state';
 import { SystemMessagePrompt } from './system-prompt';
 import { RESPONSE_NODE } from '../tags';
 import { ChatPromptTemplate } from '@langchain/core/prompts';
+import z from 'zod';
 
 const ChapterPrompt = `
 Nombre del capítulo: Capítulo 4: Mirador de mapeo
@@ -47,8 +54,62 @@ export function chapter4GraphFactory(
     return { messages: [response] };
   };
 
+  const askForTopics = async (state: StateType) => {
+    const prompt = ChatPromptTemplate.fromMessages([
+      ChapterSystemMessage,
+      ...state.messages,
+      [
+        'system',
+        `Ahora que le has explicado al usuario el Mirador de Mapeo, pregúntale cuáles son los temas, ideas recurrentes, intereses personales, comunidades, referentes visuales, autores, e incluso palabras que le gustaría explorar para su proyecto de grado. Pídele que 
+        escriba al menos 5 temas o ideas.`,
+      ],
+    ]);
+    const chain = prompt.pipe(llm.withConfig({ tags: [RESPONSE_NODE] }));
+    const response = await chain.invoke({});
+    return { messages: [response] };
+  };
+
+  const validateTopics = async (message: string, currentTopics: string[]) => {
+    const prompt = ChatPromptTemplate.fromTemplate(`
+      Eres un extractor de temas, ideas y conceptos que son útiles para el proyecto de grado en diseño del estudiante. Toma el siguiente mensaje en lenguaje natural del usuario y extrae una lista de frases que encapsulen estos conceptos expresados por el usuario.
+      Los conceptos pueden ser temas, ideas recurrentes, intereses personales, comunidades, referentes visuales, autores, e incluso palabras individuales. No incluyas en la extracción balbuceos, o cosas vacías como "nada" o "no sé". 
+
+      Mensaje del usuario: {message}
+      `);
+    const chain = prompt.pipe(
+      llm.withStructuredOutput(
+        z.object({
+          topicsAndIdeas: z
+            .array(z.string())
+            .describe(
+              'Lista de temas e ideas de interés para el proyecto de grado del usuario',
+            ),
+        }),
+      ),
+    );
+    return (await chain.invoke({ message })).topicsAndIdeas;
+  };
+
+  const getTopics = async (state: StateType) => {
+    const humanResponse = interrupt('Get the user topics');
+    const topics = await validateTopics(humanResponse, []);
+    console.debug(topics);
+    const goto = topics.length > 0 ? END : 'askForTopics';
+    return new Command({
+      goto,
+      update: {
+        messages: [new HumanMessage(humanResponse)],
+      },
+    });
+  };
+
   const graphBuilder = new StateGraph(StateAnnotation)
     .addNode('chapterIntro', chapterIntro)
-    .addEdge(START, 'chapterIntro');
+    .addNode('askForTopics', askForTopics)
+    .addNode('getTopics', getTopics, { ends: [END, 'askForTopics'] })
+    .addEdge(START, 'chapterIntro')
+    .addEdge('chapterIntro', 'askForTopics')
+    .addEdge('askForTopics', 'getTopics');
+
   return graphBuilder.compile({ checkpointer });
 }
