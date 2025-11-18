@@ -6,6 +6,7 @@ import {
   HumanMessage,
   SystemMessage,
 } from '@langchain/core/messages';
+import { ChatPromptTemplate } from '@langchain/core/prompts';
 import {
   Command,
   END,
@@ -15,11 +16,11 @@ import {
 } from '@langchain/langgraph';
 import { PostgresSaver } from '@langchain/langgraph-checkpoint-postgres';
 import { AzureChatOpenAI } from '@langchain/openai';
+import { providerStrategy, toolStrategy, createAgent } from 'langchain';
+import z from 'zod';
+import { RESPONSE_NODE } from '../tags';
 import { StateAnnotation, StateType } from './graph-state';
 import { SystemMessagePrompt } from './system-prompt';
-import { RESPONSE_NODE } from '../tags';
-import { ChatPromptTemplate } from '@langchain/core/prompts';
-import z from 'zod';
 
 const ChapterPrompt = `
 Nombre del capítulo: Capítulo 4: Mirador de mapeo
@@ -70,10 +71,8 @@ export function chapter4GraphFactory(
   };
 
   const validateTopics = async (message: string, currentTopics: string[]) => {
-    const prompt = ChatPromptTemplate.fromMessages([
-      [
-        'developer',
-        `
+    const messages = [
+      new SystemMessage(`
       # Identidad
       Eres un analizador semántico especializado en proyectos de grado de diseño.
 
@@ -97,7 +96,7 @@ export function chapter4GraphFactory(
       Ignora respuestas vacías o evasivas como “no sé”, “nada”, “x”, “asdf”, etc.
       Si el mensaje no contiene conceptos válidos, devuelve una lista vacía: [].
       El resultado debe ser estrictamente un array JSON.
-      
+
       # Ejemplos
       <user_message id="example-1">
       Estoy explorando la relación entre la arquitectura brutalista y la percepción emocional en espacios públicos.
@@ -107,7 +106,6 @@ export function chapter4GraphFactory(
       ["arquitectura brutalista", "percepción emocional", "espacios públicos"]
       </assistant_response>
 
-
       <user_message id="example-2">
       Me interesa trabajar con referencias de Bauhaus y diseño tipográfico modular.
       </user_message>
@@ -115,7 +113,6 @@ export function chapter4GraphFactory(
       <assistant_response id="example-2">
       ["Bauhaus", "diseño tipográfico modular"]
       </assistant_response>
-
 
       <user_message id="example-3">
       asdfgh nada de ideas hoy la verdad.
@@ -125,7 +122,6 @@ export function chapter4GraphFactory(
       []
       </assistant_response>
 
-
       <user_message id="example-4">
       Quiero investigar cómo la cultura del skate influye en el diseño de identidad visual urbana.
       </user_message>
@@ -133,7 +129,6 @@ export function chapter4GraphFactory(
       <assistant_response id="example-4">
       ["cultura del skate", "diseño de identidad visual urbana"]
       </assistant_response>
-
 
       <user_message id="example-5">
       Estoy pensando en trabajar con collage digital y referentes de arte pop.
@@ -143,7 +138,6 @@ export function chapter4GraphFactory(
       ["collage digital", "arte pop"]
       </assistant_response>
 
-
       <user_message id="example-6">
       No sé, cualquier cosa está bien.
       </user_message>
@@ -152,7 +146,6 @@ export function chapter4GraphFactory(
       []
       </assistant_response>
 
-
       <user_message id="example-7">
       Me interesa la fotografía documental y el trabajo de Vivian Maier.
       </user_message>
@@ -160,7 +153,7 @@ export function chapter4GraphFactory(
       <assistant_response id="example-7">
       ["fotografía documental", "Vivian Maier"]
       </assistant_response>
-      
+
       <user_message id="example-8">
       adsñfj, asdfoiqwmcx, apoiqwedof
       </user_message>
@@ -169,7 +162,6 @@ export function chapter4GraphFactory(
       []
       </assistant_response>
 
-
       <user_message id="example-9">
       eeeee, adaaaaaa , nonooonononooafsdjfl**?:
       </user_message>
@@ -177,10 +169,9 @@ export function chapter4GraphFactory(
       <assistant_response id="example-9">
       []
       </assistant_response>
-      `,
-      ],
-      ['user', 'Extrae los conceptos clave de este texto: {message}'],
-    ]);
+      `),
+      new HumanMessage(`Extrae los conceptos clave de este texto: ${message}`),
+    ];
     const schema = z.object({
       topicsAndIdeas: z
         .array(
@@ -197,8 +188,12 @@ export function chapter4GraphFactory(
           'Lista de temas e ideas de interés para el proyecto de grado del usuario',
         ),
     });
-    const chain = prompt.pipe(llm.withStructuredOutput(schema));
-    return (await chain.invoke({ message })).topicsAndIdeas;
+    const agent = createAgent({
+      model: llm,
+      responseFormat: providerStrategy(schema),
+    });
+    const result = await agent.invoke({ messages });
+    return result.structuredResponse.topicsAndIdeas;
   };
 
   const getTopics = async (state: StateType) => {
