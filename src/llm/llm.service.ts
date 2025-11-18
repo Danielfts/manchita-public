@@ -3,9 +3,9 @@ import { PDFLoader } from '@langchain/community/document_loaders/fs/pdf';
 import { PGVectorStore } from '@langchain/community/vectorstores/pgvector';
 import { Document } from '@langchain/core/documents';
 import {
+  AIMessageChunk,
   BaseMessage,
   HumanMessage,
-  isAIMessageChunk,
   ToolMessage,
 } from '@langchain/core/messages';
 import { RecursiveCharacterTextSplitter } from '@langchain/textsplitters';
@@ -326,7 +326,10 @@ export class LlmService {
         if (stepType === 'messages') {
           const [chunk, metadata] = stepData;
           if (
-            !(isAIMessageChunk(chunk) && metadata.tags.includes(RESPONSE_NODE))
+            !(
+              AIMessageChunk.isInstance(chunk) &&
+              metadata.tags.includes(RESPONSE_NODE)
+            )
           )
             return false;
         }

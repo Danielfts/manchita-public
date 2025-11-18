@@ -64,18 +64,21 @@ export function chapter3GraphFactory(
 ) {
   const chapterIntro = async (state: StateType) => {
     const nickname = state.userNickname || state.username;
-    const chain = llm.withConfig({ tags: [RESPONSE_NODE] });
+    const chain = llm;
     const responses: BaseMessage[] = [];
     responses.push(
-      await chain.invoke([
-        ChapterSystemMessage,
-        new SystemMessage(
-          `Llevas horas caminando con el usuario ${nickname}. Descríbele el lugar en
+      await chain.invoke(
+        [
+          ChapterSystemMessage,
+          new SystemMessage(
+            `Llevas horas caminando con el usuario ${nickname}. Descríbele el lugar en
           el que se encuentran caminando. El clima aún no ha cambiado, pero le adviertes
           al usuario que esté atento a posibles cambios extraños. Pregúntale al final
           si se siente listo para continuar.`,
-        ),
-      ]),
+          ),
+        ],
+        { tags: [RESPONSE_NODE] },
+      ),
     );
     return { messages: responses };
   };
@@ -86,14 +89,17 @@ export function chapter3GraphFactory(
     const firstAiMessage = messages
       .filter((i) => i instanceof AIMessageChunk || i instanceof AIMessage)
       .at(0)!;
-    const chain = llm.withConfig({ tags: [RESPONSE_NODE] });
-    const response = await chain.invoke([
-      ChapterSystemMessage,
-      firstAiMessage,
-      lastHumanMessage,
-      new SystemMessage(`Tranquiliza al usuario y dile que lo esperaras hasta 
+    const chain = llm;
+    const response = await chain.invoke(
+      [
+        ChapterSystemMessage,
+        firstAiMessage,
+        lastHumanMessage,
+        new SystemMessage(`Tranquiliza al usuario y dile que lo esperaras hasta 
         que esté listo`),
-    ]);
+      ],
+      { tags: [RESPONSE_NODE] },
+    );
     return { messages: [response] };
   };
 
@@ -126,27 +132,33 @@ export function chapter3GraphFactory(
 
   const announceSetback = async (state: StateType) => {
     const randomSetback = pickRandomString(setbacks)!;
-    const chain = llm.withConfig({ tags: [RESPONSE_NODE] });
-    const response = await chain.invoke([
-      ChapterSystemMessage,
-      ...state.messages,
-      new SystemMessage(
-        `De repente ocurre lo temido. Debes explicarle el contratiempo al 
+    const chain = llm;
+    const response = await chain.invoke(
+      [
+        ChapterSystemMessage,
+        ...state.messages,
+        new SystemMessage(
+          `De repente ocurre lo temido. Debes explicarle el contratiempo al 
         usuario: ${randomSetback}. Aún no incentives al usuario a reflexionar sobre una posible solución ni le preguntes que deberían hacer. Limitate exclusivamente a describir el contratiempo`,
-      ),
-    ]);
+        ),
+      ],
+      { tags: [RESPONSE_NODE] },
+    );
     return { messages: [response], setback: randomSetback };
   };
 
   const askUserForStrategy = async (state: StateType) => {
-    const chain = llm.withConfig({ tags: [RESPONSE_NODE] });
-    const response = await chain.invoke([
-      ...state.messages,
-      new SystemMessage(`Pídele al usuario que reflexione sobre una posible 
+    const chain = llm;
+    const response = await chain.invoke(
+      [
+        ...state.messages,
+        new SystemMessage(`Pídele al usuario que reflexione sobre una posible 
         estrategia que pueda usar para superar este contratiempo. También 
         pregúntale si le gustaría recibir un consejo desde tu experiencia como 
         explorador`),
-    ]);
+      ],
+      { tags: [RESPONSE_NODE] },
+    );
     return { messages: [response] };
   };
 
@@ -206,15 +218,18 @@ export function chapter3GraphFactory(
     if (!(lastHumanMsg instanceof HumanMessage)) {
       throw new Error('Invalid state');
     }
-    const chain = llm.withConfig({ tags: [RESPONSE_NODE] });
-    const response = await chain.invoke([
-      ChapterSystemMessage,
-      lastHumanMsg,
-      new SystemMessage(
-        `Dale un consejo al estudiante. Inspirate en los siguientes posibles consejos:
+    const chain = llm;
+    const response = await chain.invoke(
+      [
+        ChapterSystemMessage,
+        lastHumanMsg,
+        new SystemMessage(
+          `Dale un consejo al estudiante. Inspirate en los siguientes posibles consejos:
         ${advices.join('\n')}`,
-      ),
-    ]);
+        ),
+      ],
+      { tags: [RESPONSE_NODE] },
+    );
     return { messages: [response] };
   };
 
@@ -241,14 +256,15 @@ export function chapter3GraphFactory(
 
   const congratulateUser = async (state: StateType) => {
     // The user's strategy message was appended to state.messages by the previous command.
-    const response = await llm
-      .withConfig({ tags: [RESPONSE_NODE] })
-      .invoke([
+    const response = await llm.invoke(
+      [
         ...state.messages,
         new SystemMessage(
           `La estrategia que el usuario ha planteado para superar el contratiempo se considera satisfactoria. Felicítalo por su capacidad de adaptación y explícale cómo esta habilidad es crucial en su proceso académico y profesional. Anímalo a seguir adelante con confianza.`,
         ),
-      ]);
+      ],
+      { tags: [RESPONSE_NODE] },
+    );
     return { messages: [response] };
   };
 

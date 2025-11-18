@@ -48,10 +48,13 @@ export function chapter4GraphFactory(
         `Acabas de llegar con el usuario {nickname} al Mirador de Mapeo. Explícale al usuario el lugar en el que están. Solo limitate a describir el mirador, no le expliques el objetivo de la parada al usuario aún.`,
       ],
     ]);
-    const chain = prompt.pipe(llm.withConfig({ tags: [RESPONSE_NODE] }));
-    const response = await chain.invoke({
-      nickname: state.userNickname || state.username,
-    });
+    const chain = prompt.pipe(llm);
+    const response = await chain.invoke(
+      {
+        nickname: state.userNickname || state.username,
+      },
+      { tags: [RESPONSE_NODE] },
+    );
     return { messages: [response] };
   };
 
@@ -65,8 +68,8 @@ export function chapter4GraphFactory(
         escriba al menos 5 temas o ideas.`,
       ],
     ]);
-    const chain = prompt.pipe(llm.withConfig({ tags: [RESPONSE_NODE] }));
-    const response = await chain.invoke({});
+    const chain = prompt.pipe(llm);
+    const response = await chain.invoke({}, { tags: [RESPONSE_NODE] });
     return { messages: [response] };
   };
 

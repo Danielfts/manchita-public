@@ -42,10 +42,13 @@ export function chapter1GraphFactory(
         No lo saludes, el usuario ya fue saludado previamente.`,
       ],
     ]);
-    const chain = prompt.pipe(llm.withConfig({ tags: [RESPONSE_NODE] }));
-    const aiResponse = await chain.invoke({
-      username,
-    });
+    const chain = prompt.pipe(llm);
+    const aiResponse = await chain.invoke(
+      {
+        username,
+      },
+      { tags: [RESPONSE_NODE] },
+    );
 
     return { messages: [aiResponse] };
   };
@@ -124,11 +127,14 @@ export function chapter1GraphFactory(
         preferido es {nickname} y expresa el gusto que te da conocerle.`,
       ],
     ]);
-    const pipe = prompt.pipe(llm.withConfig({ tags: [RESPONSE_NODE] }));
-    const response = await pipe.invoke({
-      username: state.username,
-      nickname: state.userNickname,
-    });
+    const pipe = prompt.pipe(llm);
+    const response = await pipe.invoke(
+      {
+        username: state.username,
+        nickname: state.userNickname,
+      },
+      { tags: [RESPONSE_NODE] },
+    );
     return { messages: [response] };
   };
 
@@ -142,10 +148,13 @@ export function chapter1GraphFactory(
         como diseñador. No lo saludes, el usuario ya fué saludado.`,
       ],
     ]);
-    const pipe = prompt.pipe(llm.withConfig({ tags: [RESPONSE_NODE] }));
-    const response = await pipe.invoke({
-      nickname: state.userNickname,
-    });
+    const pipe = prompt.pipe(llm);
+    const response = await pipe.invoke(
+      {
+        nickname: state.userNickname,
+      },
+      { tags: [RESPONSE_NODE] },
+    );
     return { messages: [response] };
   };
 
@@ -208,11 +217,14 @@ export function chapter1GraphFactory(
       Habilidades del usuario: {skills}
       `,
     ]);
-    const chain = prompt.pipe(llm.withConfig({ tags: [RESPONSE_NODE] }));
-    const response = await chain.invoke({
-      nickname: state.userNickname,
-      skills: JSON.stringify(state.skills),
-    });
+    const chain = prompt.pipe(llm);
+    const response = await chain.invoke(
+      {
+        nickname: state.userNickname,
+        skills: JSON.stringify(state.skills),
+      },
+      { tags: [RESPONSE_NODE] },
+    );
     return { messages: [response] };
   };
 
@@ -266,8 +278,11 @@ export function chapter2GraphFactory(
         'Saluda al usuario {username} y explicale el objetivo de esta etapa de la aventura',
       ],
     ]);
-    const chain = prompt.pipe(llm.withConfig({ tags: [RESPONSE_NODE] }));
-    const response = await chain.invoke({ username: state.username });
+    const chain = prompt.pipe(llm);
+    const response = await chain.invoke(
+      { username: state.username },
+      { tags: [RESPONSE_NODE] },
+    );
     return { messages: [response] };
   };
 
@@ -294,8 +309,11 @@ export function chapter2GraphFactory(
         `,
       ],
     ]);
-    const chain = prompt.pipe(llm.withConfig({ tags: [RESPONSE_NODE] }));
-    const response = await chain.invoke({ nickname: state.userNickname });
+    const chain = prompt.pipe(llm);
+    const response = await chain.invoke(
+      { nickname: state.userNickname },
+      { tags: [RESPONSE_NODE] },
+    );
     return { messages: [response] };
   };
 
@@ -423,10 +441,13 @@ export function chapter2GraphFactory(
         `,
       ],
     ]);
-    const chain = prompt.pipe(llm.withConfig({ tags: [RESPONSE_NODE] }));
-    const response = await chain.invoke({
-      nickname: state.userNickname || state.username,
-    });
+    const chain = prompt.pipe(llm);
+    const response = await chain.invoke(
+      {
+        nickname: state.userNickname || state.username,
+      },
+      { tags: [RESPONSE_NODE] },
+    );
     return { messages: [response] };
   };
 

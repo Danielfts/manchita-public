@@ -274,9 +274,7 @@ export function stateGraphFactory(
   }
 
   const queryOrRespond = async (state: typeof StateAnnotation.State) => {
-    const llmWithTools = llm
-      .bindTools([retrieveTool])
-      .withConfig({ tags: [RESPONSE_NODE] });
+    const llmWithTools = llm.bindTools([retrieveTool]);
     const conversationMessages = state.messages.filter(
       (msg) =>
         msg instanceof HumanMessage ||
@@ -288,7 +286,9 @@ export function stateGraphFactory(
       new SystemMessage(SYSTEM_MESSAGE),
       ...conversationMessages,
     ];
-    const response = await llmWithTools.invoke(messages);
+    const response = await llmWithTools.invoke(messages, {
+      tags: [RESPONSE_NODE],
+    });
     return { messages: [response] };
   };
 
@@ -323,9 +323,7 @@ export function stateGraphFactory(
       ...conversationMessages,
     ];
     // Run
-    const response = await llm
-      .withConfig({ tags: [RESPONSE_NODE] })
-      .invoke(prompt);
+    const response = await llm.invoke(prompt, { tags: [RESPONSE_NODE] });
     return { messages: [response] };
   };
 
