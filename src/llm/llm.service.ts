@@ -238,7 +238,10 @@ export class LlmService {
         } else if (stepType === 'messages') {
           const [chunk, metadata] = stepData;
           if (
-            !(isAIMessageChunk(chunk) && metadata.tags.includes(RESPONSE_NODE))
+            !(
+              AIMessageChunk.isInstance(chunk) &&
+              metadata.tags.includes(RESPONSE_NODE)
+            )
           )
             return false;
         }
