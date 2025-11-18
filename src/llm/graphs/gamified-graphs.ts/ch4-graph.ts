@@ -70,23 +70,134 @@ export function chapter4GraphFactory(
   };
 
   const validateTopics = async (message: string, currentTopics: string[]) => {
-    const prompt = ChatPromptTemplate.fromTemplate(`
-      Eres un extractor de temas, ideas y conceptos que son útiles para el proyecto de grado en diseño del estudiante. Toma el siguiente mensaje en lenguaje natural del usuario y extrae una lista de frases que encapsulen estos conceptos expresados por el usuario.
-      Los conceptos pueden ser temas, ideas recurrentes, intereses personales, comunidades, referentes visuales, autores, e incluso palabras individuales. No incluyas en la extracción balbuceos, o cosas vacías como "nada" o "no sé". 
+    const prompt = ChatPromptTemplate.fromMessages([
+      [
+        'developer',
+        `
+      # Identidad
+      Eres un analizador semántico especializado en proyectos de grado de diseño.
 
-      Mensaje del usuario: {message}
-      `);
-    const chain = prompt.pipe(
-      llm.withStructuredOutput(
-        z.object({
-          topicsAndIdeas: z
-            .array(z.string())
-            .describe(
-              'Lista de temas e ideas de interés para el proyecto de grado del usuario',
-            ),
-        }),
-      ),
-    );
+      # Instrucciones
+      Tu tarea es extraer únicamente conceptos válidos del mensaje del usuario y devolverlos como una lista JSON de strings, sin texto adicional.
+
+      Los conceptos válidos incluyen:
+      temas
+      ideas recurrentes
+      intereses personales
+      comunidades o grupos
+      referentes visuales
+      autores
+      estilos artísticos o de diseño
+      palabras individuales significativas
+      cualquier elemento que aporte valor conceptual al proyecto
+
+      Reglas estrictas:
+      No generes conceptos que no aparezcan o no estén implícitos en el mensaje.
+      No inventes palabras ni incluyas texto sin sentido, balbuceos o cadenas aleatorias.
+      Ignora respuestas vacías o evasivas como “no sé”, “nada”, “x”, “asdf”, etc.
+      Si el mensaje no contiene conceptos válidos, devuelve una lista vacía: [].
+      El resultado debe ser estrictamente un array JSON.
+      
+      # Ejemplos
+      <user_message id="example-1">
+      Estoy explorando la relación entre la arquitectura brutalista y la percepción emocional en espacios públicos.
+      </user_message>
+
+      <assistant_response id="example-1">
+      ["arquitectura brutalista", "percepción emocional", "espacios públicos"]
+      </assistant_response>
+
+
+      <user_message id="example-2">
+      Me interesa trabajar con referencias de Bauhaus y diseño tipográfico modular.
+      </user_message>
+
+      <assistant_response id="example-2">
+      ["Bauhaus", "diseño tipográfico modular"]
+      </assistant_response>
+
+
+      <user_message id="example-3">
+      asdfgh nada de ideas hoy la verdad.
+      </user_message>
+
+      <assistant_response id="example-3">
+      []
+      </assistant_response>
+
+
+      <user_message id="example-4">
+      Quiero investigar cómo la cultura del skate influye en el diseño de identidad visual urbana.
+      </user_message>
+
+      <assistant_response id="example-4">
+      ["cultura del skate", "diseño de identidad visual urbana"]
+      </assistant_response>
+
+
+      <user_message id="example-5">
+      Estoy pensando en trabajar con collage digital y referentes de arte pop.
+      </user_message>
+
+      <assistant_response id="example-5">
+      ["collage digital", "arte pop"]
+      </assistant_response>
+
+
+      <user_message id="example-6">
+      No sé, cualquier cosa está bien.
+      </user_message>
+
+      <assistant_response id="example-6">
+      []
+      </assistant_response>
+
+
+      <user_message id="example-7">
+      Me interesa la fotografía documental y el trabajo de Vivian Maier.
+      </user_message>
+
+      <assistant_response id="example-7">
+      ["fotografía documental", "Vivian Maier"]
+      </assistant_response>
+      
+      <user_message id="example-8">
+      adsñfj, asdfoiqwmcx, apoiqwedof
+      </user_message>
+
+      <assistant_response id="example-8">
+      []
+      </assistant_response>
+
+
+      <user_message id="example-9">
+      eeeee, adaaaaaa , nonooonononooafsdjfl**?:
+      </user_message>
+
+      <assistant_response id="example-9">
+      []
+      </assistant_response>
+      `,
+      ],
+      ['user', 'Extrae los conceptos clave de este texto: {message}'],
+    ]);
+    const schema = z.object({
+      topicsAndIdeas: z
+        .array(
+          z.string().describe(
+            `Un concepto clave o término en español o inglés. Debe ser: significativo, 2+ palabras
+              si es posible. 
+              NO palabras de relleno
+              NO pronombres
+              NO palabras genéricas
+              NO cadenas de texto basura`,
+          ),
+        )
+        .describe(
+          'Lista de temas e ideas de interés para el proyecto de grado del usuario',
+        ),
+    });
+    const chain = prompt.pipe(llm.withStructuredOutput(schema));
     return (await chain.invoke({ message })).topicsAndIdeas;
   };
 
