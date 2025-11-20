@@ -21,6 +21,7 @@ import z from 'zod';
 import { RESPONSE_NODE } from '../tags';
 import { StateAnnotation, StateType } from './graph-state';
 import { SystemMessagePrompt } from './system-prompt';
+import { stateGraphFactory } from '../custom-agents';
 
 const ChapterPrompt = `
 Nombre del capítulo: Capítulo 4: Mirador de mapeo
@@ -100,7 +101,7 @@ export function chapter4GraphFactory(
       palabras individuales significativas
       cualquier elemento que aporte valor conceptual al proyecto
 
-      Reglas estrictas:
+      # Reglas estrictas:
       No generes conceptos que no aparezcan o no estén implícitos en el mensaje.
       No inventes palabras ni incluyas texto sin sentido, balbuceos o cadenas aleatorias.
       Ignora respuestas vacías o evasivas como “no sé”, “nada”, “x”, “asdf”, etc.
@@ -209,8 +210,9 @@ export function chapter4GraphFactory(
   const getTopics = async (state: StateType) => {
     const humanResponse = interrupt('Get the user topics');
     const topics = await validateTopics(humanResponse, state.topics);
-    console.debug(topics);
-    const goto = topics.length >= 5 ? 'acknowledgeTopics' : 'askForTopics';
+    const allTopics = [...state.topics, ...topics];
+    console.debug('Topics identified', allTopics);
+    const goto = allTopics.length >= 5 ? 'acknowledgeTopics' : 'askForTopics';
     return new Command({
       goto,
       update: {
@@ -224,14 +226,7 @@ export function chapter4GraphFactory(
     const promptTemplate = ChatPromptTemplate.fromTemplate(`
       Reconoce los conceptos que ha identificado el usuario y haz un comentario 
       sobre estos y cómo puede relacionarlos con el proyecto de grado. 
-      Luego motiva al estudiante a construir conexiones entre estos conceptos.
-      Invítalo a reflexionar sobre las siguientes preguntas:
-        + ¿Qué tienen en común estas ideas?
-        +	¿Cuál podría ser la causa o consecuencia de una respecto a otra?
-        +	¿Qué concepto las atraviesa a todas?
-      Conceptos extraídos a partir de las ideas del usuario:
-      {topics}
-
+      No le preguntes al usuario si quiere agregar más temas ni le sugieras que puede agregar más temas.
       `);
     const prompt = await promptTemplate.invoke({
       topics: state.topics.join('\n'),
@@ -247,15 +242,217 @@ export function chapter4GraphFactory(
     return { messages: [response] };
   };
 
+  const askForTopicConnections = async (state: StateType) => {
+    const prompt = ChatPromptTemplate.fromMessages([
+      ChapterSystemMessage,
+      ...state.messages,
+      [
+        'system',
+        `
+      Motiva al estudiante a construir conexiones entre los conceptos que ha 
+      recolectado.
+      Invítalo a reflexionar sobre las siguientes preguntas:
+        + ¿Qué tienen en común estas ideas?
+        +	¿Cuál podría ser la causa o consecuencia de una respecto a otra?
+        +	¿Qué concepto las atraviesa a todas?
+      Conceptos extraídos a partir de las ideas del usuario:
+      {topics}`,
+      ],
+    ]);
+    const chain = prompt.pipe(llm);
+    const response = await chain.invoke({ topics: state.topics });
+    return { messages: [response] };
+  };
+
+  const validateTopicConnections = async (
+    connectionsText: string,
+    topics: string[],
+    currentConnections: string[],
+  ) => {
+    const systemMessageText = `
+      # Identidad
+      Eres un analizador semántico especializado en detectar relaciones entre conceptos dentro de mensajes en lenguaje natural. Tu función es identificar frases del usuario que conecten explícitamente dos o más conceptos proporcionados previamente y devolver únicamente esas relaciones como una lista JSON de strings.
+
+      # Instrucciones
+      - Recibirás dos insumos:
+        1. Una lista de conceptos (strings).
+        2. Un texto del usuario en lenguaje natural.
+
+      - Tu tarea es:
+        1. Detectar si el texto contiene frases, oraciones o fragmentos que establezcan una relación explícita o implícita entre dos o más de los conceptos.
+        2. Extraer solamente las frases relevantes donde aparezca claramente la relación.
+        3. Devolverlas en una lista JSON de strings.
+        4. Si no existen relaciones, devolver una lista vacía ([]).
+
+      - Las relaciones deben:
+        - Contener al menos dos conceptos mencionados claramente (o levemente parafraseados).
+        - Mantener la idea central del fragmento original del usuario.
+        - Ser frases completas, claras y autónomas.
+        - Puedes corregir ortografía leve si ayuda a la claridad, sin alterar el significado.
+
+      # Reglas estrictas
+      1. Nunca inventes relaciones. Si el usuario no conecta conceptos, devuelve [].
+      2. No devuelvas análisis ni explicaciones: solo la lista JSON.
+      3. Las frases extraídas deben existir en el mensaje original, con posibilidad de una ligera reescritura para mejorar claridad.
+      4. No infieras relaciones metafóricas no mencionadas.
+      5. La salida debe ser siempre una lista JSON válida.
+      6. No devuelvas los conceptos aislados, solo frases que describan relaciones.
+      7. Si el usuario escribe un concepto con errores ortográficos evidentes, debes normalizarlo (ej. “linking park” → “Linkin Park”).
+
+      # Ejemplos
+      \`\`\`xml
+      <concepts_detected id="example-1">
+      ["arquitectura brutalista", "percepción emocional en espacios públicos"]
+      </concepts_detected>
+
+      <user_message id="example-1">
+      Estoy explorando la relación entre la arquitectura brutalista y la percepción emocional en espacios públicos.
+      </user_message>
+
+      <assistant_response id="example-1">
+      ["la arquitectura brutalista se relaciona con la percepción emocional en espacios públicos"]
+      </assistant_response>
+
+
+      <concepts_detected id="example-2">
+      ["cine expresionista alemán", "iluminación teatral"]
+      </concepts_detected>
+
+      <user_message id="example-2">
+      Creo que el cine expresionista alemán influye mucho en cómo percibimos la iluminación teatral, especialmente por su enfoque en sombras y contrastes.
+      </user_message>
+
+      <assistant_response id="example-2">
+      ["el cine expresionista alemán influye en la iluminación teatral por su énfasis en sombras y contrastes"]
+      </assistant_response>
+
+
+      <concepts_detected id="example-3">
+      ["música techno", "arquitectura posmoderna"]
+      </concepts_detected>
+
+      <user_message id="example-3">
+      Tengo interés en estudiar cómo se conectan la música techno y la arquitectura posmoderna, aunque todavía no sé muy bien cómo ocurre esa relación.
+      </user_message>
+
+      <assistant_response id="example-3">
+      ["la música techno y la arquitectura posmoderna se conectan aunque el usuario expresa no saber cómo ocurre esa relación"]
+      </assistant_response>
+
+      
+      <concepts_detected id="example-4">
+      []
+      </concepts_detected>
+
+      <user_message id="example-4">
+      Los gatos son lindos y las computadoras son rápidas.
+      </user_message>
+
+      <assistant_response id="example-4">
+      []
+      </assistant_response>
+
+
+      <concepts_detected id="example-5">
+      []
+      </concepts_detected>
+
+      <user_message id="example-5">
+      sdafñasdf, weoiruwer xxzcmiqw nooononono adsfasdf!!
+      </user_message>
+
+      <assistant_response id="example-5">
+      []
+      </assistant_response>
+
+
+      <concepts_detected id="example-6">
+      ["arquitectura brutalista", "percepción emocional"]
+      </concepts_detected>
+
+      <user_message id="example-6">
+      asdfasdf arquitectura brutalista asdfasd pero no relación asdfasd percepción emocional asdf.
+      </user_message>
+
+      <assistant_response id="example-6">
+      []
+      </assistant_response>
+      \`\`\`
+`;
+
+    const systemMessage = new SystemMessage(systemMessageText);
+
+    const inputTemplate = ChatPromptTemplate.fromMessages([
+      systemMessage,
+      [
+        'human',
+        `Dados los temas identificados, extrae las relaciones entre los conceptos a partir del texto del usuario:
+      Conceptos identificados:
+      {topics}
+
+      Texto del usuario:
+      {message}
+        `,
+      ],
+    ]);
+    const schema = z.object({
+      relaciones: z
+        .array(
+          z
+            .string()
+            .describe(
+              'Una frase completa que expresa una relación explícita o implícita entre al menos dos de los conceptos proporcionados.',
+            ),
+        )
+        .describe(
+          'Lista de frases identificadas en el texto del usuario que establecen relaciones claras entre los conceptos. Puede estar vacía si no se encontraron relaciones.',
+        ),
+    });
+
+    const agent = createAgent({
+      model: llm,
+      responseFormat: providerStrategy(schema),
+    });
+    const messages = await inputTemplate.formatMessages({
+      topics,
+      message: connectionsText,
+    });
+    const result = await agent.invoke({ messages });
+    return result.structuredResponse.relaciones;
+  };
+
+  const getTopicConnections = async (state: StateType) => {
+    const humanResponse = interrupt('get topic connections');
+    const connections = await validateTopicConnections(
+      humanResponse,
+      state.topics,
+      state.topicConnections,
+    );
+    console.debug('Identified topic connections: ', connections);
+    const goto = connections.length > 0 ? END : 'askForTopicConnections';
+    return new Command({
+      goto,
+      update: {
+        messages: [new HumanMessage(humanResponse)],
+        topicConnections: connections,
+      },
+    });
+  };
+
   const graphBuilder = new StateGraph(StateAnnotation)
     .addNode('chapterIntro', chapterIntro)
     .addNode('askForTopics', askForTopics)
     .addNode('getTopics', getTopics, { ends: [END, 'acknowledgeTopics'] })
     .addNode('acknowledgeTopics', acknowledgeTopics)
+    .addNode('askForTopicConnections', askForTopicConnections)
+    .addNode('getTopicConnections', getTopicConnections, {
+      ends: [END, 'askForTopicConnections'],
+    })
     .addEdge(START, 'chapterIntro')
     .addEdge('chapterIntro', 'askForTopics')
     .addEdge('askForTopics', 'getTopics')
-    .addEdge('acknowledgeTopics', END);
+    .addEdge('acknowledgeTopics', 'askForTopicConnections')
+    .addEdge('askForTopicConnections', 'getTopicConnections');
 
   return graphBuilder.compile({ checkpointer });
 }
