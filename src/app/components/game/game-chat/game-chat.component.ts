@@ -104,13 +104,13 @@ export class GameChatComponent implements OnInit, OnChanges {
 
   handleReaction = () => {};
   handleComment = () => {};
-  handlePromptSend = async () => {
+  handlePromptSend = async (triggerEmpty: boolean = false) => {
     if (!this.allowSubmit()) return;
     const chat = this.selectedGameChat();
     if (chat === null || chat === undefined) return;
     const { gameId, id: chatId } = chat;
     this.responsePending.set(true);
-    const prompt = this.promptSignal();
+    const prompt = triggerEmpty ? '' : this.promptSignal();
     this.promptSignal.set('');
     this.chatService.requestGameInteraction(gameId, chatId, prompt).subscribe({
       next: this.processInteraction,
@@ -145,12 +145,14 @@ export class GameChatComponent implements OnInit, OnChanges {
       const chat = this.selectedGameChat();
       if (chapter === null || chat === null) return;
       if (
+        // Start Chapter
         chat.chapterId === chapter.id &&
         chapter.index === 1 &&
         chat.thread.length === 0
       ) {
         this.triggerIntro(chat);
       } else if (
+        // Ending chapter
         chat.chapterId === chapter.id &&
         chapter.index === 10 &&
         chat.thread.length === 0
@@ -159,8 +161,10 @@ export class GameChatComponent implements OnInit, OnChanges {
           chat,
           this.chatService.triggerEnding(chat.gameId, chat.id)
         );
-      } else {
+      } else if (chat.chapterId === chapter.id && chat.thread.length === 0) {
+        // Other chapters
         this.cutsceneInProgress.set(false);
+        this.handlePromptSend(true);
       }
     }
   }
