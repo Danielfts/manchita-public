@@ -293,8 +293,11 @@ export class LlmService {
   ) => {
     this.getIsReady();
     const graph = this.gamifiedGraphs.get(chapterIndex);
-    const humanMessage = {
-      messages: [new HumanMessage({ content: message })],
+    const initialState = {
+      messages:
+        message.trim().length > 0
+          ? [new HumanMessage({ content: message })]
+          : [],
       username,
     };
     const stream = resume
@@ -302,7 +305,7 @@ export class LlmService {
           streamMode: ['messages', 'values', 'updates'],
           configurable: { thread_id: gameId },
         })
-      : await graph.stream(humanMessage, {
+      : await graph.stream(initialState, {
           streamMode: ['messages', 'values', 'updates'],
           configurable: { thread_id: gameId },
         });
