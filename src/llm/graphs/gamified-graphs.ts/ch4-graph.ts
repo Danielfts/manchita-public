@@ -214,6 +214,7 @@ export function chapter4GraphFactory(
     return new Command({
       goto,
       update: {
+        topics,
         messages: [new HumanMessage(humanResponse)],
       },
     });
