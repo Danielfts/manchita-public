@@ -64,12 +64,19 @@ export function chapter4GraphFactory(
       ...state.messages,
       [
         'system',
-        `Ahora que le has explicado al usuario el Mirador de Mapeo, pregúntale cuáles son los temas, ideas recurrentes, intereses personales, comunidades, referentes visuales, autores, e incluso palabras que le gustaría explorar para su proyecto de grado. Pídele que 
-        escriba al menos 5 temas o ideas.`,
+        `Ahora que le has explicado al usuario el Mirador de Mapeo, pregúntale cuáles son los temas, ideas recurrentes, intereses personales, comunidades, referentes visuales, autores, e incluso palabras que le gustaría explorar para su proyecto de grado. Pídele que escriba al menos 5 temas o ideas.
+        Si el usuario ya ha enlistado algunos conceptos, motivalo a que continúe
+        hasta que complete al menos 5 temas o ideas. 
+        Hasta ahora el usuario ha mencionado los siguientes conceptos válidos:
+        {topics}
+        `,
       ],
     ]);
     const chain = prompt.pipe(llm);
-    const response = await chain.invoke({}, { tags: [RESPONSE_NODE] });
+    const response = await chain.invoke(
+      { topics: state.topics.join('\n') },
+      { tags: [RESPONSE_NODE] },
+    );
     return { messages: [response] };
   };
 
@@ -201,9 +208,9 @@ export function chapter4GraphFactory(
 
   const getTopics = async (state: StateType) => {
     const humanResponse = interrupt('Get the user topics');
-    const topics = await validateTopics(humanResponse, []);
+    const topics = await validateTopics(humanResponse, state.topics);
     console.debug(topics);
-    const goto = topics.length > 0 ? END : 'askForTopics';
+    const goto = topics.length >= 5 ? 'acknowledgeTopics' : 'askForTopics';
     return new Command({
       goto,
       update: {
@@ -212,13 +219,42 @@ export function chapter4GraphFactory(
     });
   };
 
+  const acknowledgeTopics = async (state: StateType) => {
+    const promptTemplate = ChatPromptTemplate.fromTemplate(`
+      Reconoce los conceptos que ha identificado el usuario y haz un comentario 
+      sobre estos y cómo puede relacionarlos con el proyecto de grado. 
+      Luego motiva al estudiante a construir conexiones entre estos conceptos.
+      Invítalo a reflexionar sobre las siguientes preguntas:
+        + ¿Qué tienen en común estas ideas?
+        +	¿Cuál podría ser la causa o consecuencia de una respecto a otra?
+        +	¿Qué concepto las atraviesa a todas?
+      Conceptos extraídos a partir de las ideas del usuario:
+      {topics}
+
+      `);
+    const prompt = await promptTemplate.invoke({
+      topics: state.topics.join('\n'),
+    });
+    const response = await llm.invoke(
+      [
+        ChapterSystemMessage,
+        ...state.messages,
+        new SystemMessage(prompt.toString()),
+      ],
+      { tags: [RESPONSE_NODE] },
+    );
+    return { messages: [response] };
+  };
+
   const graphBuilder = new StateGraph(StateAnnotation)
     .addNode('chapterIntro', chapterIntro)
     .addNode('askForTopics', askForTopics)
-    .addNode('getTopics', getTopics, { ends: [END, 'askForTopics'] })
+    .addNode('getTopics', getTopics, { ends: [END, 'acknowledgeTopics'] })
+    .addNode('acknowledgeTopics', acknowledgeTopics)
     .addEdge(START, 'chapterIntro')
     .addEdge('chapterIntro', 'askForTopics')
-    .addEdge('askForTopics', 'getTopics');
+    .addEdge('askForTopics', 'getTopics')
+    .addEdge('acknowledgeTopics', END);
 
   return graphBuilder.compile({ checkpointer });
 }

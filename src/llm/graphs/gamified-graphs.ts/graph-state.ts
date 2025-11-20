@@ -13,5 +13,9 @@ export const StateAnnotation = Annotation.Root({
     default: () => [],
   }),
   setback: Annotation<string>(),
+  topics: Annotation<string[]>({
+    default: () => [],
+    reducer: (a, b) => [...a, ...b],
+  }),
 });
 export type StateType = typeof StateAnnotation.State;
