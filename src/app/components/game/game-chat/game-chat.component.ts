@@ -205,6 +205,7 @@ export class GameChatComponent implements OnInit, OnChanges {
     }
     console.debug('Cutscene finished');
     this.cutsceneInProgress.set(false);
+    this.handlePromptSend(true);
   }
 
   private async triggerCutscene(
