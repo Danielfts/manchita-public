@@ -46,6 +46,8 @@ import { Command } from '@langchain/langgraph';
 import { RESPONSE_NODE } from './graphs/tags';
 import { chapter3GraphFactory } from './graphs/gamified-graphs.ts/ch3-graph';
 import { chapter4GraphFactory } from './graphs/gamified-graphs.ts/ch4-graph';
+import { chapter5GraphFactory } from './graphs/gamified-graphs.ts/ch5-graph';
+import { chapter6GraphFactory } from './graphs/gamified-graphs.ts/ch6-graph';
 
 @Injectable()
 export class LlmService {
@@ -81,22 +83,15 @@ export class LlmService {
       .catch(() => console.error('Error seting up Vector store'));
     const graph = stateGraphFactory(llm, vectorStore, checkPointer);
     this.qnaGraph = graph;
-    this.gamifiedGraphs.set(
-      1,
+    const graphs = [
       chapter1GraphFactory(llm, vectorStore, checkPointer),
-    );
-    this.gamifiedGraphs.set(
-      2,
       chapter2GraphFactory(llm, vectorStore, checkPointer),
-    );
-    this.gamifiedGraphs.set(
-      3,
       chapter3GraphFactory(llm, vectorStore, checkPointer),
-    );
-    this.gamifiedGraphs.set(
-      4,
       chapter4GraphFactory(llm, vectorStore, checkPointer),
-    );
+      chapter5GraphFactory(llm, vectorStore, checkPointer),
+      chapter6GraphFactory(llm, vectorStore, checkPointer),
+    ];
+    graphs.forEach((item, index) => this.gamifiedGraphs.set(index + 1, item));
   }
 
   private getIsReady() {
