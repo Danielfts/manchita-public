@@ -181,14 +181,15 @@ export function chapter4GraphFactory(
       []
       </assistant_response>
       `),
-      new HumanMessage(`Extrae los conceptos clave de este texto: ${message}`),
+      new HumanMessage(
+        `Extrae los conceptos presentes de este texto: ${message}`,
+      ),
     ];
     const schema = z.object({
       topicsAndIdeas: z
         .array(
           z.string().describe(
-            `Un concepto clave o término en español o inglés. Debe ser: significativo, 2+ palabras
-              si es posible. 
+            `Un concepto clave o término en español o inglés. Debe ser: significativo, 
               NO palabras de relleno
               NO pronombres
               NO palabras genéricas
@@ -249,18 +250,36 @@ export function chapter4GraphFactory(
       [
         'system',
         `
-      Motiva al estudiante a construir conexiones entre los conceptos que ha 
-      recolectado.
+      Motiva al estudiante a construir al menos tres conexiones entre los 
+      conceptos que ha recolectado o a completar la cantidad de conexiones que 
+      le hace falta para completar al menos tres.
       Invítalo a reflexionar sobre las siguientes preguntas:
         + ¿Qué tienen en común estas ideas?
         +	¿Cuál podría ser la causa o consecuencia de una respecto a otra?
         +	¿Qué concepto las atraviesa a todas?
-      Conceptos extraídos a partir de las ideas del usuario:
-      {topics}`,
+      Si el usuario ya ha expresado al menos tres conexiones entre los conceptos,
+      pregúntale si desea continuar anotando relaciones o si desea parar.
+      
+      # Contexto
+
+      ## Conceptos extraídos a partir de las ideas del usuario:
+
+      {topics}
+      
+      ## Conexiones válidas entre las ideas que ha construido el usuario:
+
+      {connections}
+      `,
       ],
     ]);
     const chain = prompt.pipe(llm);
-    const response = await chain.invoke({ topics: state.topics });
+    const response = await chain.invoke(
+      {
+        topics: state.topics.map((e) => `+ ${e}`).join('\n'),
+        connections: state.topicConnections.map((e) => `+ ${e}`).join('\n'),
+      },
+      { tags: [RESPONSE_NODE] },
+    );
     return { messages: [response] };
   };
 
@@ -421,15 +440,117 @@ export function chapter4GraphFactory(
     return result.structuredResponse.relaciones;
   };
 
+  const validateWantsToStop = async (message: string) => {
+    const systemPrompt = `
+      # Identidad
+      
+      Eres un asistente de clasificación que determina si el usuario quiere 
+      continuar con la conversación. El contexto es que el usuario esta
+      suministrando ejemplos de conexiones entre conceptos e ideas.
+      # Instrucciones
+      
+      + Si el mensaje denota una respuesta negativa, o un deseo explícito de 
+      parar, debes retornar el objeto JSON 
+        {
+          stop: true
+        }
+      .
+
+      + Si la intención del usuario no es clara, o si es claro que el usuario
+      no desea detener la conversación, retorna 
+        {
+          stop: false
+        }
+      .
+
+      # Ejemplos
+
+      <user_message id="example-1">
+      Yo creo que está bien así
+      </user_message>
+
+      <assistant_response id="example-1">
+      {
+        stop: true
+      }
+      </assistant_response>
+
+      <user_message id="example-2">
+      neh, ya no quiero seguir dando relaciones
+      </user_message>
+
+      <assistant_response id="example-2">
+      {
+        stop: true
+      }
+      </assistant_response>
+
+      <user_message id="example-3">
+      No
+      </user_message>
+
+      <assistant_response id="example-3">
+      {
+        stop: true
+      }
+      </assistant_response>
+
+      <user_message id="example-4">
+      Yo pienso que el concepto A se relaciona con B por el motivo C
+      </user_message>
+
+      <assistant_response id="example-4">
+      {
+        stop: false
+      }
+      </assistant_response>
+    `;
+    const prompt = ChatPromptTemplate.fromMessages([
+      new SystemMessage(systemPrompt),
+      [
+        `human`,
+        `Clasifica el siguiente mensaje del usuario: 
+        Mensaje del usuario: {message}`,
+      ],
+    ]);
+    const schema = z.object({
+      stop: z.boolean()
+        .describe(`Whether the user wants to stop the conversation
+        or gave a negative answer.`),
+    });
+    const messages = await prompt.formatMessages({ message });
+    const agent = createAgent({
+      model: llm,
+      responseFormat: providerStrategy(schema),
+    });
+    const result = await agent.invoke({ messages });
+    return result.structuredResponse.stop;
+  };
+
   const getTopicConnections = async (state: StateType) => {
     const humanResponse = interrupt('get topic connections');
+    if (state.topicConnections.length >= 3) {
+      const stop = await validateWantsToStop(humanResponse);
+      console.debug('User wants to stop: ', stop);
+      if (stop) {
+        return new Command({
+          goto: 'finishChapter',
+          update: {
+            messages: [new HumanMessage(humanResponse)],
+          },
+        });
+      }
+    }
     const connections = await validateTopicConnections(
       humanResponse,
       state.topics,
       state.topicConnections,
     );
-    console.debug('Identified topic connections: ', connections);
-    const goto = connections.length > 0 ? END : 'askForTopicConnections';
+    console.debug('Identified topic connections: ', [
+      ...state.topicConnections,
+      ...connections,
+    ]);
+    const goto = 'askForTopicConnections';
     return new Command({
       goto,
       update: {
@@ -439,6 +560,43 @@ export function chapter4GraphFactory(
     });
   };
 
+  const finishChapter = async (state: StateType) => {
+    const prompt = ChatPromptTemplate.fromMessages([
+      ...state.messages,
+      [
+        'system',
+        `El usuario ha sido exitoso al identificar conceptos que le 
+        interesan para su proyecto de grado y las relaciones entre estos. 
+        Comienza por enlistar en bullet points los conceptos que este mencionó,
+        luego enlista las relaciones que planteó entre estas. 
+        Finalmente, felicítalo por su trabajo e invitalo a continuar caminando
+        en la aventura. No le preguntes si quiere seguir explorando temas o 
+        conexiones (el capítulo ya terminó). Solo motivalo a seguir caminando.
+        
+        # Contexto
+
+        ## Temas identificados del usuario
+
+        {topics}
+        
+        ## Relaciones identificadas del usuario
+
+        {connections}
+
+        `,
+      ],
+    ]);
+    const chain = prompt.pipe(llm);
+    const response = await chain.invoke(
+      {
+        topics: state.topics.map((e) => `+ ${e}`).join('\n'),
+        connections: state.topicConnections.map((e) => `+ ${e}`).join('\n'),
+      },
+      { tags: [RESPONSE_NODE] },
+    );
+    return { messages: [response] };
+  };
+
   const graphBuilder = new StateGraph(StateAnnotation)
     .addNode('chapterIntro', chapterIntro)
     .addNode('askForTopics', askForTopics)
@@ -446,13 +604,15 @@ export function chapter4GraphFactory(
     .addNode('acknowledgeTopics', acknowledgeTopics)
     .addNode('askForTopicConnections', askForTopicConnections)
     .addNode('getTopicConnections', getTopicConnections, {
-      ends: [END, 'askForTopicConnections'],
+      ends: ['finishChapter', 'askForTopicConnections'],
     })
+    .addNode('finishChapter', finishChapter)
     .addEdge(START, 'chapterIntro')
     .addEdge('chapterIntro', 'askForTopics')
     .addEdge('askForTopics', 'getTopics')
     .addEdge('acknowledgeTopics', 'askForTopicConnections')
-    .addEdge('askForTopicConnections', 'getTopicConnections');
+    .addEdge('askForTopicConnections', 'getTopicConnections')
+    .addEdge('finishChapter', END);
 
   return graphBuilder.compile({ checkpointer });
 }
