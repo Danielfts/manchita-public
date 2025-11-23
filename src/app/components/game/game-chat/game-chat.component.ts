@@ -129,13 +129,21 @@ export class GameChatComponent implements OnInit, OnChanges {
 
   ngOnInit(): void {}
 
-  ngOnChanges(changes: SimpleChanges): void {
+  async ngOnChanges(changes: SimpleChanges): Promise<void> {
     if (changes['selectedGameChat']) {
       const existingThread = this.selectedGameChat()?.thread ?? [];
-      const parsedThread: ParsedInteraction[] = existingThread.map((item) => ({
-        ...item,
-        htmlContent: item.content,
-      }));
+      const parsedThread: ParsedInteraction[] = await Promise.all(
+        existingThread.map(async (item) => {
+          const unsanitizedHtml = await marked.parse(item.content);
+          const sanitizedHtml = DOMPurify.sanitize(unsanitizedHtml);
+          const htmlContent =
+            this.sanitizer.bypassSecurityTrustHtml(sanitizedHtml);
+          return {
+            ...item,
+            htmlContent,
+          };
+        })
+      );
       const threadMap = new Map(parsedThread.map((m) => [m.id!, m]));
       this.messages.set(threadMap);
     }
@@ -162,9 +170,12 @@ export class GameChatComponent implements OnInit, OnChanges {
           this.chatService.triggerEnding(chat.gameId, chat.id)
         );
       } else if (chat.chapterId === chapter.id && chat.thread.length === 0) {
-        // Other chapters
+        // Trigger first interaction in other chapters
         this.cutsceneInProgress.set(false);
         this.handlePromptSend(true);
+      } else if (chat.chapterId === chapter.id && chat.thread.length > 0) {
+        // Enable prompt if the converstation already has messages
+        this.cutsceneInProgress.set(false);
       }
     }
   }
