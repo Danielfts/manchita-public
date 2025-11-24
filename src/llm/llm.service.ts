@@ -48,6 +48,7 @@ import { chapter3GraphFactory } from './graphs/gamified-graphs.ts/ch3-graph';
 import { chapter4GraphFactory } from './graphs/gamified-graphs.ts/ch4-graph';
 import { chapter5GraphFactory } from './graphs/gamified-graphs.ts/ch5-graph';
 import { chapter6GraphFactory } from './graphs/gamified-graphs.ts/ch6-graph';
+import { chapter7GraphFactory } from './graphs/gamified-graphs.ts/ch7-graph';
 
 @Injectable()
 export class LlmService {
@@ -90,6 +91,7 @@ export class LlmService {
       chapter4GraphFactory(llm, vectorStore, checkPointer),
       chapter5GraphFactory(llm, vectorStore, checkPointer),
       chapter6GraphFactory(llm, vectorStore, checkPointer),
+      chapter7GraphFactory(llm, vectorStore, checkPointer),
     ];
     graphs.forEach((item, index) => this.gamifiedGraphs.set(index + 1, item));
   }

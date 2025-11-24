@@ -38,7 +38,7 @@ const ChapterSystemMessage = new SystemMessage(
   SystemMessagePrompt + ChapterPrompt,
 );
 
-export function chapter6GraphFactory(
+export function chapter7GraphFactory(
   llm: AzureChatOpenAI,
   vectorStore: PGVectorStore,
   checkpointer: PostgresSaver,
@@ -48,11 +48,10 @@ export function chapter6GraphFactory(
       ChapterSystemMessage,
       [
         'system',
-        `Introduce el usuario {nickname} a la meseta : 
-
-        # Guion
-
-        {nickname}, siento que cada vez es más dificil moverme. ¿Sientes lo mismo? Tal vez no estamos avanzando en tu proyecto de grado al ritmo que deberíamos. ¡Todo se siente muy espeso! Espera... ¡Ya se donde estamos! ¡Es el terrible pantano de la inacción!
+        `Manchita le describe al usuario {nickname} la meseta a la que acaban de llegar.
+        Manchita recalca que se vislumbran varios caminos divergentes, pero no los 
+        conocemos aún.
+        No narres absolutamente nada más.
         `,
       ],
     ]);
