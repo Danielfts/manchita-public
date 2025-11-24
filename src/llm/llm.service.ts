@@ -49,6 +49,7 @@ import { chapter4GraphFactory } from './graphs/gamified-graphs.ts/ch4-graph';
 import { chapter5GraphFactory } from './graphs/gamified-graphs.ts/ch5-graph';
 import { chapter6GraphFactory } from './graphs/gamified-graphs.ts/ch6-graph';
 import { chapter7GraphFactory } from './graphs/gamified-graphs.ts/ch7-graph';
+import { chapter8GraphFactory } from './graphs/gamified-graphs.ts/ch8-graph';
 
 @Injectable()
 export class LlmService {
@@ -84,15 +85,19 @@ export class LlmService {
       .catch(() => console.error('Error seting up Vector store'));
     const graph = stateGraphFactory(llm, vectorStore, checkPointer);
     this.qnaGraph = graph;
-    const graphs = [
-      chapter1GraphFactory(llm, vectorStore, checkPointer),
-      chapter2GraphFactory(llm, vectorStore, checkPointer),
-      chapter3GraphFactory(llm, vectorStore, checkPointer),
-      chapter4GraphFactory(llm, vectorStore, checkPointer),
-      chapter5GraphFactory(llm, vectorStore, checkPointer),
-      chapter6GraphFactory(llm, vectorStore, checkPointer),
-      chapter7GraphFactory(llm, vectorStore, checkPointer),
+    const graphFactories = [
+      chapter1GraphFactory,
+      chapter2GraphFactory,
+      chapter3GraphFactory,
+      chapter4GraphFactory,
+      chapter5GraphFactory,
+      chapter6GraphFactory,
+      chapter7GraphFactory,
+      chapter8GraphFactory,
     ];
+    const graphs = graphFactories.map((gf) =>
+      gf(llm, vectorStore, checkPointer),
+    );
     graphs.forEach((item, index) => this.gamifiedGraphs.set(index + 1, item));
   }
 
