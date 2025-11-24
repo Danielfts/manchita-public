@@ -50,6 +50,7 @@ import { chapter5GraphFactory } from './graphs/gamified-graphs.ts/ch5-graph';
 import { chapter6GraphFactory } from './graphs/gamified-graphs.ts/ch6-graph';
 import { chapter7GraphFactory } from './graphs/gamified-graphs.ts/ch7-graph';
 import { chapter8GraphFactory } from './graphs/gamified-graphs.ts/ch8-graph';
+import { chapter9GraphFactory } from './graphs/gamified-graphs.ts/ch9-graph';
 
 @Injectable()
 export class LlmService {
@@ -94,6 +95,7 @@ export class LlmService {
       chapter6GraphFactory,
       chapter7GraphFactory,
       chapter8GraphFactory,
+      chapter9GraphFactory,
     ];
     const graphs = graphFactories.map((gf) =>
       gf(llm, vectorStore, checkPointer),
