@@ -24,7 +24,7 @@ import { SystemMessagePrompt } from './system-prompt';
 import { stateGraphFactory } from '../custom-agents';
 
 const ChapterPrompt = `
-Nombre del capítulo: El Pantano de la Inacción: Prepararse para seguir
+Nombre del capítulo: Capítulo 7: El Pantano de la Inacción: Prepararse para seguir
 
 Objetivo: Invitar al estudiante a reconocer y enfrentar momentos de estancamiento en su proyecto. A través de decisiones estratégicas y preparación adecuada, se busca que el estudiante recupere el ritmo y retome el avance hacia nuevos territorios del proceso de grado.
 
