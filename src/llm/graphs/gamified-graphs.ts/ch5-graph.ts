@@ -60,8 +60,13 @@ export function chapter5GraphFactory(
     return { messages: [response] };
   };
 
+  const askForProjectFocus = async (state: StateType) => {
+    // const prompt = Cha;
+  };
+
   const graphBuilder = new StateGraph(StateAnnotation)
     .addNode('chapterIntro', chapterIntro)
+    .addNode('askForProjectFocus', askForProjectFocus)
     .addEdge(START, 'chapterIntro')
     .addEdge('chapterIntro', END);
 
