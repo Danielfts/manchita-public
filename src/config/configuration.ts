@@ -16,6 +16,7 @@ interface IConfiguration {
     secret: string;
     expiration: string;
   };
+  bootstrap: { rootPassword: string };
   azureOpenAI: AzureOpenAIInput;
   webAppPath: string;
   documentsPath: string;
@@ -37,6 +38,7 @@ export default (): IConfiguration => ({
     secret: process.env.JWT_SECRET!,
     expiration: process.env.JWT_EXPIRATION!,
   },
+  bootstrap: { rootPassword: process.env.ROOT_PASSWORD! },
   azureOpenAI: {
     azureOpenAIApiDeploymentName: process.env.AZURE_OPENAI_API_DEPLOYMENT_NAME!,
     azureOpenAIApiKey: process.env.AZURE_OPENAI_API_KEY!,
@@ -69,6 +71,7 @@ const schema = joi.object({
   AZURE_OPENAI_API_ENDPOINT: joi.string().required(),
   AZURE_OPENAI_API_EMBEDDINGS_DEPLOYMENT_NAME: joi.string().required(),
   JWT_SECRET: joi.string().required(),
+  ROOT_PASSWORD: joi.string().required(),
   JWT_EXPIRATION: joi.string().default('1h'),
   WEB_APP_PATH: joi.string().required(),
   DOCUMENTS_PATH: joi.string().required(),
