@@ -3,12 +3,15 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { User } from './user/entities/user.entity';
 import { Repository } from 'typeorm';
 import * as bcrypt from 'bcrypt';
+import { ConfigService } from '@nestjs/config';
+import { IConfiguration } from './config/configuration';
 
 @Injectable()
 export class AppService implements OnApplicationBootstrap {
   constructor(
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
+    private readonly config: ConfigService<IConfiguration>,
   ) {}
 
   async onApplicationBootstrap() {
@@ -20,7 +23,9 @@ export class AppService implements OnApplicationBootstrap {
     console.debug('Root exists: ' + rootExists);
 
     if (!rootExists) {
-      const password = 'rootpassword';
+      const password = this.config.get('bootstrap', {
+        infer: true,
+      })!.rootPassword;
       const hashedPassword = bcrypt.hashSync(password, 10);
       const rootUser = this.userRepository.create({
         ldapUsername: 'root',
