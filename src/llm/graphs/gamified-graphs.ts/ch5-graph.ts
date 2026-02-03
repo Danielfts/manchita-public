@@ -66,7 +66,7 @@ export function chapter5GraphFactory(
 
   const graphBuilder = new StateGraph(StateAnnotation)
     .addNode('chapterIntro', chapterIntro)
-    .addNode('askForProjectFocus', askForProjectFocus)
+    // .addNode('askForProjectFocus', askForProjectFocus)
     .addEdge(START, 'chapterIntro')
     .addEdge('chapterIntro', END);
 
