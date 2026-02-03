@@ -17,8 +17,14 @@ export function llmFactory(llmConfig: AzureOpenAIInput) {
     azureOpenAIEndpoint: llmConfig.azureOpenAIEndpoint,
     azureOpenAIApiVersion: llmConfig.azureOpenAIApiVersion,
     azureOpenAIApiDeploymentName: llmConfig.azureOpenAIApiDeploymentName,
+    azureOpenAIApiCompletionsDeploymentName:
+      llmConfig.azureOpenAIApiDeploymentName,
   };
-  return new AzureChatOpenAI(completionsLlmConfig);
+  return new AzureChatOpenAI({
+    ...completionsLlmConfig,
+    temperature: 0.2,
+    model: 'gpt-4o-mini',
+  });
 }
 
 export function embeddingsFactory(llmConfig: AzureOpenAIInput) {

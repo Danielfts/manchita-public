@@ -11,6 +11,7 @@ import {
   ParseUUIDPipe,
   Query,
   MessageEvent,
+  ParseIntPipe,
 } from '@nestjs/common';
 import { GameService } from './game.service';
 import { CreateGameDto } from './dto/create-game.dto';
@@ -36,6 +37,33 @@ export class GameController {
     return concat(stream, of({ data: 'END' }));
   }
 
+  @Sse(':gameId/chats/:chatId/prologue')
+  async invokePrologue(
+    @Param('chatId', ParseUUIDPipe) id: string,
+    @RequestUserId() doneBy: string,
+    @Query('index', new ParseIntPipe({ optional: true })) index?: number,
+  ) {
+    const stream = (
+      await this.gameService.invokeIntro(
+        doneBy,
+        id,
+        index !== null ? index : undefined,
+      )
+    ).pipe(map((data) => ({ data }) as MessageEvent));
+    return concat(stream, of({ data: 'END' }));
+  }
+
+  @Sse(':gameId/chats/:chatId/ending')
+  async invokeEnding(
+    @Param('chatId', ParseUUIDPipe) id: string,
+    @RequestUserId() doneBy: string,
+  ) {
+    const stream = (await this.gameService.invokeEnding()).pipe(
+      map((data) => ({ data }) as MessageEvent),
+    );
+    return concat(stream, of({ data: 'END' }));
+  }
+
   @Post()
   create(
     @Body() createGameDto: CreateGameDto,
@@ -56,7 +84,6 @@ export class GameController {
   @Get()
   async findAll(@RequestUserId() doneBy: string) {
     const result = await this.gameService.findAll(doneBy);
-    console.debug(JSON.stringify(result, undefined, 2));
     return result;
   }
 

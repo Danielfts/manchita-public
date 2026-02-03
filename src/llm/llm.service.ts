@@ -3,11 +3,9 @@ import { PDFLoader } from '@langchain/community/document_loaders/fs/pdf';
 import { PGVectorStore } from '@langchain/community/vectorstores/pgvector';
 import { Document } from '@langchain/core/documents';
 import {
-  AIMessage,
   AIMessageChunk,
   BaseMessage,
   HumanMessage,
-  isAIMessageChunk,
   ToolMessage,
 } from '@langchain/core/messages';
 import { RecursiveCharacterTextSplitter } from '@langchain/textsplitters';
@@ -24,7 +22,7 @@ import {
   delay,
   filter,
   map,
-  merge,
+  mergeMap,
   Observable,
   of,
   share,
@@ -33,23 +31,33 @@ import { IConfiguration } from 'src/config/configuration';
 import FileExtension from './file-extensions';
 import { stateGraphFactory } from './graphs/custom-agents';
 import { getLlmComponents } from './graphs/llm';
-import { reactAgentFactory } from './graphs/react-agent';
 import { plainToInstance } from 'class-transformer';
 import { FileListDto } from './file-list.dto';
 import { validateSync } from 'class-validator';
 import { DocumentListDto } from './document-list.dto';
-import { IterableReadableStream } from '@langchain/core/utils/stream';
 import { Interaction } from 'src/chats/dto/interaction';
 import { ReactionType } from 'src/chats/dto/reaction.dto';
-import { gamifiedGraphFactory } from './graphs/gamified-agent';
-import { threadId } from 'worker_threads';
+import {
+  chapter1GraphFactory,
+  chapter2GraphFactory,
+  scriptReader,
+} from './graphs/gamified-agent';
+import { Command } from '@langchain/langgraph';
+import { RESPONSE_NODE } from './graphs/tags';
+import { chapter3GraphFactory } from './graphs/gamified-graphs.ts/ch3-graph';
+import { chapter4GraphFactory } from './graphs/gamified-graphs.ts/ch4-graph';
+import { chapter5GraphFactory } from './graphs/gamified-graphs.ts/ch5-graph';
+import { chapter6GraphFactory } from './graphs/gamified-graphs.ts/ch6-graph';
+import { chapter7GraphFactory } from './graphs/gamified-graphs.ts/ch7-graph';
+import { chapter8GraphFactory } from './graphs/gamified-graphs.ts/ch8-graph';
+import { chapter9GraphFactory } from './graphs/gamified-graphs.ts/ch9-graph';
 
 @Injectable()
 export class LlmService {
   private readonly documentsPath: string;
   private readonly documentIndexPath: string;
   private qnaGraph;
-  private gamifiedGraph;
+  private gamifiedGraphs: Map<number, any> = new Map();
   private vectorStore: PGVectorStore;
 
   constructor(private configService: ConfigService<IConfiguration>) {
@@ -78,7 +86,21 @@ export class LlmService {
       .catch(() => console.error('Error seting up Vector store'));
     const graph = stateGraphFactory(llm, vectorStore, checkPointer);
     this.qnaGraph = graph;
-    this.gamifiedGraph = gamifiedGraphFactory(llm, vectorStore, checkPointer);
+    const graphFactories = [
+      chapter1GraphFactory,
+      chapter2GraphFactory,
+      chapter3GraphFactory,
+      chapter4GraphFactory,
+      chapter5GraphFactory,
+      chapter6GraphFactory,
+      chapter7GraphFactory,
+      chapter8GraphFactory,
+      chapter9GraphFactory,
+    ];
+    const graphs = graphFactories.map((gf) =>
+      gf(llm, vectorStore, checkPointer),
+    );
+    graphs.forEach((item, index) => this.gamifiedGraphs.set(index + 1, item));
   }
 
   private getIsReady() {
@@ -221,7 +243,8 @@ export class LlmService {
           const [chunk, metadata] = stepData;
           if (
             !(
-              isAIMessageChunk(chunk) && metadata.tags.includes('response_node')
+              AIMessageChunk.isInstance(chunk) &&
+              metadata.tags.includes(RESPONSE_NODE)
             )
           )
             return false;
@@ -265,19 +288,40 @@ export class LlmService {
     return streamObservable as Observable<Interaction>;
   };
 
-  public invokeGamified = async (message: string, gameId: string) => {
+  public invokeGamified = async (
+    message: string,
+    gameId: string,
+    chapterIndex: number,
+    username: string,
+    resume: boolean,
+  ) => {
     this.getIsReady();
-    const graph = this.gamifiedGraph;
-    const humanMessage = { messages: [new HumanMessage({ content: message })] };
-    const stream = await graph.stream(humanMessage, {
-      streamMode: ['messages', 'values'],
-      configurable: { thread_id: gameId },
-    });
-    const stream$ = new Observable((observer) => {
+    const graph = this.gamifiedGraphs.get(chapterIndex);
+    const initialState = {
+      messages:
+        message.trim().length > 0
+          ? [new HumanMessage({ content: message })]
+          : [],
+      username,
+    };
+    const stream = resume
+      ? await graph.stream(new Command({ resume: message }), {
+          streamMode: ['messages', 'values', 'updates'],
+          configurable: { thread_id: gameId },
+        })
+      : await graph.stream(initialState, {
+          streamMode: ['messages', 'values', 'updates'],
+          configurable: { thread_id: gameId },
+        });
+    const originalStream$ = new Observable((observer) => {
       const process = async () => {
         try {
           for await (const step of stream) {
-            observer.next(step);
+            if (step[0] == 'updates' && step[1].__interrupt__) {
+              console.debug(step[1].__interrupt__);
+            } else {
+              observer.next(step);
+            }
           }
           observer.complete();
         } catch (error) {
@@ -286,50 +330,84 @@ export class LlmService {
         }
       };
       void process();
-    }).pipe(share());
-    const tokenStream$ = stream$.pipe(
-      filter((data) => {
-        const [stepType, stepData] = data as any;
-        return stepType === 'messages';
+    }).pipe(
+      filter((value) => {
+        const [stepType, stepData] = value as any;
+        if (stepType === 'messages') {
+          const [chunk, metadata] = stepData;
+          if (
+            !(
+              AIMessageChunk.isInstance(chunk) &&
+              metadata.tags.includes(RESPONSE_NODE)
+            )
+          )
+            return false;
+        }
+        return true;
       }),
+      share(),
+    );
+    const streamObservable$ = originalStream$.pipe(
       map((data) => {
         const [stepType, stepData] = data as any;
-        const [chunk, metadata] = stepData;
+        if (stepType == 'messages') {
+          const [chunk, metadata] = stepData;
+          return {
+            id: chunk.id,
+            name: '',
+            content: chunk.content,
+            type: 'ai-chunk',
+            reaction: ReactionType.NONE,
+          };
+        } else if (stepType == 'values') {
+          // const { messages } = stepData;
+          // const message: BaseMessage = messages.at(-1)!;
+          // return {
+          //   id: message.id,
+          //   name: '',
+          //   content: message.content,
+          //   type: message.getType(),
+          //   reaction: ReactionType.NONE,
+          // };
+          return null;
+        } else {
+          // updates
+          const update = Object.values(stepData)[0] as Record<string, any>;
+          if (update.messages === undefined) return null;
+          const { messages } = update;
+          return messages.map((message: BaseMessage) => {
+            return {
+              id: message.id,
+              name: '',
+              content: message.content,
+              type: message.getType(),
+              reaction: ReactionType.NONE,
+            };
+          });
+        }
+      }),
+      filter((data) => {
+        return data !== null;
+      }),
+      mergeMap((value) => (Array.isArray(value) ? value : [value])),
+    );
+
+    return streamObservable$ as Observable<Interaction>;
+  };
+
+  public invokeScript(lines: string[], index?: number) {
+    return scriptReader(lines, index).pipe(
+      map((data) => {
         return {
-          id: chunk.id,
+          id: data.id,
           name: '',
-          content: chunk.content,
+          content: data.content,
           type: 'ai-chunk',
           reaction: ReactionType.NONE,
         };
       }),
     );
-    const stateStream$ = stream$.pipe(
-      filter((data) => {
-        const [stepType, stepData] = data as any;
-        if (stepType !== 'values') return false;
-        const { messages } = stepData;
-        const message = messages.at(-1);
-        const isHumanMessage = message instanceof HumanMessage;
-        const isAIMessage =
-          message instanceof AIMessageChunk || message instanceof AIMessage;
-        return isHumanMessage || isAIMessage;
-      }),
-      map((data) => {
-        const [_stepType, stepData] = data as any;
-        const { messages } = stepData;
-        const message: BaseMessage = messages.at(-1)!;
-        return {
-          id: message.id,
-          name: '',
-          content: message.content,
-          type: message.getType(),
-          reaction: ReactionType.NONE,
-        };
-      }),
-    );
-    return merge(tokenStream$, stateStream$) as Observable<Interaction>;
-  };
+  }
 
   public dummyInvoke = (
     message: string,

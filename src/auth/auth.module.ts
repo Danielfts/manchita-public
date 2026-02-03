@@ -23,7 +23,7 @@ import { JwtStrategy } from './strategies/jwt.strategy';
         const jwtConfig = configService.get('jwt', { infer: true });
         return {
           secret: jwtConfig!.secret,
-          signOptions: { expiresIn: jwtConfig!.expiration },
+          signOptions: { expiresIn: parseInt(jwtConfig!.expiration) },
         };
       },
     }),

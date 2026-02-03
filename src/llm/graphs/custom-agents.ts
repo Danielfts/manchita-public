@@ -20,6 +20,7 @@ import { ToolNode, toolsCondition } from '@langchain/langgraph/prebuilt';
 import { AzureChatOpenAI } from '@langchain/openai';
 import { ChatPromptTemplate } from '@langchain/core/prompts';
 import { z } from 'zod';
+import { RESPONSE_NODE } from './tags';
 
 const SYSTEM_MESSAGE = `
   Eres Manchita, un asistente virtual basado en RAG que responde exclusivamente 
@@ -52,9 +53,6 @@ const USE_CONTEXT_MESSAGE = `Usa las siguientes partes del contexto recuperado
 para responder la pregunta. Si no sabes la respuesta, di que no lo sabes. 
 Usa máximo tres oraciones y mantén la respuesta concisa. Debes responder en español.
 `;
-
-const RESPONSE_NODE = 'response_node';
-const IGNORE_OUTPUT = 'ignore_output';
 
 export function stateGraphFactory(
   llm: AzureChatOpenAI,
@@ -276,9 +274,7 @@ export function stateGraphFactory(
   }
 
   const queryOrRespond = async (state: typeof StateAnnotation.State) => {
-    const llmWithTools = llm
-      .bindTools([retrieveTool])
-      .withConfig({ tags: [RESPONSE_NODE] });
+    const llmWithTools = llm.bindTools([retrieveTool]);
     const conversationMessages = state.messages.filter(
       (msg) =>
         msg instanceof HumanMessage ||
@@ -290,7 +286,9 @@ export function stateGraphFactory(
       new SystemMessage(SYSTEM_MESSAGE),
       ...conversationMessages,
     ];
-    const response = await llmWithTools.invoke(messages);
+    const response = await llmWithTools.invoke(messages, {
+      tags: [RESPONSE_NODE],
+    });
     return { messages: [response] };
   };
 
@@ -325,9 +323,7 @@ export function stateGraphFactory(
       ...conversationMessages,
     ];
     // Run
-    const response = await llm
-      .withConfig({ tags: [RESPONSE_NODE] })
-      .invoke(prompt);
+    const response = await llm.invoke(prompt, { tags: [RESPONSE_NODE] });
     return { messages: [response] };
   };
 
