@@ -5,7 +5,6 @@ import { SelectAssistantComponent } from './views/select-assistant/select-assist
 import { CreditsComponent } from './components/credits/credits.component';
 import { ProfileComponent } from './components/profile/profile.component';
 import { authGuard } from './guards/auth.guard';
-import { ChatComponent } from './components/chat/chat.component';
 import { NewGameComponent } from './components/new-game/new-game.component';
 import { gameGuard } from './guards/game.guard';
 import { GameComponent } from './components/game/game.component';
