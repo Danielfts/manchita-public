@@ -1,9 +1,10 @@
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { PassportStrategy } from '@nestjs/passport';
-import { Injectable } from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { IConfiguration } from 'src/config/configuration';
 import { Request } from 'express';
+import { AuthService } from '../auth.service';
 
 const customExtractor = (req: Request) => {
   const bearerExtractor = ExtractJwt.fromAuthHeaderAsBearerToken();
@@ -15,7 +16,10 @@ const customExtractor = (req: Request) => {
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
-  constructor(configService: ConfigService<IConfiguration>) {
+  constructor(
+    configService: ConfigService<IConfiguration>,
+    private authService: AuthService,
+  ) {
     const jwtConfig = configService.get('jwt', { infer: true });
     super({
       jwtFromRequest: customExtractor,
@@ -24,7 +28,12 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  validate(payload: Record<string, string>) {
-    return { id: payload.sub, username: payload.username };
+  async validate(payload: Record<string, string>) {
+    const userData = { id: payload.sub, username: payload.username };
+    const exists = await this.authService.userExists(userData.id);
+    if (!exists) {
+      throw new UnauthorizedException();
+    }
+    return userData;
   }
 }

@@ -35,6 +35,16 @@ export class AuthService {
     }
   }
 
+  /**
+   * Checks if a user exists in the system.
+   * @param userId - The unique identifier of the user to check
+   * @returns Promise<boolean> - True if the user exists, false otherwise
+   */
+  async userExists(userId: string): Promise<boolean> {
+    const userExists = await this.userService.checkIfExists(userId);
+    return userExists;
+  }
+
   login(req: RequestWithUser) {
     const payload = { username: req.user.ldapUsername, sub: req.user.id };
     const jwtConfig = this.configService.get('jwt', { infer: true });

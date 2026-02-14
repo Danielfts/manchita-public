@@ -46,6 +46,22 @@ export class UserService {
     }
   }
 
+  /**
+   * Checks if a user exists by their ID.
+   * @param id - The user ID to check
+   * @returns Promise<boolean> - True if user exists, false otherwise
+   */
+  async checkIfExists(id: string): Promise<boolean> {
+    try {
+      const _userEntity = await this.userRepository.findOneOrFail({
+        where: { id },
+      });
+      return true;
+    } catch (error) {
+      return false;
+    }
+  }
+
   update(id: string, updateUserDto: UpdateUserDto) {
     return `This action updates a #${id} user`;
   }
