@@ -64,7 +64,7 @@ INSERT INTO chapter (index, title, subtitle, short_title) VALUES
   (4, 'mirador de mapeo', null, 'mirador'),
   (5, 'encuentro en el refugio', 'compañeros de ruta', 'refugio'),
   (6, 'el pantano de la incción', 'prepararse para seguir', 'pantano'),
-  (7, 'elección de rumbo', 'rutas y premisas'. 'rumbo'),
+  (7, 'elección de rumbo', 'rutas y premisas', 'rumbo'),
   (8, 'el poblado de las decisiones', 'ayuda para cruzar la frontera', 'poblado'),
   (9, 'ensayo de travesía', null, 'ensayo'),
   (10, 'paso fronterizo', 'control del proyecto', 'frontera');
