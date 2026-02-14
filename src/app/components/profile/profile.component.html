@@ -1,66 +1,70 @@
 <div class="container-fluid h-100 pt-5 px-5">
   @if (profile()!) {
-  <div class="row">
-    <div class="col-lg-3">
-      <div class="img-name">
-        <img
-          role="button"
-          [src]="profile()?.imageUrl || 'assets/person.svg'"
-          alt="profile"
-          class="profile-icon col p-0"
-        />
-        <p>
-          <strong>{{ profile()!.givenName }} {{ profile()!.lastName }} </strong>
-        </p>
-      </div>
-    </div>
-    <div class="col-lg-4">
-      <strong>Correo</strong>
-      <p>{{ profile()!.email }}</p>
-      <strong>Carrera</strong>
-      <p>{{ profile()!.program }}</p>
-      <strong>Semestre</strong>
-      <p>{{ profile()!.semester }}</p>
-      <strong>Conversaciones con manchita</strong>
-      <p>{{ profile()!.aiInteractions }}</p>
-    </div>
-    <div class="col-lg-5">
-      <strong>Última medalla obtenida</strong>
-      <div class="text-center">
-        <img src="assets/medal.png" alt="medalla" class="main-medal" />
-        <span class="d-block">{{ latestMedal()!.name }}</span>
-        <span class="d-block">{{
-          latestMedal()!.dateAcquired.toLocaleDateString("es-CO")
-        }}</span>
-      </div>
-    </div>
-  </div>
-  <hr />
-  <div class="row">
-    <div class="col">
-      <strong>Medallas obtenidas</strong>
-      <div class="row">
-        @for (item of profile()!.medals; track $index) {
-        <div class="col medal">
-          <img src="assets/medal.png" [alt]="item.name" />
-          <p>{{ item.name }}</p>
+    <div class="row">
+      <div class="col-lg-3">
+        <div class="img-name">
+          <img
+            role="button"
+            [src]="profile()?.imageUrl || 'assets/person.svg'"
+            alt="profile"
+            class="profile-icon col p-0"
+          />
+          <p>
+            <strong
+              >{{ profile()!.givenName }} {{ profile()!.lastName }}
+            </strong>
+          </p>
         </div>
-        }
+      </div>
+      <div class="col-lg-4">
+        <strong>Rol</strong>
+        <p>{{ profile()!.role }}</p>
+        <strong>Correo</strong>
+        <p>{{ profile()!.email }}</p>
+        <strong>Carrera</strong>
+        <p>{{ profile()!.program }}</p>
+        <strong>Semestre</strong>
+        <p>{{ profile()!.semester }}</p>
+        <strong>Conversaciones con manchita</strong>
+        <p>{{ profile()!.aiInteractions }}</p>
+      </div>
+      <div class="col-lg-5">
+        <strong>Última medalla obtenida</strong>
+        <div class="text-center">
+          <img src="assets/medal.png" alt="medalla" class="main-medal" />
+          <span class="d-block">{{ latestMedal()!.name }}</span>
+          <span class="d-block">{{
+            latestMedal()!.dateAcquired.toLocaleDateString("es-CO")
+          }}</span>
+        </div>
       </div>
     </div>
-    <div class="col">
-      <strong>Medallas de tus amigos</strong>
+    <hr />
+    <div class="row">
+      <div class="col">
+        <strong>Medallas obtenidas</strong>
+        <div class="row">
+          @for (item of profile()!.medals; track $index) {
+            <div class="col medal">
+              <img src="assets/medal.png" [alt]="item.name" />
+              <p>{{ item.name }}</p>
+            </div>
+          }
+        </div>
+      </div>
+      <div class="col">
+        <strong>Medallas de tus amigos</strong>
+      </div>
     </div>
-  </div>
   } @else {
-  <div class="d-flex justify-content-center align-items-center h-100">
-    <div
-      class="spinner-border text-primary"
-      style="width: 10rem; height: 10rem"
-      role="status"
-    >
-      <span class="visually-hidden">Loading...</span>
+    <div class="d-flex justify-content-center align-items-center h-100">
+      <div
+        class="spinner-border text-primary"
+        style="width: 10rem; height: 10rem"
+        role="status"
+      >
+        <span class="visually-hidden">Loading...</span>
+      </div>
     </div>
-  </div>
   }
 </div>
