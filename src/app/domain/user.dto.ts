@@ -1,6 +1,12 @@
 import BaseTimestampsDto from './base-timestamps.dto';
 import MedalDto from './medal.dto';
 
+export enum UserRole {
+  ROOT = 'ROOT',
+  ADMIN = 'ADMIN',
+  USER = 'USER',
+}
+
 class UserDto extends BaseTimestampsDto {
   ldapUsername!: string;
   givenName!: string;
@@ -11,6 +17,7 @@ class UserDto extends BaseTimestampsDto {
   aiInteractions!: number;
   imageUrl!: string | null;
   medals!: Array<MedalDto>;
+  role!: UserRole;
 }
 
 export default UserDto;
