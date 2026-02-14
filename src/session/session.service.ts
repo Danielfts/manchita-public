@@ -16,9 +16,10 @@ export class SessionService {
   getSecondsDifference = (date1: Date, date2: Date) =>
     Math.floor(Math.abs(date2.getTime() - date1.getTime()) / 1000);
 
-  updateUserActivity(userId: string) {
-    void this.sessionRepository.manager.transaction(async (manager) => {
-      const user = await manager.findOneOrFail(User, { where: { id: userId } });
+  async updateUserActivity(userId: string) {
+    await this.sessionRepository.manager.transaction(async (manager) => {
+      const user = await manager.findOne(User, { where: { id: userId } });
+      if (user === null) return;
       const { id, ldapUsername, givenName, lastName } = user;
       const latestActivity = await manager.findOne(SessionEntity, {
         where: { userId },
