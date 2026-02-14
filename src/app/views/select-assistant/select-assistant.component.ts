@@ -13,6 +13,7 @@ import { AppToastService } from '../../services/app-toast.service';
 export class SelectAssistantComponent {
   private readonly authService = inject(AuthService);
   private readonly toastService = inject(AppToastService);
+  profile = this.authService.profile;
 
   logout() {
     this.authService.logout();
