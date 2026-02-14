@@ -3,10 +3,23 @@ import { UsersMedals } from 'src/medal/entities/users-medals.entity';
 import { BaseTimestampsEntity } from 'src/shared';
 import { Column, Entity, OneToMany } from 'typeorm';
 
+export enum UserRole {
+  ROOT = 'ROOT',
+  ADMIN = 'ADMIN',
+  USER = 'USER',
+}
+
 @Entity()
 export class User extends BaseTimestampsEntity {
   @Column({ type: 'varchar', length: 255 })
   ldapUsername!: string;
+
+  @Column({
+    type: 'enum',
+    enum: UserRole,
+    default: UserRole.USER,
+  })
+  role!: UserRole;
 
   @Column({ type: 'varchar', length: 255 })
   givenName!: string;
