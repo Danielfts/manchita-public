@@ -46,7 +46,11 @@ export class AuthService {
   }
 
   login(req: RequestWithUser) {
-    const payload = { username: req.user.ldapUsername, sub: req.user.id };
+    const payload = {
+      username: req.user.ldapUsername,
+      sub: req.user.id,
+      role: req.user.role,
+    };
     const jwtConfig = this.configService.get('jwt', { infer: true });
     return {
       token: this.jwtService.sign(payload, {
