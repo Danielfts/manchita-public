@@ -9,6 +9,7 @@ import { NewGameComponent } from './components/new-game/new-game.component';
 import { gameGuard } from './guards/game.guard';
 import { GameComponent } from './components/game/game.component';
 import { QnaComponent } from './components/qna/qna.component';
+import { UserAdminComponent } from './components/user-admin/user-admin.component';
 
 export const routes: Routes = [
   {
@@ -24,6 +25,7 @@ export const routes: Routes = [
         component: CreditsComponent,
       },
       { path: 'menu', component: SelectAssistantComponent },
+      { path: 'user-admin', component: UserAdminComponent },
       {
         path: 'home',
         component: MainViewComponent,
