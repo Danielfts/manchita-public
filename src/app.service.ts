@@ -1,6 +1,6 @@
 import { Injectable, OnApplicationBootstrap } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { User } from './user/entities/user.entity';
+import { User, UserRole } from './user/entities/user.entity';
 import { Repository } from 'typeorm';
 import * as bcrypt from 'bcrypt';
 import { ConfigService } from '@nestjs/config';
@@ -34,7 +34,8 @@ export class AppService implements OnApplicationBootstrap {
         email: 'root@manchita.com',
         program: 'System',
         semester: 0,
-        password: hashedPassword, // TODO: use a more secure password
+        password: hashedPassword,
+        role: UserRole.ROOT,
       });
       await this.userRepository.save(rootUser);
     }
