@@ -27,6 +27,7 @@ import { SessionService } from './session/session.service';
 import { Session as SessionEntity } from './session/entities/session.entity';
 import { ChapterModule } from './chapter/chapter.module';
 import { GameModule } from './game/game.module';
+import { RolesGuard } from './auth/guards/roles/roles.guard';
 
 @Module({
   imports: [
@@ -79,6 +80,7 @@ import { GameModule } from './game/game.module';
     JwtService,
     SessionService,
     { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_GUARD, useClass: RolesGuard },
     { provide: APP_INTERCEPTOR, useClass: TransformResponseInterceptor },
     { provide: APP_INTERCEPTOR, useClass: ActivityLoggingInterceptor },
   ],
