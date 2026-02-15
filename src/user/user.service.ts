@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  InternalServerErrorException,
+  NotFoundException,
+} from '@nestjs/common';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -110,11 +114,20 @@ export class UserService {
   /**
    * Removes a user from the database.
    * @param id - The user ID to remove
-   * @returns Confirmation of user removal
-   * @todo This method is not yet implemented
+   * @returns Promise<void> - Resolves when the user is successfully removed
+   * @throws NotFoundException - If the user with the given ID is not found
+   * @throws InternalServerErrorException - If an error occurs during removal
    */
-  remove(id: string) {
-    return `This action removes a #${id} user`;
+  async remove(id: string): Promise<void> {
+    try {
+      const user = await this.userRepository.findOneByOrFail({ id });
+      this.userRepository.remove(user);
+    } catch (error) {
+      if (error instanceof EntityNotFoundError) {
+        throw new NotFoundException();
+      }
+      throw new InternalServerErrorException();
+    }
   }
 
   /**

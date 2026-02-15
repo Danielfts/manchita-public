@@ -39,6 +39,7 @@ export class UserController {
   }
 
   @Delete(':id')
+  @Roles(UserRole.ROOT, UserRole.ADMIN)
   remove(@Param('id') id: string) {
     return this.userService.remove(id);
   }
