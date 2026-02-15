@@ -59,17 +59,37 @@ export class UserService {
    * @param createUserDto - The user data to create
    * @returns Promise resolving to the API response with created user
    */
-  async createUser(createUserDto: CreateUserDto): Promise<ApiResponse<UserDto>> {
+  async createUser(
+    createUserDto: CreateUserDto,
+  ): Promise<ApiResponse<UserDto>> {
     const url = `${this.apiUrl}/user`;
     const response = await firstValueFrom(
-      this.http.post<ApiResponse<UserDto>>(url, createUserDto)
+      this.http.post<ApiResponse<UserDto>>(url, createUserDto),
     );
-    
+
     // Refresh the users list after creating
     if (response.data) {
       await this.getAllUsers();
     }
-    
+
+    return response;
+  }
+
+  /**
+   * Deletes a user via the API.
+   * @param id - The ID of the user to delete
+   * @returns Promise resolving to the API response
+   */
+  async deleteUser(id: string): Promise<ApiResponse<UserDto>> {
+    const url = `${this.apiUrl}/user/${id}`;
+    const response = await firstValueFrom(
+      this.http.delete<ApiResponse<UserDto>>(url),
+    );
+
+    // Refresh the users list after deletion
+    await this.getAllUsers();
+    console.debug(response);
+
     return response;
   }
 

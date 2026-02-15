@@ -13,7 +13,11 @@
         <i class="bi bi-people-fill"></i> Administración de Usuarios
       </h2>
     </div>
-    <button type="button" class="btn btn-create" (click)="openCreateUserModal()">
+    <button
+      type="button"
+      class="btn btn-create"
+      (click)="openCreateUserModal()"
+    >
       <i class="bi bi-person-plus-fill"></i> Crear Usuario
     </button>
   </div>
@@ -48,7 +52,12 @@
                 </span>
               </td>
               <td class="text-center">
-                <button type="button" class="btn btn-sm btn-delete">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-delete"
+                  (click)="deleteUser(user.id, user.ldapUsername)"
+                  title="Eliminar usuario"
+                >
                   <i class="bi bi-trash-fill"></i>
                 </button>
               </td>

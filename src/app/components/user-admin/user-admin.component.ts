@@ -99,6 +99,24 @@ export class UserAdminComponent implements OnInit {
     }
   }
 
+  async deleteUser(userId: string, username: string) {
+    const confirmed = confirm(
+      `¿Está seguro de que desea eliminar al usuario "${username}"? Esta acción no se puede deshacer.`,
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    try {
+      await this.userService.deleteUser(userId);
+      // The service will automatically refresh the users list
+    } catch (error) {
+      console.error('Error al eliminar usuario:', error);
+      alert('Error al eliminar el usuario. Por favor, intente nuevamente.');
+    }
+  }
+
   openCreateUserModal() {
     const modalRef = this.modalService.open(CreateUserModalComponent, {
       size: 'lg',
@@ -116,7 +134,7 @@ export class UserAdminComponent implements OnInit {
       (reason) => {
         // Modal dismissed
         console.log('Modal cerrado:', reason);
-      }
+      },
     );
   }
 }
