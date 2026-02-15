@@ -1,10 +1,11 @@
 import { BaseTimestampsEntity } from 'src/shared';
-import { Column, Entity, Index } from 'typeorm';
+import { User } from 'src/user/entities/user.entity';
+import { Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
 
 @Entity()
 export class Session extends BaseTimestampsEntity {
   @Index()
-  @Column({ type: 'uuid' })
+  @Column({ type: 'uuid', name: 'user_id' })
   userId!: string;
 
   @Column({ type: 'varchar', length: 255 })
@@ -18,4 +19,8 @@ export class Session extends BaseTimestampsEntity {
 
   @Column({ type: 'bigint' })
   totalActiveSeconds!: string;
+
+  @ManyToOne(() => User, (user) => user.sessions)
+  @JoinColumn({ name: 'user_id' })
+  user!: User;
 }

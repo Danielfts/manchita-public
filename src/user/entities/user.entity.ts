@@ -1,7 +1,9 @@
 import { Chat } from 'src/chats/entities/chat.entity';
+import { Game } from 'src/game/entities/game.entity';
 import { UsersMedals } from 'src/medal/entities/users-medals.entity';
 import { BaseTimestampsEntity } from 'src/shared';
 import { Column, Entity, OneToMany } from 'typeorm';
+import { Session as UserSession } from 'src/session/entities/session.entity';
 
 export enum UserRole {
   ROOT = 'ROOT',
@@ -42,9 +44,19 @@ export class User extends BaseTimestampsEntity {
   @Column({ type: 'varchar', length: 255, nullable: true })
   imageUrl!: string | null;
 
-  @OneToMany(() => Chat, (chat) => chat.user)
+  @OneToMany(() => Chat, (chat) => chat.user, { cascade: ['remove'] })
   chats!: Chat[];
 
-  @OneToMany(() => UsersMedals, (userMedal) => userMedal.user)
+  @OneToMany(() => Game, (game) => game.user, { cascade: ['remove'] })
+  games!: Game[];
+
+  @OneToMany(() => UserSession, (session) => session.user, {
+    cascade: ['remove'],
+  })
+  sessions!: UserSession[];
+
+  @OneToMany(() => UsersMedals, (userMedal) => userMedal.user, {
+    cascade: ['remove'],
+  })
   acquiredMedals!: UsersMedals[];
 }
