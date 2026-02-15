@@ -2,9 +2,10 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { InjectRepository } from '@nestjs/typeorm';
-import { User } from './entities/user.entity';
+import { User, UserRole } from './entities/user.entity';
 import { EntityNotFoundError, Repository } from 'typeorm';
 import { AqcuiredMedalDto, ProfileDto } from './dto/profile.dto';
+import * as bcrypt from 'bcrypt';
 
 @Injectable()
 export class UserService {
@@ -15,12 +16,27 @@ export class UserService {
 
   /**
    * Creates a new user in the database.
+   * Hashes the password using bcrypt and sets the default role to USER if not provided.
    * @param createUserDto - The data transfer object containing user information
-   * @returns The created user
-   * @todo This method is not yet implemented
+   * @returns Promise<User> - The created user entity without the password
    */
-  create(createUserDto: CreateUserDto) {
-    return 'This action adds a new user';
+  async create(createUserDto: CreateUserDto): Promise<Omit<User, 'password'>> {
+    // Hash the password
+    const hashedPassword = bcrypt.hashSync(createUserDto.password, 10);
+
+    // Create user entity with hashed password and default role
+    const user = this.userRepository.create({
+      ...createUserDto,
+      password: hashedPassword,
+      role: createUserDto.role || UserRole.USER,
+    });
+
+    // Save user to database
+    const savedUser = await this.userRepository.save(user);
+
+    // Return user without password for security
+    const { password, ...userWithoutPassword } = savedUser;
+    return userWithoutPassword;
   }
 
   /**
