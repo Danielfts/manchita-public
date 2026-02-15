@@ -29,7 +29,11 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   async validate(payload: Record<string, string>) {
-    const userData = { id: payload.sub, username: payload.username };
+    const userData = {
+      id: payload.sub,
+      username: payload.username,
+      role: payload.role,
+    };
     const exists = await this.authService.userExists(userData.id);
     if (!exists) {
       throw new UnauthorizedException();
