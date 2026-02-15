@@ -4,6 +4,18 @@ import { environment } from '../../environments/environment';
 import { ApiResponse, UserDto } from '../domain';
 import { firstValueFrom } from 'rxjs';
 
+export interface CreateUserDto {
+  ldapUsername: string;
+  role?: 'ADMIN' | 'USER';
+  givenName: string;
+  lastName: string;
+  email: string;
+  program: string;
+  semester: number;
+  password: string;
+  imageUrl?: string | null;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -39,6 +51,25 @@ export class UserService {
     if (response.data) {
       this._users.set(response.data);
     }
+    return response;
+  }
+
+  /**
+   * Creates a new user via the API.
+   * @param createUserDto - The user data to create
+   * @returns Promise resolving to the API response with created user
+   */
+  async createUser(createUserDto: CreateUserDto): Promise<ApiResponse<UserDto>> {
+    const url = `${this.apiUrl}/user`;
+    const response = await firstValueFrom(
+      this.http.post<ApiResponse<UserDto>>(url, createUserDto)
+    );
+    
+    // Refresh the users list after creating
+    if (response.data) {
+      await this.getAllUsers();
+    }
+    
     return response;
   }
 

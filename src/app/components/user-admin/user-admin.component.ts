@@ -2,6 +2,8 @@ import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { UserService } from '../../services/user.service';
 import { NgClass } from '@angular/common';
+import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
+import { CreateUserModalComponent } from './create-user-modal/create-user-modal.component';
 
 @Component({
   selector: 'app-user-admin',
@@ -12,6 +14,7 @@ import { NgClass } from '@angular/common';
 })
 export class UserAdminComponent implements OnInit {
   private readonly userService = inject(UserService);
+  private readonly modalService = inject(NgbModal);
 
   users = this.userService.users;
 
@@ -94,5 +97,26 @@ export class UserAdminComponent implements OnInit {
       default:
         return 'bg-primary';
     }
+  }
+
+  openCreateUserModal() {
+    const modalRef = this.modalService.open(CreateUserModalComponent, {
+      size: 'lg',
+      backdrop: 'static',
+      keyboard: false,
+    });
+
+    modalRef.result.then(
+      (result) => {
+        if (result === 'success') {
+          // Optional: Show success message
+          console.log('Usuario creado exitosamente');
+        }
+      },
+      (reason) => {
+        // Modal dismissed
+        console.log('Modal cerrado:', reason);
+      }
+    );
   }
 }
