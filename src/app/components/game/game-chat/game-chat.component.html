@@ -5,12 +5,13 @@
   >
     <div class="col-10">
       <h1 class="pt-2" style="display: inline">
-        @if (chapter()) { Capítulo {{ chapter()!.index }}:
-        {{ chapter()!.title | titlecase }}
+        @if (chapter()) {
+          Capítulo {{ chapter()!.index }}:
+          {{ chapter()!.title | titlecase }}
         }
       </h1>
       @if (chapter()?.subtitle) {
-      <h2 style="display: inline">- {{ chapter()!.subtitle | titlecase }}</h2>
+        <h2 style="display: inline">- {{ chapter()!.subtitle | titlecase }}</h2>
       }
     </div>
     <div class="col-2 d-flex flex-column justify-content-center">
@@ -19,11 +20,14 @@
           Intento - {{ attemptNumber() }}
         </div>
         <ul ngbDropdownMenu>
-          @for (item of sortedChapterChats() || []; track item.id; let i =
-          $index) {
-          <button ngbDropdownItem (click)="navigateToChatId()(item.id)">
-            Intento - {{ i + 1 }}
-          </button>
+          @for (
+            item of sortedChapterChats() || [];
+            track item.id;
+            let i = $index
+          ) {
+            <button ngbDropdownItem (click)="navigateToChatId()(item.id)">
+              Intento - {{ i + 1 }}
+            </button>
           }
           <button ngbDropdownItem (click)="createChat()()">
             <i class="bi bi-plus-square"></i> Nuevo Intento
@@ -38,7 +42,9 @@
   >
     <div class="col-3 ps-0" style="overflow: hidden; height: 100%">
       <img
-        [src]="chapter()?.image || 'assets/landscape01.png'"
+        [src]="
+          'assets/landscapes/' + chapter()?.image || 'assets/landscape01.png'
+        "
         alt="banner del capítulo"
         style="object-fit: cover; height: 100%; width: 100%; display: block"
       />
