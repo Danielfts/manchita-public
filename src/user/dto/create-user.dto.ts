@@ -1,6 +1,6 @@
 import {
   IsEmail,
-  IsEnum,
+  IsIn,
   IsInt,
   IsNotEmpty,
   IsOptional,
@@ -15,7 +15,9 @@ export class CreateUserDto {
   ldapUsername!: string;
 
   @IsOptional()
-  @IsEnum(UserRole)
+  @IsIn([UserRole.ADMIN, UserRole.USER], {
+    message: 'Role must be either ADMIN or USER. ROOT role cannot be created.',
+  })
   role?: UserRole;
 
   @IsNotEmpty()
