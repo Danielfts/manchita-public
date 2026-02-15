@@ -13,14 +13,32 @@ export class UserService {
     private readonly userRepository: Repository<User>,
   ) {}
 
+  /**
+   * Creates a new user in the database.
+   * @param createUserDto - The data transfer object containing user information
+   * @returns The created user
+   * @todo This method is not yet implemented
+   */
   create(createUserDto: CreateUserDto) {
     return 'This action adds a new user';
   }
 
-  findAll() {
-    return `This action returns all user`;
+  /**
+   * Retrieves all users from the database.
+   * @returns Promise<User[]> - Array of all users without relations
+   */
+  async findAll(): Promise<User[]> {
+    return await this.userRepository.find();
   }
 
+  /**
+   * Retrieves a user's profile by their ID.
+   * Includes acquired medals with medal names and the count of AI interactions.
+   * Excludes the user's password from the response.
+   * @param id - The user ID to retrieve
+   * @returns Promise<ProfileDto> - User profile with medals and AI interaction count
+   * @throws NotFoundException - If the user is not found
+   */
   async findOne(id: string): Promise<ProfileDto> {
     try {
       const userEntity = await this.userRepository.findOneOrFail({
@@ -62,14 +80,33 @@ export class UserService {
     }
   }
 
+  /**
+   * Updates a user's information.
+   * @param id - The user ID to update
+   * @param updateUserDto - The data transfer object containing updated user information
+   * @returns The updated user
+   * @todo This method is not yet implemented
+   */
   update(id: string, updateUserDto: UpdateUserDto) {
     return `This action updates a #${id} user`;
   }
 
+  /**
+   * Removes a user from the database.
+   * @param id - The user ID to remove
+   * @returns Confirmation of user removal
+   * @todo This method is not yet implemented
+   */
   remove(id: string) {
     return `This action removes a #${id} user`;
   }
 
+  /**
+   * Finds a user by their LDAP username.
+   * @param username - The LDAP username to search for
+   * @returns Promise<User> - The user entity with the matching username
+   * @throws NotFoundException - If no user is found with the given username
+   */
   async findUserByUsername(username: string): Promise<User> {
     return await this.userRepository
       .findOneByOrFail({
