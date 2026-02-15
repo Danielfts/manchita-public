@@ -1,11 +1,98 @@
-import { Component } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { UserService } from '../../services/user.service';
+import { NgClass } from '@angular/common';
 
 @Component({
   selector: 'app-user-admin',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, NgClass],
   templateUrl: './user-admin.component.html',
   styleUrl: './user-admin.component.scss',
 })
-export class UserAdminComponent {}
+export class UserAdminComponent implements OnInit {
+  private readonly userService = inject(UserService);
+
+  users = this.userService.users;
+
+  // Pagination state
+  currentPage = signal(1);
+  itemsPerPage = 10;
+
+  // Computed pagination values
+  totalUsers = computed(() => this.users().length);
+  totalPages = computed(() => Math.ceil(this.totalUsers() / this.itemsPerPage));
+
+  paginatedUsers = computed(() => {
+    const start = (this.currentPage() - 1) * this.itemsPerPage;
+    const end = start + this.itemsPerPage;
+    return this.users().slice(start, end);
+  });
+
+  displayRange = computed(() => {
+    const start = (this.currentPage() - 1) * this.itemsPerPage + 1;
+    const end = Math.min(
+      this.currentPage() * this.itemsPerPage,
+      this.totalUsers(),
+    );
+    return { start, end };
+  });
+
+  pageNumbers = computed(() => {
+    const total = this.totalPages();
+    const current = this.currentPage();
+    const pages: number[] = [];
+
+    // Show max 5 page numbers
+    let startPage = Math.max(1, current - 2);
+    let endPage = Math.min(total, current + 2);
+
+    // Adjust if we're near the start or end
+    if (current <= 3) {
+      endPage = Math.min(5, total);
+    }
+    if (current >= total - 2) {
+      startPage = Math.max(1, total - 4);
+    }
+
+    for (let i = startPage; i <= endPage; i++) {
+      pages.push(i);
+    }
+
+    return pages;
+  });
+
+  async ngOnInit() {
+    await this.userService.getAllUsers();
+  }
+
+  goToPage(page: number) {
+    if (page >= 1 && page <= this.totalPages()) {
+      this.currentPage.set(page);
+    }
+  }
+
+  nextPage() {
+    if (this.currentPage() < this.totalPages()) {
+      this.currentPage.update((page) => page + 1);
+    }
+  }
+
+  previousPage() {
+    if (this.currentPage() > 1) {
+      this.currentPage.update((page) => page - 1);
+    }
+  }
+
+  getRoleBadgeClass(role: string): string {
+    switch (role) {
+      case 'ROOT':
+        return 'bg-danger';
+      case 'ADMIN':
+        return 'bg-warning text-dark';
+      case 'USER':
+      default:
+        return 'bg-primary';
+    }
+  }
+}
