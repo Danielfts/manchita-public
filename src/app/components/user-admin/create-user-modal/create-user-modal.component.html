@@ -179,10 +179,16 @@
         @if (f["password"].invalid && f["password"].touched) {
           <div class="invalid-feedback">
             @if (f["password"].errors?.["required"]) {
-              La contraseña es requerida.
+              <div>La contraseña es requerida.</div>
             }
             @if (f["password"].errors?.["minlength"]) {
-              Mínimo 6 caracteres.
+              <div>La contraseña debe tener al menos 8 caracteres.</div>
+            }
+            @if (f["password"].errors?.["pattern"]) {
+              <div>
+                La contraseña debe incluir mayúsculas, minúsculas, números y
+                caracteres especiales ({{ "@$!%*?&#" }}).
+              </div>
             }
           </div>
         }

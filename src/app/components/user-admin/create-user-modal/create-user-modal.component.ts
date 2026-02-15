@@ -38,8 +38,20 @@ export class CreateUserModalComponent {
       lastName: ['', [Validators.required]],
       email: ['', [Validators.required, Validators.email]],
       program: ['', [Validators.required]],
-      semester: [1, [Validators.required, Validators.min(1), Validators.max(20)]],
-      password: ['', [Validators.required, Validators.minLength(6)]],
+      semester: [
+        1,
+        [Validators.required, Validators.min(1), Validators.max(20)],
+      ],
+      password: [
+        '',
+        [
+          Validators.required,
+          Validators.minLength(8),
+          Validators.pattern(
+            /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#])[A-Za-z\d@$!%*?&#]{8,}$/,
+          ),
+        ],
+      ],
       imageUrl: [''],
     });
   }
