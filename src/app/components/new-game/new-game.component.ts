@@ -23,8 +23,8 @@ export class NewGameComponent {
   createNewGame = async () => {
     const snapshot = this.activatedRoute.snapshot.parent!;
     console.debug(snapshot);
-    const storyId = snapshot.paramMap.get('storyId');
-    const { data } = await this.gameService.createGame();
+    const storyId = parseInt(snapshot.paramMap.get('storyId') ?? '1');
+    const { data } = await this.gameService.createGame(undefined, storyId);
     this.toastService.show('Juego creado exitosamente', '');
     this.router.navigate(['story', storyId, 'game', data.id]);
   };

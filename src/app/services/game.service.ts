@@ -10,8 +10,6 @@ import Chapter from '../domain/chapter.dto';
 import { environment } from '../../environments/environment';
 import { ApiResponse } from '../domain';
 import GameSaveDTO, { GameChatDto } from '../domain/game-save.dto';
-import { ChatService } from './chat.service';
-import { ChatDetailDto } from '../domain/chat-detail.dto';
 
 @Injectable({
   providedIn: 'root',
@@ -40,8 +38,8 @@ export class GameService {
       .asObservable()
       .pipe(
         distinctUntilChanged(
-          (prev, curr) => JSON.stringify(prev) === JSON.stringify(curr)
-        )
+          (prev, curr) => JSON.stringify(prev) === JSON.stringify(curr),
+        ),
       );
   }
 
@@ -80,29 +78,28 @@ export class GameService {
   public async getChatInChapter(
     gameid: string,
     chapterId: string,
-    chatId: string
+    chatId: string,
   ) {
     const url = `${this.baseUrl}/games/${gameid}/chapters/${chapterId}/chats/${chatId}`;
     const result = await firstValueFrom(
-      this.http.get<ApiResponse<GameChatDto>>(url)
+      this.http.get<ApiResponse<GameChatDto>>(url),
     );
     return result.data;
   }
 
   // Create
-  private requestCreateGame(name?: string) {
+  private requestCreateGame(name?: string, story: number = 1) {
     const url = `${this.baseUrl}/games`;
     return firstValueFrom(
-      this.http.post<ApiResponse<GameSaveDTO>>(url, { name })
+      this.http.post<ApiResponse<GameSaveDTO>>(url, { name, story }),
     );
   }
 
-  public async createGame(name?: string) {
-    const result = await this.requestCreateGame(name);
+  public async createGame(name?: string, story = 1) {
+    const result = await this.requestCreateGame(name, story);
     const { data } = result;
     const current = this.games$.getValue();
-    current.unshift(data);
-    this.games$.next(current);
+    this.games$.next([data, ...current]);
     return result;
   }
 
@@ -111,7 +108,7 @@ export class GameService {
   private requestCreateChatInChapter(gameId: string, chapterId: string) {
     const url = `${this.baseUrl}/games/${gameId}/chapters/${chapterId}/chats`;
     const response = firstValueFrom(
-      this.http.post<ApiResponse<GameChatDto>>(url, {})
+      this.http.post<ApiResponse<GameChatDto>>(url, {}),
     );
     return response;
   }

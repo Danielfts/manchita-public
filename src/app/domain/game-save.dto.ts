@@ -10,6 +10,7 @@ interface GameChatDto extends BaseTimestampsDto {
 
 interface GameSaveDTO extends BaseTimestampsDto {
   id: string;
+  story: number;
   name: string;
   userId: string;
   chats: GameChatDto[];

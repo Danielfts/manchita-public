@@ -36,6 +36,14 @@ export class SidebarComponent implements OnInit {
   // inputs
   chatSummaries = this.chatService.chatSummaries;
   gameSummaries = toSignal(this.gameService.getGames(), { initialValue: [] });
+  filteredGameSummaries = computed(() => {
+    const summaries = this.gameSummaries();
+    const storyId = parseInt(
+      this.route.snapshot.paramMap.get('storyId') ?? '1',
+    );
+    return [...summaries.filter((item) => item.story === storyId)];
+    // return summaries;
+  });
   // state
   mode = signal<'chat' | 'game' | 'pro' | null>(null);
   newButtonLabel = computed(() => {
@@ -46,7 +54,7 @@ export class SidebarComponent implements OnInit {
       case 'game':
         return 'Nuevo Juego';
       case 'pro':
-        return 'Nueva Sesión';
+        return 'Nuevo Juego';
       default:
         return '?';
     }
@@ -57,9 +65,9 @@ export class SidebarComponent implements OnInit {
       case 'chat':
         return this.chatSummaries;
       case 'game':
-        return this.gameSummaries;
+        return this.filteredGameSummaries;
       case 'pro':
-        return this.chatSummaries;
+        return this.filteredGameSummaries;
       default:
         return this.chatSummaries;
     }
@@ -86,15 +94,18 @@ export class SidebarComponent implements OnInit {
       case 'game':
         return this.createNewGame;
       case 'pro':
-        return () => {};
+        return this.createNewGame;
       default:
         return () => {};
     }
   }
 
   createNewGame = async () => {
-    const storyId = this.route.snapshot.paramMap.get('storyId');
-    const { data } = await this.gameService.createGame();
+    const paramMap = this.route.snapshot.paramMap;
+    console.debug('Create new game param map');
+    console.debug(paramMap);
+    const storyId = parseInt(paramMap.get('storyId') ?? '1');
+    const { data } = await this.gameService.createGame(undefined, storyId);
     this.toastService.show('Juego creado exitosamente', '');
     this.router.navigate(['story', storyId, 'game', data.id]);
   };
@@ -116,7 +127,7 @@ export class SidebarComponent implements OnInit {
       case 'game':
         return this.deleteGame;
       case 'pro':
-        return this.deleteChat;
+        return this.deleteGame;
       default:
         return () => {};
     }
@@ -129,7 +140,7 @@ export class SidebarComponent implements OnInit {
       case 'game':
         return this.renameGame;
       case 'pro':
-        return this.renameChat;
+        return this.renameGame;
       default:
         return () => {};
     }
@@ -200,7 +211,7 @@ export class SidebarComponent implements OnInit {
         prefix = 'Nuevo Chat';
         break;
       case 'pro':
-        prefix = 'Nuevo Chat';
+        prefix = 'Juego';
         break;
       case 'game':
         prefix = 'Juego';
@@ -215,9 +226,9 @@ export class SidebarComponent implements OnInit {
     if (this.mode() === 'chat') {
       return ['/', 'home', 'chat', id];
     } else if (this.mode() === 'game') {
-      return ['/', 'story', '1', 'game', id];
+      return ['/', 'story', 1, 'game', id];
     } else {
-      return [];
+      return ['/', 'story', 2, 'game', id];
     }
   }
 
@@ -228,14 +239,18 @@ export class SidebarComponent implements OnInit {
 
   ngOnInit(): void {
     this.getChatHistory();
-    const route = this.route.snapshot.url;
-    const root = route[0].path;
+    const snapshot = this.route.snapshot;
+    const storyId = snapshot.paramMap.get('storyId');
+    const url = snapshot.url;
+    const root = url[0].path;
     switch (root) {
       case 'home':
         this.mode.set('chat');
         break;
       case 'story':
-        this.mode.set('game');
+        if (storyId === '1') this.mode.set('game');
+        else if (storyId === '2') this.mode.set('pro');
+        else console.error('Unexpeted route configuration');
         break;
       default:
         console.error('Unexpeted route configuration');
