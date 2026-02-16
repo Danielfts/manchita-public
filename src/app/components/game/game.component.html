@@ -4,9 +4,13 @@
       labelPosition="bottom"
       [selectedIndex]="stepperIndex"
       (selectedIndexChange)="onIndexChange($event)"
+      [linear]="true"
     >
       @for (item of chapters; track item.id) {
-        <mat-step [label]="getStepperLabel(item) | titlecase" completed="false">
+        <mat-step
+          [label]="getStepperLabel(item) | titlecase"
+          [completed]="getStepIsCompleted(item)"
+        >
         </mat-step>
       }
       <!-- Icon overrides. -->

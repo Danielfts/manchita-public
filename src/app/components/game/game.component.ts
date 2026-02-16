@@ -133,10 +133,19 @@ export class GameComponent implements OnDestroy, OnInit {
   };
 
   getStepperLabel(item: Chapter) {
+    const index = item.index;
+    const previousChapter = this.chapters.find((ch) => ch.index === index - 1);
+    const isUnlocked = this.selectedGame?.unlockedChapters.some(
+      (unlocked) => unlocked.chapterId === previousChapter!.id,
+    );
+    return isUnlocked || index === 1 ? item.shortTitle : '?';
+  }
+
+  getStepIsCompleted(item: Chapter) {
     const isUnlocked = this.selectedGame?.unlockedChapters.some(
       (unlocked) => unlocked.chapterId === item.id,
     );
-    return isUnlocked ? item.shortTitle : '?';
+    return isUnlocked;
   }
 
   private navigateToChapterChat(chapterId: string, chatId: string) {
