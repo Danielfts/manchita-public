@@ -11,7 +11,7 @@ import { Repository } from 'typeorm';
 import { GameChat } from './entities/game-chat.entity';
 import { LlmService } from 'src/llm/llm.service';
 import { Chapter } from 'src/chapter/entities/chapter.entity';
-import { finalize, tap } from 'rxjs';
+import { concatMap, filter, finalize, tap } from 'rxjs';
 import { Interaction } from 'src/chats/dto/interaction';
 import { ReactionType } from 'src/chats/dto/reaction.dto';
 import { GameChapterCompletions } from './entities/game-chapter-completions';
@@ -253,6 +253,15 @@ export class GameService {
         resume,
       )
     ).pipe(
+      concatMap((value) => {
+        if (value === 'COMPLETE') {
+          return this.addGameChatCompletion(
+            thread.gameId,
+            thread.chapterId!,
+          ).then(() => null);
+        } else return (async (v: any) => v)(value);
+      }),
+      filter((value) => value !== 'COMPLETE' && value !== null),
       tap((value) => {
         buffer.push(value);
       }),

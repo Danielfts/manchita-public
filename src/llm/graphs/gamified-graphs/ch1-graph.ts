@@ -4,7 +4,9 @@ import { AzureChatOpenAI } from '@langchain/openai';
 import {
   Command,
   END,
+  GraphNode,
   interrupt,
+  LangGraphRunnableConfig,
   START,
   StateGraph,
 } from '@langchain/langgraph';
@@ -222,6 +224,15 @@ export function chapter1GraphFactory(
     return { messages: [response] };
   };
 
+  const end_node = async (
+    state: StateType,
+    config: LangGraphRunnableConfig,
+  ) => {
+    // Use the writer to emit a custom key-value pair (e.g., progress update)
+    config.writer!({ chapter_complete: true });
+    return;
+  };
+
   const graphBuilder = new StateGraph(StateAnnotation)
     .addNode('askForNickname', askForNickname)
     .addNode('greetUserWithNickname', greetUserWithNickname)
@@ -232,11 +243,13 @@ export function chapter1GraphFactory(
     .addNode('getUserSkills', getUserSkills, {
       ends: ['askUserForSkills', 'displayUserSkills'],
     })
+    .addNode('end_node', end_node)
     .addNode('displayUserSkills', displayUserSkills)
     .addEdge(START, 'askForNickname')
     .addEdge('askForNickname', 'getNickname')
     .addEdge('greetUserWithNickname', 'askUserForSkills')
     .addEdge('askUserForSkills', 'getUserSkills')
-    .addEdge('displayUserSkills', END);
+    .addEdge('displayUserSkills', 'end_node')
+    .addEdge('end_node', END);
   return graphBuilder.compile({ checkpointer });
 }

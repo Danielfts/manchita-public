@@ -304,11 +304,11 @@ export class LlmService {
     };
     const stream = resume
       ? await graph.stream(new Command({ resume: message }), {
-          streamMode: ['messages', 'values', 'updates'],
+          streamMode: ['messages', 'values', 'updates', 'custom'],
           configurable: { thread_id: gameId },
         })
       : await graph.stream(initialState, {
-          streamMode: ['messages', 'values', 'updates'],
+          streamMode: ['messages', 'values', 'updates', 'custom'],
           configurable: { thread_id: gameId },
         });
     const originalStream$ = new Observable((observer) => {
@@ -368,6 +368,11 @@ export class LlmService {
           //   reaction: ReactionType.NONE,
           // };
           return null;
+        } else if (stepType == 'custom') {
+          console.debug(stepData);
+          if (stepData.chapter_complete) {
+          }
+          return 'COMPLETE';
         } else {
           // updates
           const update = Object.values(stepData)[0] as Record<string, any>;
@@ -390,7 +395,7 @@ export class LlmService {
       mergeMap((value) => (Array.isArray(value) ? value : [value])),
     );
 
-    return streamObservable$ as Observable<Interaction>;
+    return streamObservable$ as Observable<Interaction | 'COMPLETE'>;
   };
 
   public invokeScript(lines: string[], index?: number) {
