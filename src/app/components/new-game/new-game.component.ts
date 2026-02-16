@@ -2,7 +2,7 @@ import { Component, inject } from '@angular/core';
 import { GameService } from '../../services/game.service';
 import { AppToastService } from '../../services/app-toast.service';
 import { ActivatedRoute, Router } from '@angular/router';
-import { map } from 'rxjs';
+import { filter, map } from 'rxjs';
 import { AsyncPipe } from '@angular/common';
 
 @Component({
@@ -17,15 +17,25 @@ export class NewGameComponent {
   private readonly toastService = inject(AppToastService);
   private readonly router = inject(Router);
   private readonly activatedRoute = inject(ActivatedRoute);
+
+  storyId = this.activatedRoute.snapshot.parent?.paramMap.get('storyId') ?? '1';
+  storyIdInt = parseInt(this.storyId);
+
   gamesAvailable$ = this.gameService
     .getGames()
-    .pipe(map((data) => data.length > 0));
+    .pipe(
+      map(
+        (data) =>
+          data.filter((item) => item.story === this.storyIdInt).length > 0,
+      ),
+    );
+
   createNewGame = async () => {
-    const snapshot = this.activatedRoute.snapshot.parent!;
-    console.debug(snapshot);
-    const storyId = parseInt(snapshot.paramMap.get('storyId') ?? '1');
-    const { data } = await this.gameService.createGame(undefined, storyId);
+    const { data } = await this.gameService.createGame(
+      undefined,
+      this.storyIdInt,
+    );
     this.toastService.show('Juego creado exitosamente', '');
-    this.router.navigate(['story', storyId, 'game', data.id]);
+    this.router.navigate(['story', this.storyIdInt, 'game', data.id]);
   };
 }
