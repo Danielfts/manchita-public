@@ -30,7 +30,9 @@ export class GameService {
       const savedGame = await manager.save(
         this.gameRepository.create({ name: name || undefined, userId, story }),
       );
-      const chapters = await manager.find(Chapter);
+      const chapters = (await manager.find(Chapter)).filter(
+        (item) => item.story === story,
+      );
       const chatsToSave = [];
       for (let ch of chapters) {
         const chat = this.gamechatRepository.create({
