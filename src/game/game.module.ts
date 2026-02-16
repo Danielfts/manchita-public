@@ -6,11 +6,11 @@ import { User } from 'src/user/entities/user.entity';
 import { Game } from './entities/game.entity';
 import { GameChat } from './entities/game-chat.entity';
 import { LlmService } from 'src/llm/llm.service';
-import { GameChapterUnlocks } from './entities/game-chapter-unlocks';
+import { GameChapterCompletions } from './entities/game-chapter-unlocks';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Game, GameChat, GameChapterUnlocks, User]),
+    TypeOrmModule.forFeature([Game, GameChat, GameChapterCompletions, User]),
   ],
   controllers: [GameController],
   providers: [GameService, LlmService],

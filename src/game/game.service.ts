@@ -14,19 +14,37 @@ import { Chapter } from 'src/chapter/entities/chapter.entity';
 import { finalize, tap } from 'rxjs';
 import { Interaction } from 'src/chats/dto/interaction';
 import { ReactionType } from 'src/chats/dto/reaction.dto';
-import { GameChapterUnlocks } from './entities/game-chapter-unlocks';
+import { GameChapterCompletions } from './entities/game-chapter-unlocks';
 
+/**
+ * GameService
+ *
+ * Manages game lifecycle, chapter progression, and chat interactions for the Manchita educational game.
+ * Handles game creation, chapter management, and integration with the LLM service for AI-driven conversations.
+ */
 @Injectable()
 export class GameService {
   constructor(
     @InjectRepository(Game) private readonly gameRepository: Repository<Game>,
     @InjectRepository(GameChat)
     private readonly gamechatRepository: Repository<GameChat>,
-    @InjectRepository(GameChapterUnlocks)
-    private readonly gamechatunlocksRepository: Repository<GameChapterUnlocks>,
+    @InjectRepository(GameChapterCompletions)
+    private readonly gamechatunlocksRepository: Repository<GameChapterCompletions>,
     private readonly llmService: LlmService,
   ) {}
 
+  /**
+   * Create a new game instance for a user
+   *
+   * @param {CreateGameDto} createGameDto - DTO containing game creation data (name, story)
+   * @param {string} userId - ID of the user creating the game
+   * @returns {Promise<Game>} The created game with associated chats for all chapters
+   *
+   * @description
+   * Creates a new game and initializes GameChat records for each chapter in the specified story.
+   * All chapters are automatically created and linked to the game, sorted by index.
+   * No chapters are initially unlocked.
+   */
   create(createGameDto: CreateGameDto, userId: string) {
     const { name, story } = createGameDto;
     const result = this.gameRepository.manager.transaction(async (manager) => {
@@ -54,6 +72,15 @@ export class GameService {
     return result;
   }
 
+  /**
+   * Create a new chat thread within a specific chapter of a game
+   *
+   * @param {string} gameId - ID of the game
+   * @param {string} chapterId - ID of the chapter where chat will be created
+   * @param {string} doneBy - ID of the user performing the action (must own the game)
+   * @returns {Promise<GameChat>} The newly created GameChat entity
+   * @throws {NotFoundException} If the game is not found or not owned by the user
+   */
   async createChatInChapter(gameId: string, chapterId: string, doneBy: string) {
     const savedGame = await this.gameRepository.findOneOrFail({
       where: { id: gameId, userId: doneBy },
@@ -66,6 +93,17 @@ export class GameService {
     return savedChat;
   }
 
+  /**
+   * Retrieve a specific chat from a chapter within a game
+   *
+   * @param {string} gameId - ID of the game
+   * @param {string} chapterId - ID of the chapter
+   * @param {string} chatId - ID of the chat to retrieve
+   * @param {string} doneBy - ID of the user making the request (must own the game)
+   * @returns {Promise<GameChat>} The requested GameChat entity
+   * @throws {NotFoundException} If chat not found or user does not own the game
+   * @throws {ForbiddenException} If user is not the game owner
+   */
   async findChatInChapter(
     gameId: string,
     chapterId: string,
@@ -85,6 +123,16 @@ export class GameService {
     return chat;
   }
 
+  /**
+   * Retrieve all games for a user
+   *
+   * @param {string} userId - ID of the user
+   * @returns {Promise<Game[]>} Array of games owned by the user, sorted by most recently updated
+   *
+   * @description
+   * Retrieves all games with their associated chats and unlocked chapters.
+   * Chats are sorted by chapter index within each game.
+   */
   async findAll(userId: string) {
     const games = await this.gameRepository.find({
       where: { userId },
@@ -97,10 +145,33 @@ export class GameService {
     return games;
   }
 
+  /**
+   * Retrieve a single game by ID
+   *
+   * @param {number} id - ID of the game
+   * @returns {string} Placeholder message (not yet implemented)
+   *
+   * @deprecated This method is not fully implemented
+   */
   findOne(id: number) {
     return `This action returns a #${id} game`;
   }
 
+  /**
+   * Retrieve all chats for a specific chapter within a game
+   *
+   * @param {string} gameId - ID of the game
+   * @param {string} chapterId - ID of the chapter
+   * @param {string} userId - ID of the user (must own the game)
+   * @returns {Promise<GameChat[]>} Array of chats in the specified chapter
+   * @throws {NotFoundException} If game is not found or not owned by user
+   *
+   * @description
+   * Fetches all chat threads associated with a specific chapter in a game.
+   * Performs client-side filtering; consider optimizing the underlying SQL query.
+   *
+   * @todo Optimize SQL query to perform filtering at database level
+   */
   async findChatsByChapter(gameId: string, chapterId: string, userId: string) {
     // TODO optimize sql query
     const game = await this.gameRepository.findOneOrFail({
@@ -111,12 +182,28 @@ export class GameService {
     return chats;
   }
 
+  /**
+   * Update a game's information
+   *
+   * @param {string} id - ID of the game to update
+   * @param {UpdateGameDto} updateGameDto - DTO containing fields to update
+   * @param {string} userId - ID of the user performing the update (must own the game)
+   * @returns {Promise<Game>} The updated game entity
+   * @throws {NotFoundException} If game is not found or not owned by user
+   */
   async update(id: string, updateGameDto: UpdateGameDto, userId: string) {
     let game = await this.gameRepository.findOneByOrFail({ id, userId });
     game = { ...game, ...updateGameDto };
     return await this.gameRepository.save(game);
   }
 
+  /**
+   * Delete a game
+   *
+   * @param {string} id - ID of the game to delete
+   * @returns {Promise<Game>} The deleted game entity
+   * @throws {NotFoundException} If game is not found
+   */
   async remove(id: string) {
     const value = await this.gameRepository.findOne({
       where: { id },
@@ -128,6 +215,21 @@ export class GameService {
     }
   }
 
+  /**
+   * Send a message prompt to the LLM for a game chat and stream the response
+   *
+   * @param {string} gameChatId - ID of the GameChat thread
+   * @param {string} message - User's message to send to the LLM
+   * @param {string} doneBy - ID of the user sending the message (must own the game)
+   * @returns {Observable<Interaction>} Observable stream of interactions from the LLM
+   * @throws {NotFoundException} If gameChatId is not found
+   * @throws {ForbiddenException} If user does not own the game
+   *
+   * @description
+   * Invokes the LLM with the user message and streams the response as interactions.
+   * Automatically saves interactions to the chat thread upon completion.
+   * Determines if conversation should resume based on previous AI interactions.
+   */
   async prompt(gameChatId: string, message: string, doneBy: string) {
     const thread = await this.gamechatRepository.findOne({
       where: { id: gameChatId },
@@ -159,6 +261,18 @@ export class GameService {
     return responseObservable$;
   }
 
+  /**
+   * Save interactions to a game chat thread
+   *
+   * @param {string} gameChatId - ID of the GameChat thread
+   * @param {Interaction[]} interactions - Array of interactions to save (filters out 'ai-chunk' types)
+   * @returns {Promise<void>}
+   *
+   * @description
+   * Appends interactions to the thread history of a GameChat.
+   * Automatically filters out 'ai-chunk' type interactions before saving.
+   * Errors are caught and logged to console without throwing.
+   */
   async pushInteractions(gameChatId: string, interactions: Interaction[]) {
     try {
       const thread = await this.gamechatRepository.findOneByOrFail({
@@ -174,6 +288,10 @@ export class GameService {
     }
   }
 
+  /**
+   * Array of introduction narrative messages presented to users at the start of their journey.
+   * These cutscene messages establish the game's narrative and explain the learning objectives.
+   */
   introLines = [
     '¡Bienvenido, viajero! Mi nombre es Manchita, y soy tu explorador experto en esta travesía que te llevará a consolidar el tema, la problemática y los objetivos de tu trabajo de grado. Antes de iniciar el camino, permíteme contarte un poco sobre quién soy y cómo te acompañaré.',
     'Imagínate un extenso territorio que representa tu trabajo de grado. Está lleno de valles de incógnitas, senderos de decisiones y presenta una frontera de objetivos por conquistar. Yo, Manchita, he recorrido estos parajes en muchas expediciones anteriores, ayudando a exploradores como tú a planear sus rutas de investigación y diseño.',
@@ -187,8 +305,12 @@ export class GameService {
   ];
 
   /**
+   * Check if an introduction line exists at the specified index
    *
-   * @deprecated
+   * @param {number} index - Index of the intro line to check
+   * @throws {NotFoundException} If index is >= introLines.length
+   *
+   * @deprecated Use validation within invokeIntro method instead
    */
   checkIntroLineExists(index: number) {
     if (index >= this.introLines.length) {
@@ -197,6 +319,19 @@ export class GameService {
     }
   }
 
+  /**
+   * Invoke an introduction cutscene for a user
+   *
+   * @param {string} userId - ID of the user
+   * @param {string} chatId - ID of the GameChat thread where intro will be displayed
+   * @param {number} [index] - Optional index of a specific intro line to start from
+   * @returns {Observable<Interaction>} Stream of introduction interactions
+   * @throws {NotFoundException} If index is out of bounds
+   *
+   * @description
+   * Presents the game's introduction narrative to guide the user through their learning journey.
+   * Can start from a specific intro line or present all lines as cutscene messages.
+   */
   async invokeIntro(userId: string, chatId: string, index?: number) {
     if (index !== undefined && index >= this.introLines.length) {
       await this.pushInteractions(
@@ -215,6 +350,16 @@ export class GameService {
     return this.llmService.invokeScript(this.introLines, index);
   }
 
+  /**
+   * Invoke the conclusion narrative for completion of the first stage
+   *
+   * @returns {Observable<Interaction>} Stream of ending narrative interactions
+   *
+   * @description
+   * Presents the narrative conclusion message that acknowledges user progress,
+   * provides encouragement, and introduces the next stage of the learning journey.
+   * Signals the transition from the current game phase to more advanced territory.
+   */
   async invokeEnding() {
     const lines = [
       '¡Lo lograste, explorador!',
