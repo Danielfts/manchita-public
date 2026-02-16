@@ -3,6 +3,9 @@ import { Column, Entity } from 'typeorm';
 
 @Entity()
 export class Chapter extends BaseTimestampsEntity {
+  @Column({ type: 'smallint', default: 1 })
+  story!: number;
+
   @Column({ type: 'smallint' })
   index!: number;
 
