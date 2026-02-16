@@ -35,7 +35,7 @@ export const routes: Routes = [
         ],
       },
       {
-        path: 'game',
+        path: 'game/:storyId',
         component: MainViewComponent,
         children: [
           {

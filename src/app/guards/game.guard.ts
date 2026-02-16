@@ -7,6 +7,7 @@ export const gameGuard: CanActivateFn = async (route, state) => {
   const gameService = inject(GameService);
   const router = inject(Router);
   const games = await firstValueFrom(gameService.getGames());
-  if (games.length === 0) return router.createUrlTree(['/', 'game', 'new']);
-  return router.createUrlTree(['/', 'game', games[0].id]);
+  if (games.length === 0)
+    return router.createUrlTree(['/', 'game', '1', 'new']);
+  return router.createUrlTree(['/', 'game', '1', games[0].id]);
 };

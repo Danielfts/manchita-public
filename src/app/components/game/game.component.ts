@@ -74,19 +74,19 @@ export class GameComponent implements OnDestroy, OnInit {
     this.stepperIndex = selectedIndex;
     this.selectedChapter = this.chapters.at(selectedIndex) ?? null;
     this.gameChapterChats = this.selectedGame!.chats.filter(
-      (i) => i.chapterId === this.selectedChapter!.id
+      (i) => i.chapterId === this.selectedChapter!.id,
     );
     const selectedChat = this.gameChapterChats.reduce((latest, current) =>
       new Date(current.createdAt) > new Date(latest.createdAt)
         ? current
-        : latest
+        : latest,
     );
     this.selectedChatId = selectedChat?.id ?? null;
     if (this.selectedChatId !== null && this.selectedChapter) {
       await this._getChat(
         this.selectedGame.id,
         this.selectedChapter.id,
-        this.selectedChatId
+        this.selectedChatId,
       );
       this.navigateToChapterChat(this.selectedChapter.id, this.selectedChatId);
     }
@@ -123,7 +123,7 @@ export class GameComponent implements OnDestroy, OnInit {
     const upToDateChat = await this.gameService.getChatInChapter(
       gameId,
       chapterId,
-      chatId
+      chatId,
     );
     this.selectedChatId = chatId;
     this.selectedChat = upToDateChat;
@@ -135,6 +135,7 @@ export class GameComponent implements OnDestroy, OnInit {
     if (!gameId) return;
     this.router.navigate([
       'game',
+      '1',
       gameId,
       'chapter',
       chapterId,
@@ -153,13 +154,13 @@ export class GameComponent implements OnDestroy, OnInit {
 
   private async _getChapters() {
     this.chapters = await firstValueFrom(
-      this.gameService.getChapters().pipe(filter((i) => i.length > 0))
+      this.gameService.getChapters().pipe(filter((i) => i.length > 0)),
     );
   }
 
   private async _getGame(gameId: string) {
     this.games = await firstValueFrom(
-      this.gameService.getGames().pipe(filter((i) => i.length > 0))
+      this.gameService.getGames().pipe(filter((i) => i.length > 0)),
     );
     this.selectedGame = this.games.find((i) => i.id === gameId) ?? null;
   }
@@ -168,7 +169,7 @@ export class GameComponent implements OnDestroy, OnInit {
     this.selectedChat = await this.gameService.getChatInChapter(
       gameId,
       chapterId,
-      chatId
+      chatId,
     );
   }
 
@@ -183,24 +184,24 @@ export class GameComponent implements OnDestroy, OnInit {
       this.stepperIndex = 0;
       this.selectedChapter = this.chapters.at(this.stepperIndex)!;
       this.gameChapterChats = this.selectedGame!.chats.filter(
-        (i) => i.chapterId === this.selectedChapter!.id
+        (i) => i.chapterId === this.selectedChapter!.id,
       );
       const selectedChat = this.gameChapterChats.reduce((latest, current) =>
         new Date(current.createdAt) > new Date(latest.createdAt)
           ? current
-          : latest
+          : latest,
       );
       this.selectedChatId = selectedChat?.id ?? null;
       if (this.selectedChatId !== null && this.selectedChapter) {
         this.navigateToChapterChat(
           this.selectedChapter.id,
-          this.selectedChatId
+          this.selectedChatId,
         );
       }
     } else {
       this.selectedChapter = this.chapters.find((i) => i.id === chapterId)!;
       this.gameChapterChats = this.selectedGame!.chats.filter(
-        (i) => i.chapterId === chapterId
+        (i) => i.chapterId === chapterId,
       );
       this.selectedChatId = chatId;
       this.stepperIndex = this.chapters.findIndex((i) => i.id === chapterId);
