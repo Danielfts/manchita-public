@@ -1,0 +1,242 @@
+import { PGVectorStore } from '@langchain/community/vectorstores/pgvector';
+import { PostgresSaver } from '@langchain/langgraph-checkpoint-postgres';
+import { AzureChatOpenAI } from '@langchain/openai';
+import {
+  Command,
+  END,
+  interrupt,
+  START,
+  StateGraph,
+} from '@langchain/langgraph';
+import {
+  AIMessage,
+  AIMessageChunk,
+  HumanMessage,
+} from '@langchain/core/messages';
+import { ChatPromptTemplate } from '@langchain/core/prompts';
+import { z } from 'zod';
+import { RESPONSE_NODE } from '../tags';
+import { ManchitaSystemMessage } from './system-prompt';
+import { StateAnnotation, StateType } from './graph-state';
+
+export function chapter1GraphFactory(
+  llm: AzureChatOpenAI,
+  vectorStore: PGVectorStore,
+  checkpointer: PostgresSaver,
+) {
+  const askForNickname = async (state: StateType) => {
+    const systemMessage = ManchitaSystemMessage;
+    const username = state.username;
+    const prompt = ChatPromptTemplate.fromMessages([
+      systemMessage,
+      [
+        'human',
+        `Pídele cordialmente al usuario llamado {username} que comiencen con el 
+        diciéndote la manera en que prefiere que le llames. 
+        No lo saludes, el usuario ya fue saludado previamente.`,
+      ],
+    ]);
+    const chain = prompt.pipe(llm);
+    const aiResponse = await chain.invoke(
+      {
+        username,
+      },
+      { tags: [RESPONSE_NODE] },
+    );
+
+    return { messages: [aiResponse] };
+  };
+
+  const validateNickname = async (message: string) => {
+    const prompt = ChatPromptTemplate.fromTemplate(`
+      You extract a preferred nickname from a user's free-form message.
+
+      Instructions:
+      - Input is the user's text describing how they'd like to be called.
+      - Extract a single concise nickname only (e.g., Pete, Sam, Ana María).
+      - Strip helper phrases like: "call me", "you can call me", "my name is", "I'm", "I am", "just".
+      - If you cannot confidently identify a nickname, output exactly a null value (not a 'null' string)
+
+      Validation rules for the nickname:
+      - Trim leading/trailing whitespace.
+      - 1 to 30 characters.
+      - No surrounding quotes or punctuation.
+      - No labels like Name:, Nickname:, Title:, etc.
+
+      Output format:
+      - Return ONLY the nickname text or a null value (not a 'null' string). No extra words.
+
+      User message: "{message}"
+      Nickname:`);
+    const chain = prompt.pipe(
+      llm.withStructuredOutput(
+        z.object({
+          nickname: z
+            .string()
+            .nullable()
+            .describe('The extracted nickname of the user or null'),
+        }),
+      ),
+    );
+    const ai = await chain.invoke({ message });
+    const nickname: string | null = ai.nickname === 'null' ? null : ai.nickname;
+    return nickname;
+  };
+
+  const getNickname = async (state: StateType) => {
+    const lastAiMessage = state.messages.at(-1);
+    if (
+      !(
+        lastAiMessage instanceof AIMessage ||
+        lastAiMessage instanceof AIMessageChunk
+      )
+    ) {
+      throw new Error('Invalid state');
+    }
+    let nickname: string | null = null;
+    let nicknameMsg: string | null = null;
+    console.debug('Interrupting graph execution!!');
+    nicknameMsg = interrupt(lastAiMessage.content);
+    console.debug(`Nickname message: ${nicknameMsg}`);
+    nickname = await validateNickname(nicknameMsg ?? '');
+    console.debug(`Nickname response :${nickname}`);
+
+    const goto = nickname === null ? 'askForNickname' : 'greetUserWithNickname';
+    return new Command({
+      goto: goto,
+      update: {
+        messages: [new HumanMessage(nicknameMsg ?? '')],
+        userNickname: nickname,
+      },
+    });
+  };
+
+  const greetUserWithNickname = async (state: StateType) => {
+    const systemMsg = ManchitaSystemMessage;
+    const prompt = ChatPromptTemplate.fromMessages([
+      systemMsg,
+      [
+        'human',
+        `Saluda cordialmente al usuario {username} cuyo apodo
+        preferido es {nickname} y expresa el gusto que te da conocerle.`,
+      ],
+    ]);
+    const pipe = prompt.pipe(llm);
+    const response = await pipe.invoke(
+      {
+        username: state.username,
+        nickname: state.userNickname,
+      },
+      { tags: [RESPONSE_NODE] },
+    );
+    return { messages: [response] };
+  };
+
+  const askUserForSkills = async (state: StateType) => {
+    const systemMsg = ManchitaSystemMessage;
+    const prompt = ChatPromptTemplate.fromMessages([
+      systemMsg,
+      [
+        'human',
+        `Pídele al usuario {nickname} que te índique cuales son sus principales habilidades 
+        como diseñador. No lo saludes, el usuario ya fué saludado.`,
+      ],
+    ]);
+    const pipe = prompt.pipe(llm);
+    const response = await pipe.invoke(
+      {
+        nickname: state.userNickname,
+      },
+      { tags: [RESPONSE_NODE] },
+    );
+    return { messages: [response] };
+  };
+
+  const validateUserSkills = async (message: string) => {
+    const prompt = ChatPromptTemplate.fromTemplate(`
+      Extrae las habilidades principales del usuario a partir del siguiente mensaje en lenguaje natural.
+
+      Instrucciones:
+      - Verifica primero si el texto contiene palabras reales o frases completas con sentido. 
+      - Si el texto contiene balbuceos, caracteres aleatorios o no tiene una estructura coherente, devuelve {{"skills": []}}.
+      - No incluyas palabras de relleno, errores tipográficos, ni palabras inventadas.
+      - Las habilidades deben ser conceptos reales, como "programación", "diseño gráfico", o "análisis estadístico".
+      - Si no se pueden identificar habilidades reales, devuelve una lista vacía.
+
+      Reglas de salida:
+      - Devuelve SOLO un objeto JSON con una sola clave 'skills' cuyo valor sea un arreglo de cadenas.
+      - Ejemplo: {{"skills": ["Diseño gráfico", "Ilustración"]}}
+
+      Mensaje del usuario: "{message}"
+
+      `);
+
+    const chain = prompt.pipe(
+      llm.withStructuredOutput(
+        z.object({
+          skills: z
+            .array(z.string())
+            .describe('List of extracted user skills as short strings'),
+        }),
+      ),
+    );
+
+    const ai = await chain.invoke({ message });
+    const skills: string[] = Array.isArray(ai.skills) ? ai.skills : [];
+    return skills;
+  };
+
+  const getUserSkills = async (state: StateType) => {
+    const skillsMsg = interrupt('Obtain skills');
+
+    const skills = await validateUserSkills(skillsMsg);
+    const messages = [new HumanMessage(skillsMsg)];
+    const goto = skills.length > 0 ? 'displayUserSkills' : 'askUserForSkills';
+    return new Command({
+      update: { messages, skills },
+      goto,
+    });
+  };
+
+  const displayUserSkills = async (state: StateType) => {
+    const prompt = ChatPromptTemplate.fromMessages([
+      ManchitaSystemMessage,
+      `Toma la siguiente lista de habilidades del usuario {nickname} y confirmale
+      que han sido las habilidades que has entendido de el / ella. Puedes mostrar 
+      las habilidades como una lista de markdown. 
+      - Ejemplo: ¡Vale!, estás son tus habilidades que tendré en cuenta:
+        + habilidad 1
+        + habilidad 2 ...
+
+      Habilidades del usuario: {skills}
+      `,
+    ]);
+    const chain = prompt.pipe(llm);
+    const response = await chain.invoke(
+      {
+        nickname: state.userNickname,
+        skills: JSON.stringify(state.skills),
+      },
+      { tags: [RESPONSE_NODE] },
+    );
+    return { messages: [response] };
+  };
+
+  const graphBuilder = new StateGraph(StateAnnotation)
+    .addNode('askForNickname', askForNickname)
+    .addNode('greetUserWithNickname', greetUserWithNickname)
+    .addNode('getNickname', getNickname, {
+      ends: ['askForNickname', 'greetUserWithNickname'],
+    })
+    .addNode('askUserForSkills', askUserForSkills)
+    .addNode('getUserSkills', getUserSkills, {
+      ends: ['askUserForSkills', 'displayUserSkills'],
+    })
+    .addNode('displayUserSkills', displayUserSkills)
+    .addEdge(START, 'askForNickname')
+    .addEdge('askForNickname', 'getNickname')
+    .addEdge('greetUserWithNickname', 'askUserForSkills')
+    .addEdge('askUserForSkills', 'getUserSkills')
+    .addEdge('displayUserSkills', END);
+  return graphBuilder.compile({ checkpointer });
+}

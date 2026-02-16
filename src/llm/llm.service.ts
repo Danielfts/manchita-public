@@ -37,20 +37,18 @@ import { validateSync } from 'class-validator';
 import { DocumentListDto } from './document-list.dto';
 import { Interaction } from 'src/chats/dto/interaction';
 import { ReactionType } from 'src/chats/dto/reaction.dto';
-import {
-  chapter1GraphFactory,
-  chapter2GraphFactory,
-  scriptReader,
-} from './graphs/gamified-agent';
+import { scriptReader } from './graphs/script-reader';
 import { Command } from '@langchain/langgraph';
 import { RESPONSE_NODE } from './graphs/tags';
-import { chapter3GraphFactory } from './graphs/gamified-graphs.ts/ch3-graph';
-import { chapter4GraphFactory } from './graphs/gamified-graphs.ts/ch4-graph';
-import { chapter5GraphFactory } from './graphs/gamified-graphs.ts/ch5-graph';
-import { chapter6GraphFactory } from './graphs/gamified-graphs.ts/ch6-graph';
-import { chapter7GraphFactory } from './graphs/gamified-graphs.ts/ch7-graph';
-import { chapter8GraphFactory } from './graphs/gamified-graphs.ts/ch8-graph';
-import { chapter9GraphFactory } from './graphs/gamified-graphs.ts/ch9-graph';
+import { chapter1GraphFactory } from './graphs/gamified-graphs/ch1-graph';
+import { chapter2GraphFactory } from './graphs/gamified-graphs/ch2-graph';
+import { chapter3GraphFactory } from './graphs/gamified-graphs/ch3-graph';
+import { chapter4GraphFactory } from './graphs/gamified-graphs/ch4-graph';
+import { chapter5GraphFactory } from './graphs/gamified-graphs/ch5-graph';
+import { chapter6GraphFactory } from './graphs/gamified-graphs/ch6-graph';
+import { chapter7GraphFactory } from './graphs/gamified-graphs/ch7-graph';
+import { chapter8GraphFactory } from './graphs/gamified-graphs/ch8-graph';
+import { chapter9GraphFactory } from './graphs/gamified-graphs/ch9-graph';
 
 @Injectable()
 export class LlmService {
