@@ -14,6 +14,7 @@ import { Chapter } from 'src/chapter/entities/chapter.entity';
 import { finalize, tap } from 'rxjs';
 import { Interaction } from 'src/chats/dto/interaction';
 import { ReactionType } from 'src/chats/dto/reaction.dto';
+import { GameChapterUnlocks } from './entities/game-chapter-unlocks';
 
 @Injectable()
 export class GameService {
@@ -21,6 +22,8 @@ export class GameService {
     @InjectRepository(Game) private readonly gameRepository: Repository<Game>,
     @InjectRepository(GameChat)
     private readonly gamechatRepository: Repository<GameChat>,
+    @InjectRepository(GameChapterUnlocks)
+    private readonly gamechatunlocksRepository: Repository<GameChapterUnlocks>,
     private readonly llmService: LlmService,
   ) {}
 
@@ -30,9 +33,9 @@ export class GameService {
       const savedGame = await manager.save(
         this.gameRepository.create({ name: name || undefined, userId, story }),
       );
-      const chapters = (await manager.find(Chapter)).filter(
-        (item) => item.story === story,
-      );
+      const chapters = (await manager.find(Chapter))
+        .filter((item) => item.story === story)
+        .sort((a, b) => a.index - b.index);
       const chatsToSave = [];
       for (let ch of chapters) {
         const chat = this.gamechatRepository.create({
@@ -43,6 +46,9 @@ export class GameService {
       }
       const savedChats = await manager.save(chatsToSave);
       savedGame.chats = savedChats;
+
+      savedGame.unlockedChapters = [];
+
       return savedGame;
     });
     return result;
@@ -83,7 +89,7 @@ export class GameService {
     const games = await this.gameRepository.find({
       where: { userId },
       order: { updatedAt: 'DESC' },
-      relations: { chats: { chapter: true } },
+      relations: { chats: { chapter: true }, unlockedChapters: true },
     });
     for (const g of games) {
       g.chats.sort((a, b) => a.chapter.index - b.chapter.index);
