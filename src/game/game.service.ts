@@ -258,12 +258,11 @@ export class GameService {
           return this.addGameChatCompletion(
             thread.gameId,
             thread.chapterId!,
-          ).then(() => null);
+          ).then(() => 'COMPLETE');
         } else return (async (v: any) => v)(value);
       }),
-      filter((value) => value !== 'COMPLETE' && value !== null),
       tap((value) => {
-        buffer.push(value);
+        if (typeof value === 'object') buffer.push(value);
       }),
       finalize(() => void this.pushInteractions(gameChatId, buffer)),
     );
