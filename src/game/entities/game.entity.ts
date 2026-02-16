@@ -2,6 +2,7 @@ import { BaseTimestampsEntity } from 'src/shared';
 import { User } from 'src/user/entities/user.entity';
 import { Column, Entity, JoinColumn, ManyToOne, OneToMany } from 'typeorm';
 import { GameChat } from './game-chat.entity';
+import { GameChapterUnlocks } from './game-chapter-unlocks';
 
 @Entity()
 export class Game extends BaseTimestampsEntity {
@@ -20,4 +21,10 @@ export class Game extends BaseTimestampsEntity {
 
   @OneToMany(() => GameChat, (gameChat) => gameChat.game, {})
   chats!: GameChat[];
+
+  @OneToMany(
+    () => GameChapterUnlocks,
+    (unlockedChapter) => unlockedChapter.game,
+  )
+  unlockedChapters!: GameChapterUnlocks[];
 }

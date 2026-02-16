@@ -5,7 +5,7 @@ import { Chapter } from 'src/chapter/entities/chapter.entity';
 
 @Entity()
 @Index(['gameId', 'chapterId'], { unique: true })
-export class GameChatUnlocks extends BaseTimestampsEntity {
+export class GameChapterUnlocks extends BaseTimestampsEntity {
   @Column({ type: 'uuid', name: 'game_id' })
   gameId!: string;
 
