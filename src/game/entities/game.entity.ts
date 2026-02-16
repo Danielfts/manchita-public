@@ -8,6 +8,9 @@ export class Game extends BaseTimestampsEntity {
   @Column({ type: 'varchar', length: 255, nullable: true })
   name!: string | null;
 
+  @Column({ type: 'smallint', default: 1 })
+  story!: number;
+
   @Column({ type: 'uuid', name: 'user_id' })
   userId!: string;
 

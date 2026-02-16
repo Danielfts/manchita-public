@@ -25,10 +25,10 @@ export class GameService {
   ) {}
 
   create(createGameDto: CreateGameDto, userId: string) {
-    const { name } = createGameDto;
+    const { name, story } = createGameDto;
     const result = this.gameRepository.manager.transaction(async (manager) => {
       const savedGame = await manager.save(
-        this.gameRepository.create({ name: name || undefined, userId }),
+        this.gameRepository.create({ name: name || undefined, userId, story }),
       );
       const chapters = await manager.find(Chapter);
       const chatsToSave = [];
@@ -152,14 +152,18 @@ export class GameService {
   }
 
   async pushInteractions(gameChatId: string, interactions: Interaction[]) {
-    const thread = await this.gamechatRepository.findOneByOrFail({
-      id: gameChatId,
-    });
-    const filteredInteractions = interactions.filter(
-      (i) => i.type !== 'ai-chunk',
-    );
-    thread.thread.push(...filteredInteractions);
-    await this.gamechatRepository.save(thread);
+    try {
+      const thread = await this.gamechatRepository.findOneByOrFail({
+        id: gameChatId,
+      });
+      const filteredInteractions = interactions.filter(
+        (i) => i.type !== 'ai-chunk',
+      );
+      thread.thread.push(...filteredInteractions);
+      await this.gamechatRepository.save(thread);
+    } catch (error) {
+      console.error(error);
+    }
   }
 
   introLines = [
