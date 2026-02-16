@@ -54,6 +54,8 @@ export class GameComponent implements OnDestroy, OnInit {
 
   private readonly destroy$ = new Subject<void>();
 
+  selectedStoryId: string | null = null;
+
   games: GameSaveDTO[] = [];
   selectedGame: GameSaveDTO | null = null;
 
@@ -133,9 +135,11 @@ export class GameComponent implements OnDestroy, OnInit {
   private navigateToChapterChat(chapterId: string, chatId: string) {
     const gameId = this.selectedGame?.id;
     if (!gameId) return;
+    const storyId = this.selectedStoryId;
     this.router.navigate([
+      'story',
+      storyId,
       'game',
-      '1',
       gameId,
       'chapter',
       chapterId,
@@ -145,17 +149,24 @@ export class GameComponent implements OnDestroy, OnInit {
   }
 
   private _getRouteParams() {
-    const paramMap = this.activatedRoute.snapshot.paramMap;
-    const gameId = paramMap.get('gameId');
-    const chapterId = paramMap.get('chapterId');
-    const chatId = paramMap.get('chatId');
-    return { gameId, chapterId, chatId };
+    const currentParamMap = this.activatedRoute.snapshot.paramMap;
+    const parentParamMap = this.activatedRoute.snapshot.parent?.paramMap;
+    console.debug(currentParamMap);
+    const gameId = currentParamMap.get('gameId');
+    const chapterId = currentParamMap.get('chapterId');
+    const chatId = currentParamMap.get('chatId');
+    const storyId = parentParamMap!.get('storyId');
+    return { gameId, chapterId, chatId, storyId };
   }
 
-  private async _getChapters() {
-    this.chapters = await firstValueFrom(
-      this.gameService.getChapters().pipe(filter((i) => i.length > 0)),
-    );
+  private async _getChapters(storyId: number) {
+    this.chapters = (
+      await firstValueFrom(
+        this.gameService.getChapters().pipe(filter((i) => i.length > 0)),
+      )
+    ).filter((item) => item.story === storyId);
+    console.debug(storyId);
+    console.debug(this.chapters);
   }
 
   private async _getGame(gameId: string) {
@@ -176,9 +187,12 @@ export class GameComponent implements OnDestroy, OnInit {
   async ngOnInit(): Promise<void> {
     console.debug('Initializing game component');
     // Get network data
-    const { gameId, chapterId, chatId } = this._getRouteParams();
-    const chapterPromise = this._getChapters();
+    const { storyId, gameId, chapterId, chatId } = this._getRouteParams();
+    this.selectedStoryId = storyId;
+    console.debug(storyId);
+    const storyIdInt = parseInt(storyId ?? '1');
     const gamePromise = this._getGame(gameId!);
+    const chapterPromise = this._getChapters(storyIdInt);
     await Promise.all([chapterPromise, gamePromise]);
     if (chapterId === null && chatId === null) {
       this.stepperIndex = 0;

@@ -7,4 +7,5 @@ export default interface Chapter extends BaseTimestampsDto {
   title: string;
   subtitle: string | null;
   image: string | null;
+  story: number;
 }

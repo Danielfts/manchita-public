@@ -93,9 +93,10 @@ export class SidebarComponent implements OnInit {
   }
 
   createNewGame = async () => {
+    const storyId = this.route.snapshot.paramMap.get('storyId');
     const { data } = await this.gameService.createGame();
     this.toastService.show('Juego creado exitosamente', '');
-    this.router.navigate(['game', data.id]);
+    this.router.navigate(['story', storyId, 'game', data.id]);
   };
 
   createNewChat = () => {
@@ -151,11 +152,16 @@ export class SidebarComponent implements OnInit {
   deleteGame = async (gameId: string) => {
     await this.gameService.deleteGame(gameId);
     this.toastService.show('Juego eliminado exitosamente', '');
-    const routeParams = this.route.snapshot.firstChild?.paramMap;
-    console.debug(routeParams);
-    const activatedGameId = routeParams?.get('gameId');
+    const childRouteParams = this.route.snapshot.firstChild?.paramMap;
+    const currentRouteParams = this.route.snapshot.paramMap;
+    console.debug(`Child route params:`);
+    console.debug(childRouteParams);
+    console.debug(`Current route params:`);
+    console.debug(currentRouteParams);
+    const activatedGameId = childRouteParams?.get('gameId');
+    const activatedStoryId = currentRouteParams.get('storyId');
     if (gameId === activatedGameId) {
-      this.router.navigate(['/', 'game', 'new']);
+      this.router.navigate(['/', 'story', activatedStoryId, 'game', 'new']);
     }
   };
 
@@ -209,7 +215,7 @@ export class SidebarComponent implements OnInit {
     if (this.mode() === 'chat') {
       return ['/', 'home', 'chat', id];
     } else if (this.mode() === 'game') {
-      return ['/', 'game', id];
+      return ['/', 'story', '1', 'game', id];
     } else {
       return [];
     }
@@ -228,11 +234,8 @@ export class SidebarComponent implements OnInit {
       case 'home':
         this.mode.set('chat');
         break;
-      case 'game':
+      case 'story':
         this.mode.set('game');
-        break;
-      case 'game-pro':
-        this.mode.set('pro');
         break;
       default:
         console.error('Unexpeted route configuration');
