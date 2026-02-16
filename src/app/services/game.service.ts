@@ -47,18 +47,17 @@ export class GameService {
   //  Get
   private games$ = new BehaviorSubject<GameSaveDTO[]>([]);
 
-  private requestGames() {
+  public requestGames() {
     const url = `${this.baseUrl}/games`;
     return firstValueFrom(this.http.get<ApiResponse<GameSaveDTO[]>>(url));
   }
 
-  private async refreshGames() {
-    if (this.games$.getValue().length !== 0) return;
+  public async refreshGames() {
     this.games$.next((await this.requestGames()).data);
   }
 
-  public getGames() {
-    if (this.games$.getValue().length === 0) this.refreshGames();
+  public getGames(refresh: boolean = false) {
+    if (this.games$.getValue().length === 0 || refresh) this.refreshGames();
     return this.games$.asObservable().pipe(shareReplay(1));
   }
 

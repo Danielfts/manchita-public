@@ -39,7 +39,7 @@ export class ChatService {
 
   removeChatSummary(chatId: string) {
     this._chatSummaries.update((summaries) =>
-      summaries.filter((chat) => chat.id !== chatId)
+      summaries.filter((chat) => chat.id !== chatId),
     );
   }
 
@@ -52,7 +52,7 @@ export class ChatService {
       summaries.map((item) => {
         if (item.id === chatId) item.name = title;
         return item;
-      })
+      }),
     );
   }
 
@@ -107,7 +107,7 @@ export class ChatService {
   updateMessageReaction(
     chatId: string,
     messageId: string,
-    reaction: ReactionType
+    reaction: ReactionType,
   ) {
     const url = `${this.apiUrl}/chats/${chatId}/messages/${messageId}/reaction`;
     const body = {
@@ -129,8 +129,8 @@ export class ChatService {
   // ===== LLM Interaction =====
   requestQnAInteracion(
     chatId: string,
-    prompt: string
-  ): Observable<Interaction> {
+    prompt: string,
+  ): Observable<Interaction | 'COMPLETE'> {
     console.debug('LLM interaction requested');
     const encodedPrompt = encodeURIComponent(prompt);
     const at = this.auth.getAccessToken()!;
@@ -166,7 +166,7 @@ export class ChatService {
   }
 
   private requestLlmInteraction(url: string) {
-    const response = new Observable<Interaction>((observer) => {
+    const response = new Observable<Interaction | 'COMPLETE'>((observer) => {
       const eventSource = new EventSource(url);
 
       eventSource.onmessage = (event: MessageEvent<string>) => {
@@ -180,7 +180,7 @@ export class ChatService {
           });
           console.debug('Stream finished');
           return;
-        } else if (!(typeof data === 'string')) {
+        } else if (data === 'COMPLETE' || !(typeof data === 'string')) {
           this.zone.run(() => {
             observer.next(data);
           });

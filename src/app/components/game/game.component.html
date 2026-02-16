@@ -1,5 +1,5 @@
 <div class="game-container">
-  @if (chapters.length > 0 && stepperIndex !== null) {
+  @if (chapters.length > 0 && stepperIndex !== null && selectedGame) {
     <mat-stepper
       labelPosition="bottom"
       [selectedIndex]="stepperIndex"
@@ -27,6 +27,7 @@
       [selectedGameChat]="selectedChat"
       [createChat]="createChatInChapter"
       [navigateToChatId]="navigateToChat"
+      (chapterCompleted)="onChapterCompleted()"
     ></app-game-chat>
   } @else {
     <div class="spinner-container">

@@ -1,12 +1,11 @@
 import {
   Component,
   computed,
-  effect,
   inject,
   input,
-  model,
   OnChanges,
   OnInit,
+  output,
   signal,
   SimpleChanges,
 } from '@angular/core';
@@ -23,12 +22,11 @@ import {
   HumanOptions,
   Interaction,
   ParsedInteraction,
-  ReactionType,
 } from '../../../domain/chat-detail.dto';
 import { NgbDropdownModule } from '@ng-bootstrap/ng-bootstrap';
 import { GameService } from '../../../services/game.service';
 import { Router } from '@angular/router';
-import { catchError, lastValueFrom, Observable, tap } from 'rxjs';
+import { filter, lastValueFrom, Observable, tap } from 'rxjs';
 import { AFFIRMATIONS } from '../constants/affirmations';
 
 const renderer = new marked.Renderer();
@@ -59,12 +57,13 @@ export class GameChatComponent implements OnInit, OnChanges {
     const chats = this.chapterChats() || [];
     return chats.sort(
       (a, b) =>
-        new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+        new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
     );
   });
   selectedGameChat = input.required<GameChatDto | null>();
   createChat = input.required<() => void>();
   navigateToChatId = input.required<(chatId: string) => void>();
+  chapterCompleted = output<void>();
   attemptNumber = computed(() => {
     const chats = this.sortedChapterChats();
     const selectedChat = this.selectedGameChat();
@@ -81,13 +80,13 @@ export class GameChatComponent implements OnInit, OnChanges {
     () =>
       !this.cutsceneInProgress() &&
       !this.responsePending() &&
-      this.selectedGameChat() !== null
+      this.selectedGameChat() !== null,
   );
 
   processInteraction = async (data: Interaction) => {
     if (data.type === 'ai-chunk') {
       const existingInteraction = this.messages().get(
-        data.id!
+        data.id!,
       ) as ParsedInteraction;
       if (existingInteraction && existingInteraction.type === 'ai-chunk')
         data.content = existingInteraction.content += data.content;
@@ -113,12 +112,19 @@ export class GameChatComponent implements OnInit, OnChanges {
     const prompt = triggerEmpty ? '' : this.promptSignal();
     this.promptSignal.set('');
     this.chatService.requestGameInteraction(gameId, chatId, prompt).subscribe({
-      next: this.processInteraction,
+      next: (value) => {
+        if (value === 'COMPLETE') {
+          this.chapterCompleted.emit();
+          return;
+        } else {
+          return this.processInteraction(value);
+        }
+      },
       error: (error) => {
         console.error(error);
         this.toastService.show(
           'Hubo un error inesperado en la interacción',
-          ''
+          '',
         );
       },
       complete: () => {
@@ -142,7 +148,7 @@ export class GameChatComponent implements OnInit, OnChanges {
             ...item,
             htmlContent,
           };
-        })
+        }),
       );
       const threadMap = new Map(parsedThread.map((m) => [m.id!, m]));
       this.messages.set(threadMap);
@@ -167,7 +173,9 @@ export class GameChatComponent implements OnInit, OnChanges {
       ) {
         this.triggerCutscene(
           chat,
-          this.chatService.triggerEnding(chat.gameId, chat.id)
+          this.chatService
+            .triggerEnding(chat.gameId, chat.id)
+            .pipe(filter((v) => v !== 'COMPLETE')) as Observable<Interaction>,
         );
       } else if (chat.chapterId === chapter.id && chat.thread.length === 0) {
         // Trigger first interaction in other chapters
@@ -187,7 +195,9 @@ export class GameChatComponent implements OnInit, OnChanges {
     while (continueCutscene) {
       continueCutscene = await this.triggerCutscene(
         chat,
-        this.chatService.triggerPrologue(chat.gameId, chat.id, index)
+        this.chatService
+          .triggerPrologue(chat.gameId, chat.id, index)
+          .pipe(filter((v) => v !== 'COMPLETE')) as Observable<Interaction>,
       );
       if (continueCutscene) {
         index++;
@@ -221,12 +231,12 @@ export class GameChatComponent implements OnInit, OnChanges {
 
   private async triggerCutscene(
     chat: GameChatDto,
-    source: Observable<Interaction>
+    source: Observable<Interaction>,
   ) {
     console.log('Trigger cutscene!!');
     this.responsePending.set(true);
     const pipedSource = source.pipe(
-      tap((value) => this.processInteraction(value))
+      tap((value) => this.processInteraction(value)),
     );
     try {
       await lastValueFrom(pipedSource);
@@ -239,7 +249,7 @@ export class GameChatComponent implements OnInit, OnChanges {
         console.error(error);
         this.toastService.show(
           'Hubo un error inesperado en la interacción',
-          ''
+          '',
         );
       }
       return false;

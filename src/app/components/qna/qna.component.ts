@@ -11,8 +11,12 @@ import { DomSanitizer } from '@angular/platform-browser';
 import { ActivatedRoute, Router } from '@angular/router';
 import DOMPurify from 'dompurify';
 import { marked } from 'marked';
-import { Subscription } from 'rxjs';
-import { ParsedInteraction, ReactionType } from '../../domain/chat-detail.dto';
+import { filter, Observable, Subscription } from 'rxjs';
+import {
+  Interaction,
+  ParsedInteraction,
+  ReactionType,
+} from '../../domain/chat-detail.dto';
 import { ChatService } from '../../services';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ChatComponent } from '../chat/chat.component';
@@ -72,10 +76,10 @@ export class QnaComponent implements OnInit, OnDestroy {
       async (interaction) => {
         const htmlContent = await marked.parse(interaction.content);
         const sanitizedHtml = this.sanitizer.bypassSecurityTrustHtml(
-          DOMPurify.sanitize(htmlContent)
+          DOMPurify.sanitize(htmlContent),
         );
         return { ...interaction, htmlContent: sanitizedHtml };
-      }
+      },
     );
     const parsedMessages = await Promise.all(parsedMessagePromises);
     this.messages.set(new Map(parsedMessages.map((m) => [m.id!, m])));
@@ -103,7 +107,13 @@ export class QnaComponent implements OnInit, OnDestroy {
       ]);
       if (!navigation_complete) return;
     }
-    this.service.requestQnAInteracion(this.chatId, latestPrompt).subscribe({
+    (
+      this.service
+        .requestQnAInteracion(this.chatId, latestPrompt)
+        .pipe(
+          filter((value) => value !== 'COMPLETE'),
+        ) as Observable<Interaction>
+    ).subscribe({
       next: async (data) => {
         if (data.type === 'ai-chunk') {
           const existingInteraction = this.messages().get(data.id!);
@@ -127,7 +137,7 @@ export class QnaComponent implements OnInit, OnDestroy {
       error: () => {
         this.toastService.show(
           'Hubo un error inesperado en la interacción',
-          ''
+          '',
         );
       },
       complete: () => {
@@ -139,19 +149,19 @@ export class QnaComponent implements OnInit, OnDestroy {
   handleReaction = async (
     chatId: string,
     messageId: string,
-    reaction: ReactionType
+    reaction: ReactionType,
   ) => {
     return await this.service.updateMessageReaction(
       chatId,
       messageId,
-      reaction
+      reaction,
     );
   };
 
   handleComment = async (
     chatId: string,
     messageId: string,
-    comment: string
+    comment: string,
   ) => {
     return await this.service.updateMessageComment(chatId, messageId, comment);
   };

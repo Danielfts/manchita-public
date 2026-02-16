@@ -111,6 +111,12 @@ export class GameComponent implements OnDestroy, OnInit {
     console.debug(result);
   };
 
+  onChapterCompleted = async () => {
+    const gameId = this.selectedGame?.id;
+    if (!gameId) return;
+    await this._getGame(gameId);
+  };
+
   navigateToChat = async (chatId: string) => {
     console.debug('Clicked chat id: ' + chatId);
     const chaperChats = this.gameChapterChats;
@@ -187,10 +193,13 @@ export class GameComponent implements OnDestroy, OnInit {
   }
 
   private async _getGame(gameId: string) {
-    this.games = await firstValueFrom(
-      this.gameService.getGames().pipe(filter((i) => i.length > 0)),
-    );
+    // TODO Improve reactivity and caching
+    // this.games = await firstValueFrom(
+    //   this.gameService.getGames(true).pipe(filter((i) => i.length > 0)),
+    // );
+    this.games = (await this.gameService.requestGames()).data;
     this.selectedGame = this.games.find((i) => i.id === gameId) ?? null;
+    console.debug(this.selectedGame);
   }
 
   private async _getChat(gameId: string, chapterId: string, chatId: string) {
