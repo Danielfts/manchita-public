@@ -8,12 +8,18 @@ interface GameChatDto extends BaseTimestampsDto {
   chapterId: string;
 }
 
+interface UnlockedGameChapter extends BaseTimestampsDto {
+  gameId: string;
+  chapterId: string;
+}
+
 interface GameSaveDTO extends BaseTimestampsDto {
   id: string;
   story: number;
   name: string;
   userId: string;
   chats: GameChatDto[];
+  unlockedChapters: UnlockedGameChapter[];
 }
 export default GameSaveDTO;
 export { GameChatDto };

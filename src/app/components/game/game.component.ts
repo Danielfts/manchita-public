@@ -132,6 +132,13 @@ export class GameComponent implements OnDestroy, OnInit {
     this.navigateToChapterChat(chapterId, chatId);
   };
 
+  getStepperLabel(item: Chapter) {
+    const isUnlocked = this.selectedGame?.unlockedChapters.some(
+      (unlocked) => unlocked.chapterId === item.id,
+    );
+    return isUnlocked ? item.shortTitle : '?';
+  }
+
   private navigateToChapterChat(chapterId: string, chatId: string) {
     const gameId = this.selectedGame?.id;
     if (!gameId) return;
@@ -189,7 +196,6 @@ export class GameComponent implements OnDestroy, OnInit {
     // Get network data
     const { storyId, gameId, chapterId, chatId } = this._getRouteParams();
     this.selectedStoryId = storyId;
-    console.debug(storyId);
     const storyIdInt = parseInt(storyId ?? '1');
     const gamePromise = this._getGame(gameId!);
     const chapterPromise = this._getChapters(storyIdInt);

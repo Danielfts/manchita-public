@@ -6,7 +6,7 @@
       (selectedIndexChange)="onIndexChange($event)"
     >
       @for (item of chapters; track item.id) {
-        <mat-step [label]="item.shortTitle | titlecase" completed="false">
+        <mat-step [label]="getStepperLabel(item) | titlecase" completed="false">
         </mat-step>
       }
       <!-- Icon overrides. -->
