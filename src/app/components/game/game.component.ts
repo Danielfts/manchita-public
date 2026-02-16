@@ -134,6 +134,7 @@ export class GameComponent implements OnDestroy, OnInit {
 
   getStepperLabel(item: Chapter) {
     const index = item.index;
+    if (index === 1) return item.shortTitle;
     const previousChapter = this.chapters.find((ch) => ch.index === index - 1);
     const isUnlocked = this.selectedGame?.unlockedChapters.some(
       (unlocked) => unlocked.chapterId === previousChapter!.id,
