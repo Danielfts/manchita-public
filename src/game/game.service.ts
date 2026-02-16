@@ -14,7 +14,7 @@ import { Chapter } from 'src/chapter/entities/chapter.entity';
 import { finalize, tap } from 'rxjs';
 import { Interaction } from 'src/chats/dto/interaction';
 import { ReactionType } from 'src/chats/dto/reaction.dto';
-import { GameChapterCompletions } from './entities/game-chapter-unlocks';
+import { GameChapterCompletions } from './entities/game-chapter-completions';
 
 /**
  * GameService
@@ -286,6 +286,26 @@ export class GameService {
     } catch (error) {
       console.error(error);
     }
+  }
+
+  /**
+   * Mark a chapter as completed for a game
+   *
+   * @param {string} gameId - ID of the game
+   * @param {string} chapterId - ID of the chapter being completed
+   * @returns {Promise<GameChapterCompletions>} The created GameChapterCompletions record
+   *
+   * @description
+   * Records the completion of a chapter for a specific game.
+   * Creates a new entry in the GameChapterCompletions table to track progress.
+   * Uses a unique index to prevent duplicate completion records for the same game-chapter pair.
+   */
+  async addGameChatCompletion(gameId: string, chapterId: string) {
+    const completion = this.gamechatunlocksRepository.create({
+      gameId,
+      chapterId,
+    });
+    return await this.gamechatunlocksRepository.save(completion);
   }
 
   /**

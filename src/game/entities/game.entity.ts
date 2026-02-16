@@ -2,7 +2,7 @@ import { BaseTimestampsEntity } from 'src/shared';
 import { User } from 'src/user/entities/user.entity';
 import { Column, Entity, JoinColumn, ManyToOne, OneToMany } from 'typeorm';
 import { GameChat } from './game-chat.entity';
-import { GameChapterCompletions } from './game-chapter-unlocks';
+import { GameChapterCompletions } from './game-chapter-completions';
 
 @Entity()
 export class Game extends BaseTimestampsEntity {

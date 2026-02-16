@@ -6,7 +6,7 @@ import { User } from 'src/user/entities/user.entity';
 import { Game } from './entities/game.entity';
 import { GameChat } from './entities/game-chat.entity';
 import { LlmService } from 'src/llm/llm.service';
-import { GameChapterCompletions } from './entities/game-chapter-unlocks';
+import { GameChapterCompletions } from './entities/game-chapter-completions';
 
 @Module({
   imports: [
