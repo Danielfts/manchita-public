@@ -69,7 +69,11 @@ export class UserService {
         ...userEntity,
       };
       const medalDtos = acquiredMedals.map((item) => {
-        const dto: AqcuiredMedalDto = { ...item, name: item.medal.name };
+        const dto: AqcuiredMedalDto = {
+          ...item,
+          name: item.medal.name,
+          icon: item.medal.icon,
+        };
         return dto;
       });
       const dto: ProfileDto = {

@@ -4,6 +4,7 @@ import { UsersMedals } from 'src/medal/entities/users-medals.entity';
 
 export class AqcuiredMedalDto extends UsersMedals {
   name!: string;
+  icon!: string;
 }
 
 export class ProfileDto extends OmitType(User, [
