@@ -12,6 +12,20 @@ import { AuthService } from '../../services/auth.service';
 export class ProfileComponent {
   private readonly authService = inject(AuthService);
   profile = this.authService.profile;
+
+  mockInsignias = [
+    { name: 'Explorador', img: 'assets/medals/Ins-01.png' },
+    { name: 'Curioso', img: 'assets/medals/Ins-02.png' },
+    { name: 'Persistente', img: 'assets/medals/Ins-03.png' },
+    { name: 'Investigador', img: 'assets/medals/Ins-04.png' },
+    { name: 'Colaborador', img: 'assets/medals/Ins-05.png' },
+    { name: 'Estratega', img: 'assets/medals/Ins-06.png' },
+    { name: 'Visionario', img: 'assets/medals/Ins-07.png' },
+    { name: 'Innovador', img: 'assets/medals/Ins-08.png' },
+    { name: 'Líder', img: 'assets/medals/Ins-09.png' },
+    { name: 'Campeón', img: 'assets/medals/Ins-10.png' },
+  ];
+
   latestMedal = computed(() => {
     const profileData = this.profile();
     if (

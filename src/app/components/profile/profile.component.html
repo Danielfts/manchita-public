@@ -57,39 +57,41 @@
         </div>
       </div>
 
-      <!-- Medals section -->
-      <div class="d-flex gap-3 flex-wrap">
-        <div class="medals-col flex-grow-1">
-          <h3 class="section-title">Medallas obtenidas</h3>
-          <div class="d-flex flex-wrap gap-3">
-            @for (item of profile()!.medals; track $index) {
-              <div class="medal-item">
-                <img
-                  src="assets/medal.png"
-                  [alt]="item.name"
-                  class="medal-img"
-                />
-                <p class="medal-name">{{ item.name }}</p>
-              </div>
-            }
+      <!-- Insignias section -->
+      <div class="insignias-card">
+        <h3 class="section-title">Insignias obtenidas</h3>
+        <div
+          class="row row-cols-2 row-cols-sm-3 row-cols-md-4 row-cols-lg-5 g-3"
+        >
+          @for (insignia of mockInsignias; track insignia.name) {
+            <div class="col text-center">
+              <img
+                [src]="insignia.img"
+                [alt]="insignia.name"
+                class="insignia-img mb-1"
+              />
+              <p class="insignia-name mb-0">{{ insignia.name }}</p>
+            </div>
+          }
+        </div>
+      </div>
+
+      @if (latestMedal()) {
+        <div class="insignias-card">
+          <h3 class="section-title">Última insignia obtenida</h3>
+          <div class="d-flex flex-column align-items-center gap-2 py-2">
+            <img
+              src="assets/medals/Ins-01.png"
+              alt="insignia"
+              class="main-insignia"
+            />
+            <span class="insignia-main-name">{{ latestMedal()!.name }}</span>
+            <span class="insignia-date">{{
+              latestMedal()!.dateAcquired.toLocaleDateString("es-CO")
+            }}</span>
           </div>
         </div>
-
-        @if (latestMedal()) {
-          <div class="latest-medal-col flex-grow-1">
-            <h3 class="section-title">Última medalla obtenida</h3>
-            <div
-              class="latest-medal-card d-flex flex-column align-items-center gap-2"
-            >
-              <img src="assets/medal.png" alt="medalla" class="main-medal" />
-              <span class="medal-name">{{ latestMedal()!.name }}</span>
-              <span class="medal-date">{{
-                latestMedal()!.dateAcquired.toLocaleDateString("es-CO")
-              }}</span>
-            </div>
-          </div>
-        }
-      </div>
+      }
     } @else {
       <div
         class="d-flex justify-content-center align-items-center"
