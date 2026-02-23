@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
 import { environment } from '../../environments/environment';
-import { ApiResponse, UserDto } from '../domain';
+import { ApiResponse, RankingEntryDto, UserDto } from '../domain';
 import { firstValueFrom } from 'rxjs';
 
 export interface CreateUserDto {
@@ -101,6 +101,18 @@ export class UserService {
   async clearUserMedals(id: string): Promise<ApiResponse<void>> {
     const url = `${this.apiUrl}/user/${id}/medals`;
     return await firstValueFrom(this.http.delete<ApiResponse<void>>(url));
+  }
+
+  /**
+   * Fetches the global user ranking sorted by points (mofids) descending.
+   * @returns Promise resolving to the ordered ranking list
+   */
+  async getRanking(): Promise<RankingEntryDto[]> {
+    const url = `${this.apiUrl}/user/ranking`;
+    const response = await firstValueFrom(
+      this.http.get<ApiResponse<RankingEntryDto[]>>(url),
+    );
+    return response.data ?? [];
   }
 
   /**

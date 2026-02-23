@@ -1,9 +1,10 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { UserService } from '../../services/user.service';
 import { UserRole } from '../../domain/user.dto';
+import { RankingEntryDto } from '../../domain';
 
 @Component({
   selector: 'app-profile',
@@ -12,10 +13,24 @@ import { UserRole } from '../../domain/user.dto';
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss',
 })
-export class ProfileComponent {
+export class ProfileComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly userService = inject(UserService);
   profile = this.authService.profile;
+
+  rankings = signal<(RankingEntryDto & { isCurrentUser: boolean })[]>([]);
+
+  async ngOnInit() {
+    const data = await this.userService.getRanking();
+    const fullName =
+      `${this.profile()?.givenName ?? ''} ${this.profile()?.lastName ?? ''}`.trim();
+    this.rankings.set(
+      data.map((entry) => ({
+        ...entry,
+        isCurrentUser: entry.name === fullName,
+      })),
+    );
+  }
 
   isAdminOrRoot = computed(() => {
     const role = this.profile()?.role;
@@ -28,79 +43,6 @@ export class ProfileComponent {
     await this.userService.clearUserMedals(id);
     await this.authService.requestProfile();
   }
-
-  readonly mockRankings = [
-    {
-      position: 1,
-      name: 'Ana García',
-      program: 'Ing. de Sistemas',
-      points: 1540,
-      isCurrentUser: false,
-    },
-    {
-      position: 2,
-      name: 'Carlos López',
-      program: 'Diseño Industrial',
-      points: 1320,
-      isCurrentUser: false,
-    },
-    {
-      position: 3,
-      name: 'María Martínez',
-      program: 'Ing. de Sistemas',
-      points: 1180,
-      isCurrentUser: true,
-    },
-    {
-      position: 4,
-      name: 'Luis Herrera',
-      program: 'Contaduría Pública',
-      points: 980,
-      isCurrentUser: false,
-    },
-    {
-      position: 5,
-      name: 'Sofía Ramírez',
-      program: 'Administración',
-      points: 870,
-      isCurrentUser: false,
-    },
-    {
-      position: 6,
-      name: 'Andrés Torres',
-      program: 'Ing. de Sistemas',
-      points: 760,
-      isCurrentUser: false,
-    },
-    {
-      position: 7,
-      name: 'Valentina Cruz',
-      program: 'Psicología',
-      points: 640,
-      isCurrentUser: false,
-    },
-    {
-      position: 8,
-      name: 'Juan Morales',
-      program: 'Economía',
-      points: 510,
-      isCurrentUser: false,
-    },
-    {
-      position: 9,
-      name: 'Isabella Vargas',
-      program: 'Derecho',
-      points: 395,
-      isCurrentUser: false,
-    },
-    {
-      position: 10,
-      name: 'Sebastián Díaz',
-      program: 'Medicina',
-      points: 280,
-      isCurrentUser: false,
-    },
-  ];
 
   latestMedal = computed(() => {
     const profileData = this.profile();
