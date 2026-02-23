@@ -26,13 +26,11 @@ export const routes: Routes = [
       },
       { path: 'menu', component: SelectAssistantComponent },
       { path: 'user-admin', component: UserAdminComponent },
+      { path: 'profile', component: ProfileComponent },
       {
         path: 'home',
         component: MainViewComponent,
-        children: [
-          { path: 'profile', component: ProfileComponent },
-          { path: 'chat/:chatId', component: QnaComponent },
-        ],
+        children: [{ path: 'chat/:chatId', component: QnaComponent }],
       },
       {
         path: 'story/:storyId/game',
