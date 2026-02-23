@@ -1,20 +1,32 @@
 .modal-header {
-  background-color: #f8f9fa;
-  border-bottom: 2px solid #dee2e6;
+  background-color: #345ba6;
+  border-bottom: 2px solid #bdbdbd;
 
   .modal-title {
-    color: #495057;
-    font-weight: 600;
+    color: #ffffff;
+    font-weight: 700;
+    font-family: "Poppins", sans-serif;
+
+    i {
+      margin-right: 0.5rem;
+    }
+  }
+
+  .btn-close {
+    filter: invert(1) brightness(2);
   }
 }
 
 .modal-body {
   max-height: 70vh;
   overflow-y: auto;
+  background-color: #ffffff;
 }
 
 .form-label {
   font-weight: 500;
+  font-family: "Poppins", sans-serif;
+  color: #1d1d1d;
   margin-bottom: 0.5rem;
 
   .text-danger {
@@ -22,12 +34,63 @@
   }
 }
 
+.form-control,
+.form-select {
+  border-color: #bdbdbd;
+  font-family: "Poppins", sans-serif;
+  color: #1d1d1d;
+  font-size: 0.95rem;
+
+  &:focus {
+    border-color: #469fea;
+    box-shadow: 0 0 0 0.2rem rgba(70, 159, 234, 0.25);
+  }
+
+  &.is-invalid {
+    border-color: #dc3545;
+  }
+}
+
 .invalid-feedback {
   display: block;
   font-size: 0.875rem;
+  font-family: "Poppins", sans-serif;
 }
 
 .modal-footer {
-  background-color: #f8f9fa;
-  border-top: 2px solid #dee2e6;
+  background-color: #f2f2f2;
+  border-top: 2px solid #bdbdbd;
+
+  .btn-secondary {
+    background-color: transparent;
+    color: #469fea;
+    border: 2px solid #469fea;
+    font-weight: 500;
+    font-family: "Poppins", sans-serif;
+    transition: all 0.2s;
+
+    &:hover:not(:disabled) {
+      background-color: #469fea;
+      color: #ffffff;
+    }
+  }
+
+  .btn-primary {
+    background-color: #ff6a00;
+    border-color: #ff6a00;
+    color: #ffffff;
+    font-weight: 700;
+    font-family: "Poppins", sans-serif;
+    transition: background-color 0.2s;
+
+    &:hover:not(:disabled) {
+      background-color: #e05a00;
+      border-color: #e05a00;
+      color: #ffffff;
+    }
+
+    &:disabled {
+      opacity: 0.65;
+    }
+  }
 }
