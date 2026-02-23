@@ -161,6 +161,54 @@
   font-family: "Poppins", sans-serif;
 }
 
+// ── Bitácoras card ─────────────────────────────────────────
+.bitacoras-card {
+  background-color: #345ba6; // Deep Navy from style guide
+  color: #ffffff;
+  border-radius: 0.75rem;
+  box-shadow: 0 2px 6px rgba(17, 24, 39, 0.08);
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.9rem;
+  cursor: pointer;
+  transition:
+    transform 0.12s,
+    box-shadow 0.12s;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 14px rgba(17, 24, 39, 0.12);
+  }
+
+  .bitacoras-icon {
+    font-size: 1.6rem;
+    color: #ffffff;
+  }
+
+  .bitacoras-content {
+    display: flex;
+    flex-direction: column;
+    gap: 0.05rem;
+  }
+
+  .bitacoras-title {
+    font-weight: 700;
+    font-size: 1rem;
+    color: #ffffff;
+  }
+
+  .bitacoras-sub {
+    font-size: 0.82rem;
+    color: rgba(255, 255, 255, 0.9);
+  }
+
+  .bitacoras-chevron {
+    color: rgba(255, 255, 255, 0.95);
+    font-size: 1rem;
+  }
+}
+
 // ── Two-column layout ─────────────────────────────────────────
 .profile-columns {
   display: flex;
