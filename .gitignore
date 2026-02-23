@@ -42,4 +42,4 @@ testem.log
 Thumbs.db
 src/environments/environment.production.ts
 # src/assets/*.png
-src/assets/landscapes/*
+# src/assets/landscapes/*
