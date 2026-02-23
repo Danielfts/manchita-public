@@ -33,5 +33,14 @@ export const StateAnnotation = Annotation.Root({
   acceptedHelper: Annotation<any>(),
   rollCount: Annotation<number>(),
   projectAdjustment: Annotation<string>(),
+  // Chapter 9 specific state
+  declaredMethodology: Annotation<string>(),
+  scenarioIndex: Annotation<number>(),
+  currentScenario: Annotation<any>(),
+  scenarioResponses: Annotation<string[]>({
+    reducer: (a, b) => [...a, ...b],
+    default: () => [],
+  }),
+  finalAssessment: Annotation<string>(),
 });
 export type StateType = typeof StateAnnotation.State;
