@@ -11,7 +11,7 @@ export class Medal extends BaseTimestampsEntity {
   icon!: string;
 
   @Column({ name: 'chapter_id' })
-  chapterId!: number;
+  chapterId!: string;
 
   @ManyToOne(() => Chapter)
   @JoinColumn({ name: 'chapter_id' })

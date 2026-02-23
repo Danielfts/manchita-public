@@ -15,6 +15,8 @@ import { concatMap, filter, finalize, tap } from 'rxjs';
 import { Interaction } from 'src/chats/dto/interaction';
 import { ReactionType } from 'src/chats/dto/reaction.dto';
 import { GameChapterCompletions } from './entities/game-chapter-completions';
+import { UsersMedals } from 'src/medal/entities/users-medals.entity';
+import { Medal } from 'src/medal/entities/medal.entity';
 
 /**
  * GameService
@@ -30,6 +32,9 @@ export class GameService {
     private readonly gamechatRepository: Repository<GameChat>,
     @InjectRepository(GameChapterCompletions)
     private readonly gameChapterUnlocksRepository: Repository<GameChapterCompletions>,
+    @InjectRepository(UsersMedals)
+    private readonly usersMedalsRepository: Repository<UsersMedals>,
+    @InjectRepository(Medal) private readonly medalRepository: Repository<Medal>,
     private readonly llmService: LlmService,
   ) {}
 
@@ -255,7 +260,8 @@ export class GameService {
     ).pipe(
       concatMap((value) => {
         if (value === 'COMPLETE') {
-          return this.addGameChapterCompletion(
+          return this.completeChapterAndAddMedal(
+            doneBy,
             thread.gameId,
             thread.chapterId!,
           ).then(() => 'COMPLETE');
@@ -294,6 +300,37 @@ export class GameService {
     } catch (error) {
       console.error(error);
     }
+  }
+
+  async completeChapterAndAddMedal(
+    userId: string,
+    gameId: string,
+    chaperId: string,
+  ) {
+    const chapterCompletion = await this.addGameChapterCompletion(
+      gameId,
+      chaperId,
+    );
+    const addedMedal = await this.addMedalToUser(userId, chaperId);
+  }
+
+  async addMedalToUser(userId: string, chapterId: string) {
+    // Find the first medal associated with this chapter
+    const medal = await this.medalRepository.findOne({
+      where: { chapterId },
+    });
+
+    if (!medal) {
+      throw new NotFoundException(`No medal found for chapter ${chapterId}`);
+    }
+
+    // Create a UsersMedals record to associate the medal with the user
+    const userMedal = this.usersMedalsRepository.create({
+      userId,
+      medalId: medal.id,
+    });
+
+    return await this.usersMedalsRepository.save(userMedal);
   }
 
   /**

@@ -7,10 +7,19 @@ import { Game } from './entities/game.entity';
 import { GameChat } from './entities/game-chat.entity';
 import { LlmService } from 'src/llm/llm.service';
 import { GameChapterCompletions } from './entities/game-chapter-completions';
+import { UsersMedals } from 'src/medal/entities/users-medals.entity';
+import { Medal } from 'src/medal/entities/medal.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Game, GameChat, GameChapterCompletions, User]),
+    TypeOrmModule.forFeature([
+      Game,
+      GameChat,
+      GameChapterCompletions,
+      User,
+      UsersMedals,
+      Medal,
+    ]),
   ],
   controllers: [GameController],
   providers: [GameService, LlmService],
