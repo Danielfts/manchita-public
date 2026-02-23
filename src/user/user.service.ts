@@ -8,7 +8,11 @@ import { UpdateUserDto } from './dto/update-user.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { User, UserRole } from './entities/user.entity';
 import { EntityNotFoundError, Repository } from 'typeorm';
-import { AqcuiredMedalDto, ProfileDto } from './dto/profile.dto';
+import {
+  AqcuiredMedalDto,
+  ProfileDto,
+  RankingEntryDto,
+} from './dto/profile.dto';
 import { UsersMedals } from 'src/medal/entities/users-medals.entity';
 import * as bcrypt from 'bcrypt';
 
@@ -52,6 +56,31 @@ export class UserService {
    */
   async findAll(): Promise<User[]> {
     return await this.userRepository.find();
+  }
+
+  /**
+   * Retrieves the global ranking of users sorted by points (mofids) descending.
+   * Only selects the necessary columns for an optimized query.
+   * @returns Promise<RankingEntryDto[]> - Ordered ranking list with position, full name, program and score
+   */
+  async findRanking(): Promise<RankingEntryDto[]> {
+    const rows = await this.userRepository
+      .createQueryBuilder('user')
+      .select([
+        'user.givenName',
+        'user.lastName',
+        'user.program',
+        'user.points',
+      ])
+      .orderBy('user.points', 'DESC')
+      .getMany();
+
+    return rows.map((user, index) => ({
+      position: index + 1,
+      name: `${user.givenName} ${user.lastName}`,
+      program: user.program,
+      points: user.points,
+    }));
   }
 
   /**

@@ -28,6 +28,11 @@ export class UserController {
     return this.userService.findAll();
   }
 
+  @Get('ranking')
+  findRanking() {
+    return this.userService.findRanking();
+  }
+
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.userService.findOne(id);
