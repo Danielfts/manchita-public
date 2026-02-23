@@ -18,6 +18,12 @@ truncate table session cascade;
 
 truncate table game_chat cascade;
 
+truncate table game_chat_unlocks cascade;
+
+truncate table game_chapter_unlocks cascade;
+
+truncate table game_chapter_completions cascade;
+
 truncate table chapter cascade;
 
 truncate table game cascade;
