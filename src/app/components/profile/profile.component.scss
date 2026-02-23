@@ -161,3 +161,159 @@
   color: #828282;
   font-family: "Poppins", sans-serif;
 }
+
+// ── Two-column layout ─────────────────────────────────────────
+.profile-columns {
+  display: flex;
+  flex-direction: row;
+  gap: 1.5rem;
+  align-items: flex-start;
+
+  @media (max-width: 900px) {
+    flex-direction: column;
+  }
+}
+
+.profile-left {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.profile-right {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+// ── Rankings Card ─────────────────────────────────────────────
+.rankings-card {
+  background-color: #ffffff;
+  border-radius: 1rem;
+  box-shadow: 0 2px 8px rgba(51, 51, 51, 0.1);
+  overflow: hidden;
+}
+
+.rankings-header {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 1.25rem 1.5rem 1rem;
+  border-bottom: 2px solid #f2f2f2;
+}
+
+.rankings-trophy-icon {
+  font-size: 1.4rem;
+  color: #ff6a00;
+}
+
+.rankings-table-wrapper {
+  overflow-x: auto;
+}
+
+.rankings-table {
+  border-collapse: collapse;
+  font-family: "Poppins", sans-serif;
+  font-size: 0.9rem;
+
+  thead tr {
+    background-color: #345ba6;
+    color: #ffffff;
+
+    th {
+      padding: 0.85rem 1rem;
+      font-weight: 700;
+      font-size: 0.85rem;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+      border: none;
+    }
+  }
+
+  tbody tr {
+    border-bottom: 1px solid #f2f2f2;
+    transition: background-color 0.18s;
+
+    &:last-child {
+      border-bottom: none;
+    }
+
+    &:hover {
+      background-color: #ade6ff;
+    }
+
+    td {
+      padding: 0.8rem 1rem;
+      vertical-align: middle;
+      color: #1d1d1d;
+    }
+  }
+}
+
+.ranking-row-current {
+  background-color: rgba(70, 159, 234, 0.12) !important;
+
+  &:hover {
+    background-color: #ade6ff !important;
+  }
+}
+
+.col-position {
+  width: 3rem;
+  text-align: center;
+}
+
+.col-program {
+  color: #4f4f4f !important;
+  font-size: 0.82rem !important;
+}
+
+.col-points {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.position-badge {
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.position-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background-color: #f2f2f2;
+  color: #4f4f4f;
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-family: "Poppins", sans-serif;
+}
+
+.ranking-name {
+  font-weight: 600;
+  color: #1d1d1d;
+  font-family: "Poppins", sans-serif;
+}
+
+.current-user-badge {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.5rem;
+  background-color: #469fea;
+  color: #ffffff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  border-radius: 999px;
+  font-family: "Poppins", sans-serif;
+  vertical-align: middle;
+}
+
+.points-value {
+  font-weight: 700;
+  color: #345ba6;
+  font-family: "Poppins", sans-serif;
+}
