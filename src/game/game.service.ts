@@ -343,7 +343,7 @@ export class GameService {
   ): Promise<void> {
     const [chapter, completionCount] = await Promise.all([
       this.chapterRepository.findOneOrFail({ where: { id: chapterId } }),
-      this.gameChapterUnlocksRepository.count({ where: { gameId, chapterId } }), // TODO: Actualmente contabiliza el # de intento por cada juego de manera separada. Confirmar con Edier
+      this.gameChapterUnlocksRepository.count({ where: { chapterId } }), // TODO: Actualmente contabiliza el # de intento por cada juego de manera separada. Confirmar con Edier
     ]);
 
     // completionCount already includes the current completion, so use index = count - 1
