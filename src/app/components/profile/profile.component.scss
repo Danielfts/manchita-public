@@ -1,31 +1,191 @@
 :host {
-  display: contents;
+  display: block;
+  height: 100%;
+  font-family: "Poppins", sans-serif;
 }
 
-.profile-icon {
-  width: 100%;
-  max-width: 20rem;
+.profile-page {
+  padding: 2rem;
+  background-color: #f2f2f2;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
 }
 
-.img-name {
+// ── Profile Card ──────────────────────────────────────────────
+.profile-card {
+  background-color: #ffffff;
+  border-radius: 1rem;
+  box-shadow: 0 2px 8px rgba(51, 51, 51, 0.1);
+  padding: 2rem;
   display: flex;
   align-items: center;
+  gap: 3rem;
+
+  @media (max-width: 600px) {
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+}
+
+// Avatar
+.avatar-section {
+  display: flex;
   flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  flex-shrink: 0;
+}
+
+.avatar-circle {
+  width: 9rem;
+  height: 9rem;
+  border-radius: 50%;
+  background-color: #ff6a00;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.avatar-img {
+  width: 80%;
+  height: 80%;
+  object-fit: contain;
+}
+
+.user-name {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #333333;
+  font-family: "Poppins", sans-serif;
   text-align: center;
 }
 
-.main-medal {
-  width: 90%;
-  max-width: 15rem;
-  margin-inline: auto;
-  display: block;
+// Info panel
+.info-panel {
+  border: 2px solid #469fea;
+  border-radius: 0.5rem;
+  padding: 1.25rem 1.5rem;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
 }
 
-.medal {
+.info-item {
   display: flex;
-  margin: 4px;
-  align-items: start;
-  img {
-    max-width: 4rem;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.info-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #1d1d1d;
+  font-family: "Poppins", sans-serif;
+  text-transform: none;
+}
+
+.info-value {
+  font-size: 1.25rem;
+  font-weight: 400;
+  color: #828282;
+  font-family: "Poppins", sans-serif;
+}
+
+// ── Medals Section ────────────────────────────────────────────
+.medals-section {
+  display: flex;
+  gap: 1.5rem;
+
+  @media (max-width: 768px) {
+    flex-direction: column;
   }
+}
+
+.medals-col,
+.latest-medal-col {
+  background-color: #ffffff;
+  border-radius: 1rem;
+  box-shadow: 0 2px 8px rgba(51, 51, 51, 0.1);
+  padding: 1.5rem;
+  flex: 1;
+}
+
+.section-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #345ba6;
+  font-family: "Poppins", sans-serif;
+  margin-bottom: 1rem;
+  border-bottom: 2px solid #ade6ff;
+  padding-bottom: 0.5rem;
+}
+
+.medals-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.medal-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  width: 5rem;
+
+  .medal-img {
+    width: 4rem;
+    height: 4rem;
+    object-fit: contain;
+  }
+
+  .medal-name {
+    font-size: 0.75rem;
+    color: #4f4f4f;
+    text-align: center;
+    margin: 0;
+    font-family: "Poppins", sans-serif;
+  }
+}
+
+.latest-medal-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+
+  .main-medal {
+    width: 8rem;
+    height: 8rem;
+    object-fit: contain;
+  }
+
+  .medal-name {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #1d1d1d;
+    font-family: "Poppins", sans-serif;
+    text-align: center;
+    margin: 0;
+  }
+
+  .medal-date {
+    font-size: 0.85rem;
+    color: #828282;
+    font-family: "Poppins", sans-serif;
+  }
+}
+
+// ── Loading ────────────────────────────────────────────────────
+.loading-state {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+  min-height: 50vh;
 }
