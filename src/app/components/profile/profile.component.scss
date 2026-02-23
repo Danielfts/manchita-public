@@ -1,16 +1,53 @@
 :host {
-  display: block;
+  display: flex;
   height: 100%;
+  width: 100%;
   font-family: "Poppins", sans-serif;
 }
 
+// ── Sidebar ───────────────────────────────────────────────────
+.profile-sidebar {
+  width: 3.5rem;
+  background-color: #345ba6;
+  padding: 1rem 0;
+  gap: 1rem;
+}
+
+.btn-back {
+  background-color: transparent;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  border-radius: 0.375rem;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  flex-shrink: 0;
+
+  i {
+    font-size: 1.1rem;
+    line-height: 1;
+  }
+
+  &:hover {
+    background-color: #ffffff;
+    color: #345ba6;
+  }
+}
+
 .profile-page {
+  flex: 1;
+  min-width: 0;
   padding: 2rem;
   background-color: #f2f2f2;
   min-height: 100%;
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
+  overflow-y: auto;
 }
 
 // ── Profile Card ──────────────────────────────────────────────
@@ -18,24 +55,15 @@
   background-color: #ffffff;
   border-radius: 1rem;
   box-shadow: 0 2px 8px rgba(51, 51, 51, 0.1);
-  padding: 2rem;
-  display: flex;
-  align-items: center;
-  gap: 3rem;
 
   @media (max-width: 600px) {
-    flex-direction: column;
-    gap: 1.5rem;
+    flex-direction: column !important;
   }
 }
 
 // Avatar
 .avatar-section {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
   gap: 0.75rem;
-  flex-shrink: 0;
 }
 
 .avatar-circle {
@@ -69,9 +97,6 @@
   border: 2px solid #469fea;
   border-radius: 0.5rem;
   padding: 1.25rem 1.5rem;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
   gap: 0.75rem;
 }
 
@@ -97,15 +122,6 @@
 }
 
 // ── Medals Section ────────────────────────────────────────────
-.medals-section {
-  display: flex;
-  gap: 1.5rem;
-
-  @media (max-width: 768px) {
-    flex-direction: column;
-  }
-}
-
 .medals-col,
 .latest-medal-col {
   background-color: #ffffff;
@@ -123,12 +139,6 @@
   margin-bottom: 1rem;
   border-bottom: 2px solid #ade6ff;
   padding-bottom: 0.5rem;
-}
-
-.medals-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
 }
 
 .medal-item {
@@ -154,11 +164,6 @@
 }
 
 .latest-medal-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.5rem;
-
   .main-medal {
     width: 8rem;
     height: 8rem;
@@ -179,13 +184,4 @@
     color: #828282;
     font-family: "Poppins", sans-serif;
   }
-}
-
-// ── Loading ────────────────────────────────────────────────────
-.loading-state {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  height: 100%;
-  min-height: 50vh;
 }

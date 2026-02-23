@@ -1,10 +1,11 @@
 import { Component, computed, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [],
+  imports: [RouterLink],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss',
 })
@@ -20,7 +21,7 @@ export class ProfileComponent {
       return;
     const medals = profileData.medals.sort(
       (a, b) =>
-        new Date(a.dateAcquired).valueOf() - new Date(b.dateAcquired).valueOf()
+        new Date(a.dateAcquired).valueOf() - new Date(b.dateAcquired).valueOf(),
     );
     const latestMedal = medals.at(-1)!;
     latestMedal.dateAcquired = new Date(latestMedal.dateAcquired);

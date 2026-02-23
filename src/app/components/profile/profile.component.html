@@ -1,80 +1,108 @@
-<div class="profile-page">
-  @if (profile()!) {
-    <!-- Profile Card -->
-    <div class="profile-card">
-      <!-- Left: Avatar + Name -->
-      <div class="avatar-section">
-        <div class="avatar-circle">
-          <img
-            [src]="profile()?.imageUrl || 'assets/avatars/Variant1.png'"
-            alt="profile"
-            class="avatar-img"
-          />
-        </div>
-        <span class="user-name">
-          {{ profile()!.givenName }} {{ profile()!.lastName }}
-        </span>
-      </div>
+<div class="d-flex h-100 w-100">
+  <!-- Sidebar -->
+  <aside
+    class="profile-sidebar d-flex flex-column align-items-center flex-shrink-0"
+  >
+    <button
+      type="button"
+      class="btn btn-back"
+      routerLink="/menu"
+      title="Volver al menú"
+    >
+      <i class="bi bi-arrow-left"></i>
+    </button>
+  </aside>
 
-      <!-- Right: Info panel -->
-      <div class="info-panel">
-        <div class="info-item">
-          <span class="info-label">Correo</span>
-          <span class="info-value">{{ profile()!.email }}</span>
+  <!-- Main content -->
+  <div class="profile-page">
+    @if (profile()!) {
+      <!-- Profile Card -->
+      <div class="profile-card d-flex align-items-center gap-4 p-4">
+        <!-- Left: Avatar + Name -->
+        <div
+          class="avatar-section d-flex flex-column align-items-center flex-shrink-0"
+        >
+          <div class="avatar-circle">
+            <img
+              [src]="profile()?.imageUrl || 'assets/avatars/Variant1.png'"
+              alt="profile"
+              class="avatar-img"
+            />
+          </div>
+          <span class="user-name">
+            {{ profile()!.givenName }} {{ profile()!.lastName }}
+          </span>
         </div>
-        <div class="info-item">
-          <span class="info-label">Carrera</span>
-          <span class="info-value">{{ profile()!.program }}</span>
-        </div>
-        <div class="info-item">
-          <span class="info-label">Semestre</span>
-          <span class="info-value">{{ profile()!.semester }} semestre</span>
-        </div>
-        <div class="info-item">
-          <span class="info-label">Cantidad de conversaciones</span>
-          <span class="info-value"
-            >{{ profile()!.aiInteractions }} conversaciones realizadas</span
-          >
-        </div>
-      </div>
-    </div>
 
-    <!-- Medals section -->
-    <div class="medals-section">
-      <div class="medals-col">
-        <h3 class="section-title">Medallas obtenidas</h3>
-        <div class="medals-grid">
-          @for (item of profile()!.medals; track $index) {
-            <div class="medal-item">
-              <img src="assets/medal.png" [alt]="item.name" class="medal-img" />
-              <p class="medal-name">{{ item.name }}</p>
-            </div>
-          }
-        </div>
-      </div>
-
-      @if (latestMedal()) {
-        <div class="latest-medal-col">
-          <h3 class="section-title">Última medalla obtenida</h3>
-          <div class="latest-medal-card">
-            <img src="assets/medal.png" alt="medalla" class="main-medal" />
-            <span class="medal-name">{{ latestMedal()!.name }}</span>
-            <span class="medal-date">{{
-              latestMedal()!.dateAcquired.toLocaleDateString("es-CO")
-            }}</span>
+        <!-- Right: Info panel -->
+        <div class="info-panel d-flex flex-column flex-grow-1">
+          <div class="info-item">
+            <span class="info-label">Correo</span>
+            <span class="info-value">{{ profile()!.email }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Carrera</span>
+            <span class="info-value">{{ profile()!.program }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Semestre</span>
+            <span class="info-value">{{ profile()!.semester }} semestre</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Cantidad de conversaciones</span>
+            <span class="info-value"
+              >{{ profile()!.aiInteractions }} conversaciones realizadas</span
+            >
           </div>
         </div>
-      }
-    </div>
-  } @else {
-    <div class="loading-state">
-      <div
-        class="spinner-border"
-        style="width: 6rem; height: 6rem; color: #469fea"
-        role="status"
-      >
-        <span class="visually-hidden">Cargando...</span>
       </div>
-    </div>
-  }
+
+      <!-- Medals section -->
+      <div class="d-flex gap-3 flex-wrap">
+        <div class="medals-col flex-grow-1">
+          <h3 class="section-title">Medallas obtenidas</h3>
+          <div class="d-flex flex-wrap gap-3">
+            @for (item of profile()!.medals; track $index) {
+              <div class="medal-item">
+                <img
+                  src="assets/medal.png"
+                  [alt]="item.name"
+                  class="medal-img"
+                />
+                <p class="medal-name">{{ item.name }}</p>
+              </div>
+            }
+          </div>
+        </div>
+
+        @if (latestMedal()) {
+          <div class="latest-medal-col flex-grow-1">
+            <h3 class="section-title">Última medalla obtenida</h3>
+            <div
+              class="latest-medal-card d-flex flex-column align-items-center gap-2"
+            >
+              <img src="assets/medal.png" alt="medalla" class="main-medal" />
+              <span class="medal-name">{{ latestMedal()!.name }}</span>
+              <span class="medal-date">{{
+                latestMedal()!.dateAcquired.toLocaleDateString("es-CO")
+              }}</span>
+            </div>
+          </div>
+        }
+      </div>
+    } @else {
+      <div
+        class="d-flex justify-content-center align-items-center"
+        style="min-height: 50vh"
+      >
+        <div
+          class="spinner-border"
+          style="width: 6rem; height: 6rem; color: #469fea"
+          role="status"
+        >
+          <span class="visually-hidden">Cargando...</span>
+        </div>
+      </div>
+    }
+  </div>
 </div>
