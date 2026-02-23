@@ -9,6 +9,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { User, UserRole } from './entities/user.entity';
 import { EntityNotFoundError, Repository } from 'typeorm';
 import { AqcuiredMedalDto, ProfileDto } from './dto/profile.dto';
+import { UsersMedals } from 'src/medal/entities/users-medals.entity';
 import * as bcrypt from 'bcrypt';
 
 @Injectable()
@@ -16,6 +17,8 @@ export class UserService {
   constructor(
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
+    @InjectRepository(UsersMedals)
+    private readonly usersMedalsRepository: Repository<UsersMedals>,
   ) {}
 
   /**
@@ -132,6 +135,18 @@ export class UserService {
       }
       throw new InternalServerErrorException();
     }
+  }
+
+  /**
+   * Clears all acquired medals for a user.
+   * @param id - The user ID whose medals should be cleared
+   * @returns Promise<void> - Resolves when all medals are successfully removed
+   * @throws NotFoundException - If the user with the given ID is not found
+   */
+  async clearAcquiredMedals(id: string): Promise<void> {
+    const exists = await this.checkIfExists(id);
+    if (!exists) throw new NotFoundException();
+    await this.usersMedalsRepository.delete({ userId: id });
   }
 
   /**

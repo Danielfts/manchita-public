@@ -28,6 +28,7 @@ import { Session as SessionEntity } from './session/entities/session.entity';
 import { ChapterModule } from './chapter/chapter.module';
 import { GameModule } from './game/game.module';
 import { RolesGuard } from './auth/guards/roles/roles.guard';
+import { UsersMedals } from './medal/entities/users-medals.entity';
 
 @Module({
   imports: [
@@ -62,7 +63,7 @@ import { RolesGuard } from './auth/guards/roles/roles.guard';
         };
       },
     }),
-    TypeOrmModule.forFeature([User, SessionEntity]),
+    TypeOrmModule.forFeature([User, SessionEntity, UsersMedals]),
     ChatsModule,
     UserModule,
     AuthModule,

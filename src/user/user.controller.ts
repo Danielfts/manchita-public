@@ -43,4 +43,10 @@ export class UserController {
   remove(@Param('id') id: string) {
     return this.userService.remove(id);
   }
+
+  @Delete(':id/medals')
+  @Roles(UserRole.ROOT, UserRole.ADMIN)
+  clearMedals(@Param('id') id: string) {
+    return this.userService.clearAcquiredMedals(id);
+  }
 }
