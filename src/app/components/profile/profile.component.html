@@ -128,6 +128,7 @@
                   <tr>
                     <th class="col-position">#</th>
                     <th class="col-name">Estudiante</th>
+                    <th class="col-medal">Última medalla</th>
                     <th class="col-points">Mofids</th>
                   </tr>
                 </thead>
@@ -151,6 +152,22 @@
                         <span class="ranking-name">{{ entry.name }}</span>
                         @if (entry.isCurrentUser) {
                           <span class="current-user-badge">Tú</span>
+                        }
+                      </td>
+                      <td class="col-medal">
+                        @if (entry.bestMedal) {
+                          <div class="medal-cell">
+                            <img
+                              [src]="'assets/medals/' + entry.bestMedal.icon"
+                              [alt]="entry.bestMedal.name"
+                              class="medal-mini-icon"
+                            />
+                            <span class="medal-mini-name">{{
+                              entry.bestMedal.name
+                            }}</span>
+                          </div>
+                        } @else {
+                          <span class="no-medal">—</span>
                         }
                       </td>
                       <td class="col-points">

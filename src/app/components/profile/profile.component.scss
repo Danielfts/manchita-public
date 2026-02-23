@@ -269,6 +269,10 @@
   font-size: 0.82rem !important;
 }
 
+.col-medal {
+  white-space: nowrap;
+}
+
 .col-points {
   text-align: right;
   white-space: nowrap;
@@ -297,6 +301,32 @@
   font-weight: 600;
   color: #1d1d1d;
   font-family: "Poppins", sans-serif;
+}
+
+.medal-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.medal-mini-icon {
+  width: 1.75rem;
+  height: 1.75rem;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.medal-mini-name {
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: #4f4f4f;
+  font-family: "Poppins", sans-serif;
+  white-space: nowrap;
+}
+
+.no-medal {
+  color: #bdbdbd;
+  font-size: 0.9rem;
 }
 
 .current-user-badge {
