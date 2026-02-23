@@ -8,8 +8,10 @@ import { UpdateUserDto } from './dto/update-user.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { User, UserRole } from './entities/user.entity';
 import { EntityNotFoundError, Repository } from 'typeorm';
+import { Medal } from 'src/medal/entities/medal.entity';
 import {
   AqcuiredMedalDto,
+  BestMedalDto,
   ProfileDto,
   RankingEntryDto,
 } from './dto/profile.dto';
@@ -72,15 +74,40 @@ export class UserService {
         'user.program',
         'user.points',
       ])
+      .leftJoin('user.acquiredMedals', 'userMedal')
+      .addSelect(['userMedal.medalId'])
+      .leftJoin('userMedal.medal', 'medal')
+      .addSelect(['medal.id', 'medal.name', 'medal.icon', 'medal.chapterId'])
+      .leftJoin('medal.chapter', 'chapter')
+      .addSelect(['chapter.story', 'chapter.index'])
       .orderBy('user.points', 'DESC')
       .getMany();
 
-    return rows.map((user, index) => ({
-      position: index + 1,
-      name: `${user.givenName} ${user.lastName}`,
-      program: user.program,
-      points: user.points,
-    }));
+    return rows.map((user, index) => {
+      let bestMedal: BestMedalDto | null = null;
+
+      if (user.acquiredMedals?.length) {
+        const best = [...user.acquiredMedals].sort((a, b) => {
+          const storyDiff = b.medal.chapter.story - a.medal.chapter.story;
+          return storyDiff !== 0
+            ? storyDiff
+            : b.medal.chapter.index - a.medal.chapter.index;
+        })[0].medal;
+
+        const { chapter: _chapter, ...medalFields } = best as Medal & {
+          chapter: any;
+        };
+        bestMedal = medalFields as BestMedalDto;
+      }
+
+      return {
+        position: index + 1,
+        name: `${user.givenName} ${user.lastName}`,
+        program: user.program,
+        points: user.points,
+        bestMedal,
+      };
+    });
   }
 
   /**
