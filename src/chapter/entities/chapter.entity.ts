@@ -20,4 +20,7 @@ export class Chapter extends BaseTimestampsEntity {
 
   @Column({ type: 'varchar', length: 255, nullable: true, default: null })
   image!: string | null;
+
+  @Column({ type: 'jsonb', default: [10, 5] })
+  pointAwards!: number[];
 }
