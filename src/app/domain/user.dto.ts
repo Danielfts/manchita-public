@@ -15,6 +15,7 @@ class UserDto extends BaseTimestampsDto {
   program!: string;
   semester!: string;
   aiInteractions!: number;
+  points!: number;
   imageUrl!: string | null;
   medals!: Array<MedalDto>;
   role!: UserRole;
