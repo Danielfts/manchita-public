@@ -19,7 +19,7 @@ import {
 import { SystemMessagePrompt } from './system-prompt';
 import { ChatPromptTemplate } from '@langchain/core/prompts';
 import { RESPONSE_NODE } from '../tags';
-import { pickRandomString } from '../utils';
+import { pickRandom } from '../utils';
 import { z } from 'zod';
 
 const ChapterPrompt = `
@@ -131,7 +131,7 @@ export function chapter3GraphFactory(
   };
 
   const announceSetback = async (state: StateType) => {
-    const randomSetback = pickRandomString(setbacks)!;
+    const randomSetback = pickRandom(setbacks)!;
     const chain = llm;
     const response = await chain.invoke(
       [

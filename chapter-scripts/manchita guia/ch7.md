@@ -30,8 +30,9 @@ Sin embargo, el comerciante menciona algo más:
 - _“¿Conservas tu elección o pagas 20 Mofids para acceder al Mapa Secreto del Comerciante?”_
 
 3. **Mapa antiguo:** Entrega una premisa más precisa, sólida y contextualizada (estética de manuscrito).
-4. **Bitácora del Explorador:** Registro de la ruta, razonamiento y reflexión sobre la inversión.
-5. **Puntaje e insignia:** \* **+10 Mofids** por claridad y dirección.
+4. **Elección del estudiante**: El estudiante debe elegir una ruta, argumentar su decisión. Si eligio comprar el mapa antiguo debe reflexionar sobre la inversión y el compromiso que conlleva.
+5. **Bitácora del Explorador:** Registro de la ruta, razonamiento y reflexión sobre la inversión.
+6. **Puntaje e insignia:** \* **+10 Mofids** por claridad y dirección.
 
 - Desbloqueo de insignia: **Selector de rutas**.
 - Si invirtió 20 Mofids: Reconocimiento como **Explorador Visionario**.

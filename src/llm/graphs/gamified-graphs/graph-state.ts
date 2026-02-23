@@ -21,5 +21,12 @@ export const StateAnnotation = Annotation.Root({
     default: () => [],
     reducer: (a, b) => [...a, ...b],
   }),
+  // Chapter 7 specific state
+  projectContext: Annotation<string>(),
+  selectedRoute: Annotation<string>(),
+  routeJustification: Annotation<string>(),
+  currentActivity: Annotation<any>(),
+  activityResponse: Annotation<string>(),
+  finalPremise: Annotation<string>(),
 });
 export type StateType = typeof StateAnnotation.State;
