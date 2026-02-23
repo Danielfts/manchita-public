@@ -29,7 +29,7 @@ export class GameService {
     @InjectRepository(GameChat)
     private readonly gamechatRepository: Repository<GameChat>,
     @InjectRepository(GameChapterCompletions)
-    private readonly gamechatunlocksRepository: Repository<GameChapterCompletions>,
+    private readonly gameChapterUnlocksRepository: Repository<GameChapterCompletions>,
     private readonly llmService: LlmService,
   ) {}
 
@@ -255,7 +255,7 @@ export class GameService {
     ).pipe(
       concatMap((value) => {
         if (value === 'COMPLETE') {
-          return this.addGameChatCompletion(
+          return this.addGameChapterCompletion(
             thread.gameId,
             thread.chapterId!,
           ).then(() => 'COMPLETE');
@@ -308,12 +308,54 @@ export class GameService {
    * Creates a new entry in the GameChapterCompletions table to track progress.
    * Uses a unique index to prevent duplicate completion records for the same game-chapter pair.
    */
-  async addGameChatCompletion(gameId: string, chapterId: string) {
-    const completion = this.gamechatunlocksRepository.create({
+  async addGameChapterCompletion(gameId: string, chapterId: string) {
+    const completion = this.gameChapterUnlocksRepository.create({
       gameId,
       chapterId,
     });
-    return await this.gamechatunlocksRepository.save(completion);
+    return await this.gameChapterUnlocksRepository.save(completion);
+  }
+
+  /**
+   * Mark all chapters as completed for a game
+   *
+   * @param {string} gameId - ID of the game to complete all chapters for
+   * @param {string} userId - ID of the user performing the action (must own the game)
+   * @returns {Promise<GameChapterCompletions[]>} Array of created GameChapterCompletions records
+   * @throws {NotFoundException} If game is not found or not owned by user
+   *
+   * @description
+   * Creates GameChapterCompletions records for all chapters in the game's story.
+   * Uses bulk operations within a transaction for efficiency.
+   * The unique constraint on [gameId, chapterId] prevents duplicate completion records.
+   * Chapters are processed in order by their index within the story.
+   */
+  async completeAllChaptersInGame(gameId: string, userId: string) {
+    // Find the game first to get the story and validate ownership
+    const game = await this.gameRepository.findOneOrFail({
+      where: { id: gameId, userId },
+    });
+
+    return this.gameRepository.manager.transaction(async (manager) => {
+      // Get all chapters for this game's story
+      const chapters = (await manager.find(Chapter))
+        .filter((item) => item.story === game.story)
+        .sort((a, b) => a.index - b.index);
+
+      // Create completion entities for all chapters
+      const completionsToSave = [];
+      for (let ch of chapters) {
+        const completion = this.gameChapterUnlocksRepository.create({
+          gameId: game.id,
+          chapterId: ch.id,
+        });
+        completionsToSave.push(completion);
+      }
+
+      // Save all completions in bulk
+      const savedCompletions = await manager.save(completionsToSave);
+      return savedCompletions;
+    });
   }
 
   /**

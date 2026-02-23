@@ -140,6 +140,14 @@ export class GameController {
     return this.gameService.update(id, renameGameDto, doneBy);
   }
 
+  @Post(':gameId/complete-all-chapters')
+  async completeAllChapters(
+    @Param('gameId', ParseUUIDPipe) gameId: string,
+    @RequestUserId() doneBy: string,
+  ) {
+    return this.gameService.completeAllChaptersInGame(gameId, doneBy);
+  }
+
   @Delete(':id')
   async remove(@Param('id') id: string) {
     await this.gameService.remove(id);
