@@ -1,6 +1,7 @@
 import {
   CreateDateColumn,
   Entity,
+  Index,
   JoinColumn,
   ManyToOne,
   PrimaryColumn,
@@ -9,6 +10,7 @@ import { Medal } from './medal.entity';
 import { User } from 'src/user/entities/user.entity';
 
 @Entity()
+@Index(['userId', 'medalId'], { unique: true })
 export class UsersMedals {
   @PrimaryColumn({ name: 'user_id', type: 'uuid' })
   userId!: string;

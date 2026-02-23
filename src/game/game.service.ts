@@ -34,7 +34,8 @@ export class GameService {
     private readonly gameChapterUnlocksRepository: Repository<GameChapterCompletions>,
     @InjectRepository(UsersMedals)
     private readonly usersMedalsRepository: Repository<UsersMedals>,
-    @InjectRepository(Medal) private readonly medalRepository: Repository<Medal>,
+    @InjectRepository(Medal)
+    private readonly medalRepository: Repository<Medal>,
     private readonly llmService: LlmService,
   ) {}
 
@@ -330,7 +331,22 @@ export class GameService {
       medalId: medal.id,
     });
 
-    return await this.usersMedalsRepository.save(userMedal);
+    try {
+      return await this.usersMedalsRepository.save(userMedal);
+    } catch (error: unknown) {
+      // Silently handle unique constraint violations (user already has this medal)
+      // PostgreSQL error code 23505 = unique_violation
+      const isUniqueConstraintError =
+        error &&
+        typeof error === 'object' &&
+        'code' in error &&
+        (error as Record<string, unknown>).code === '23505';
+
+      if (isUniqueConstraintError) {
+        return null;
+      }
+      throw error;
+    }
   }
 
   /**
