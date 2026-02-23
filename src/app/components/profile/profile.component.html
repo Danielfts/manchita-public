@@ -63,14 +63,14 @@
         <div
           class="row row-cols-2 row-cols-sm-3 row-cols-md-4 row-cols-lg-5 g-3"
         >
-          @for (insignia of mockInsignias; track insignia.name) {
+          @for (medal of profile()!.medals; track medal.icon) {
             <div class="col text-center">
               <img
-                [src]="insignia.img"
-                [alt]="insignia.name"
+                [src]="'assets/medals/' + medal.icon"
+                [alt]="medal.name"
                 class="insignia-img mb-1"
               />
-              <p class="insignia-name mb-0">{{ insignia.name }}</p>
+              <p class="insignia-name mb-0">{{ medal.name }}</p>
             </div>
           }
         </div>
@@ -81,8 +81,8 @@
           <h3 class="section-title">Última insignia obtenida</h3>
           <div class="d-flex flex-column align-items-center gap-2 py-2">
             <img
-              src="assets/medals/Ins-01.png"
-              alt="insignia"
+              [src]="'assets/medals/' + latestMedal()!.icon"
+              [alt]="latestMedal()!.name"
               class="main-insignia"
             />
             <span class="insignia-main-name">{{ latestMedal()!.name }}</span>
