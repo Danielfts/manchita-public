@@ -12,6 +12,7 @@ import GameSaveDTO, { GameChatDto } from '../../domain/game-save.dto';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import Chapter from '../../domain/chapter.dto';
 import { AuthService } from '../../services/auth.service';
+import { AppToastService } from '../../services/app-toast.service';
 
 @Component({
   selector: 'app-game',
@@ -37,6 +38,7 @@ export class GameComponent implements OnDestroy, OnInit {
   private readonly activatedRoute = inject(ActivatedRoute);
   private readonly gameService = inject(GameService);
   private readonly authService = inject(AuthService);
+  private readonly toastService = inject(AppToastService);
 
   private readonly destroy$ = new Subject<void>();
 
@@ -100,10 +102,17 @@ export class GameComponent implements OnDestroy, OnInit {
   onChapterCompleted = async () => {
     const gameId = this.selectedGame?.id;
     if (!gameId) return;
-    await Promise.all([
+    const currentProfileValue = this.authService.profile();
+    const [updatedGame, updatedProfileResponse] = await Promise.all([
       this._getGame(gameId),
       this.authService.requestProfile(),
     ]);
+    if (currentProfileValue && updatedProfileResponse) {
+      const updatedProfile = updatedProfileResponse.data;
+      if (currentProfileValue.medals.length < updatedProfile.medals.length) {
+        this.toastService.show('¡Nueva medalla obtenida!', '');
+      }
+    }
   };
 
   navigateToChat = async (chatId: string) => {

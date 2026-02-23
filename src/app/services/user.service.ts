@@ -94,6 +94,16 @@ export class UserService {
   }
 
   /**
+   * Clears all acquired medals for a user.
+   * @param id - The ID of the user whose medals should be cleared
+   * @returns Promise resolving to the API response
+   */
+  async clearUserMedals(id: string): Promise<ApiResponse<void>> {
+    const url = `${this.apiUrl}/user/${id}/medals`;
+    return await firstValueFrom(this.http.delete<ApiResponse<void>>(url));
+  }
+
+  /**
    * Manually sets the users in the signal.
    * @param users - Array of users to set
    */

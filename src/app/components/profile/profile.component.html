@@ -59,7 +59,19 @@
 
       <!-- Insignias section -->
       <div class="insignias-card">
-        <h3 class="section-title">Insignias obtenidas</h3>
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <h3 class="section-title mb-0">Insignias obtenidas</h3>
+          @if (isAdminOrRoot()) {
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-danger"
+              (click)="clearMedals()"
+              title="Limpiar insignias"
+            >
+              <i class="bi bi-trash"></i> Limpiar insignias
+            </button>
+          }
+        </div>
         <div
           class="row row-cols-2 row-cols-sm-3 row-cols-md-4 row-cols-lg-5 g-3"
         >
