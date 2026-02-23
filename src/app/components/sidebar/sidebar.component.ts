@@ -204,7 +204,9 @@ export class SidebarComponent implements OnInit {
       .catch(() => {});
   };
 
-  unlockGame = () => {};
+  unlockGame = (gameId: string) => {
+    this.gameService.completeAllChapters(gameId);
+  };
 
   getFormattedChatName(chatDto: ChatSessionDTO) {
     const { createdAt, name } = chatDto;

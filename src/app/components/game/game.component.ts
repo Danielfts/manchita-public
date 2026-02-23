@@ -1,27 +1,11 @@
-import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, inject, OnDestroy, OnInit } from '@angular/core';
 import { MatIcon } from '@angular/material/icon';
 import { MatStepperModule } from '@angular/material/stepper';
-import {
-  STEPPER_GLOBAL_OPTIONS,
-  StepperSelectionEvent,
-} from '@angular/cdk/stepper';
+import { STEPPER_GLOBAL_OPTIONS } from '@angular/cdk/stepper';
 import { GameChatComponent } from './game-chat/game-chat.component';
 
-import { AsyncPipe, TitleCasePipe } from '@angular/common';
-import {
-  BehaviorSubject,
-  combineLatest,
-  distinctUntilChanged,
-  filter,
-  firstValueFrom,
-  map,
-  Observable,
-  shareReplay,
-  Subject,
-  switchMap,
-  takeUntil,
-  tap,
-} from 'rxjs';
+import { TitleCasePipe } from '@angular/common';
+import { filter, firstValueFrom, Subject } from 'rxjs';
 import { GameService } from '../../services/game.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import GameSaveDTO, { GameChatDto } from '../../domain/game-save.dto';

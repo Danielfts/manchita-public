@@ -146,4 +146,13 @@ export class GameService {
     const current = this.games$.getValue().filter((item) => item.id !== id);
     this.games$.next(current);
   }
+
+  private requestCompleteAllChapters(gameId: string) {
+    const url = `${this.baseUrl}/games/${gameId}/complete-all-chapters`;
+    return firstValueFrom(this.http.post(url, {}));
+  }
+
+  public async completeAllChapters(gameId: string) {
+    return await this.requestCompleteAllChapters(gameId);
+  }
 }
