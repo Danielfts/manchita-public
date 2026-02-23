@@ -37,51 +37,63 @@
     <hr />
     <div id="chats-section" class="chats-section">
       <ul class="nav nav-pills flex-column mb-auto overflow-visible">
-        @for (item of navData()(); track item ; let i = $index) {
-        <li
-          class="nav-item"
-          style="max-width: 100%"
-          ngbDropdown
-          placement="end-top"
-          #dropdown="ngbDropdown"
-        >
-          <a
-            ngbDropdownAnchor
-            class="nav-link text-white position-relative"
-            routerLinkActive="active"
-            [routerLink]="getNavigationRoute(item.id)"
+        @for (item of navData()(); track item; let i = $index) {
+          <li
+            class="nav-item"
+            style="max-width: 100%"
+            ngbDropdown
+            placement="end-top"
+            #dropdown="ngbDropdown"
           >
-            <span class="chat-title">
-              {{ getFormattedChatName(item) | titlecase }}
-            </span>
-            <span
-              [id]="'dropdowntrigger' + i"
-              class="chat-context-menu"
-              (click)="
-                $event.stopPropagation();
-                $event.preventDefault();
-                dropdown.toggle()
-              "
-              ><i class="bi bi-three-dots"></i
-            ></span>
-          </a>
-          <div ngbDropdownMenu>
-            <button
-              ngbDropdownItem
-              class="text-danger"
-              (click)="deleteAction(item.id)"
+            <a
+              ngbDropdownAnchor
+              class="nav-link text-white position-relative"
+              routerLinkActive="active"
+              [routerLink]="getNavigationRoute(item.id)"
             >
-              <i class="bi bi-trash"></i>Eliminar
-            </button>
-            <button
-              ngbDropdownItem
-              class="text-black"
-              (click)="renameAction(item.id, item.name)"
-            >
-              <i class="bi bi-pencil"></i>Editar
-            </button>
-          </div>
-        </li>
+              <span class="chat-title">
+                {{ getFormattedChatName(item) | titlecase }}
+              </span>
+              <span
+                [id]="'dropdowntrigger' + i"
+                class="chat-context-menu"
+                (click)="
+                  $event.stopPropagation();
+                  $event.preventDefault();
+                  dropdown.toggle()
+                "
+                ><i class="bi bi-three-dots"></i
+              ></span>
+            </a>
+            <div ngbDropdownMenu>
+              <button
+                ngbDropdownItem
+                class="text-danger"
+                (click)="deleteAction(item.id)"
+              >
+                <i class="bi bi-trash"></i>Eliminar
+              </button>
+              <button
+                ngbDropdownItem
+                class="text-black"
+                (click)="renameAction(item.id, item.name)"
+              >
+                <i class="bi bi-pencil"></i>Editar
+              </button>
+              @if (
+                ["ROOT", "ADMIN"].includes(role() ?? "") &&
+                ["game", "pro"].includes(mode() ?? "")
+              ) {
+                <button
+                  ngbDropdownItem
+                  class="text-black"
+                  (click)="unlockGame()"
+                >
+                  <i class="bi bi-unlock"></i>Desbloquear
+                </button>
+              }
+            </div>
+          </li>
         }
       </ul>
     </div>

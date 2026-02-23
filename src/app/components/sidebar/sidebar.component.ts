@@ -77,6 +77,10 @@ export class SidebarComponent implements OnInit {
     const profileValue = this.profile();
     return `${profileValue?.givenName} ${profileValue?.lastName}`;
   });
+  role = computed(() => {
+    const profileValue = this.profile();
+    return profileValue?.role;
+  });
   userIgn: string = 'IGN 1';
   userPoints: number = 1000;
   userProfilePictureUrl: string | null = null;
@@ -199,6 +203,8 @@ export class SidebarComponent implements OnInit {
       })
       .catch(() => {});
   };
+
+  unlockGame = () => {};
 
   getFormattedChatName(chatDto: ChatSessionDTO) {
     const { createdAt, name } = chatDto;
