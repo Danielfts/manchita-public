@@ -11,6 +11,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import GameSaveDTO, { GameChatDto } from '../../domain/game-save.dto';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import Chapter from '../../domain/chapter.dto';
+import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-game',
@@ -35,6 +36,7 @@ export class GameComponent implements OnDestroy, OnInit {
   private readonly router = inject(Router);
   private readonly activatedRoute = inject(ActivatedRoute);
   private readonly gameService = inject(GameService);
+  private readonly authService = inject(AuthService);
 
   private readonly destroy$ = new Subject<void>();
 
@@ -98,7 +100,10 @@ export class GameComponent implements OnDestroy, OnInit {
   onChapterCompleted = async () => {
     const gameId = this.selectedGame?.id;
     if (!gameId) return;
-    await this._getGame(gameId);
+    await Promise.all([
+      this._getGame(gameId),
+      this.authService.requestProfile(),
+    ]);
   };
 
   navigateToChat = async (chatId: string) => {
