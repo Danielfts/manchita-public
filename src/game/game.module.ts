@@ -9,6 +9,7 @@ import { LlmService } from 'src/llm/llm.service';
 import { GameChapterCompletions } from './entities/game-chapter-completions';
 import { UsersMedals } from 'src/medal/entities/users-medals.entity';
 import { Medal } from 'src/medal/entities/medal.entity';
+import { Chapter } from 'src/chapter/entities/chapter.entity';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { Medal } from 'src/medal/entities/medal.entity';
       User,
       UsersMedals,
       Medal,
+      Chapter,
     ]),
   ],
   controllers: [GameController],

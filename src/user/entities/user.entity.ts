@@ -44,6 +44,9 @@ export class User extends BaseTimestampsEntity {
   @Column({ type: 'varchar', length: 255, nullable: true })
   imageUrl!: string | null;
 
+  @Column({ type: 'integer', default: 0 })
+  points!: number;
+
   @OneToMany(() => Chat, (chat) => chat.user, { cascade: ['remove'] })
   chats!: Chat[];
 

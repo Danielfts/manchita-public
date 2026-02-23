@@ -17,6 +17,7 @@ import { ReactionType } from 'src/chats/dto/reaction.dto';
 import { GameChapterCompletions } from './entities/game-chapter-completions';
 import { UsersMedals } from 'src/medal/entities/users-medals.entity';
 import { Medal } from 'src/medal/entities/medal.entity';
+import { User } from 'src/user/entities/user.entity';
 
 /**
  * GameService
@@ -36,6 +37,10 @@ export class GameService {
     private readonly usersMedalsRepository: Repository<UsersMedals>,
     @InjectRepository(Medal)
     private readonly medalRepository: Repository<Medal>,
+    @InjectRepository(User)
+    private readonly userRepository: Repository<User>,
+    @InjectRepository(Chapter)
+    private readonly chapterRepository: Repository<Chapter>,
     private readonly llmService: LlmService,
   ) {}
 
@@ -313,6 +318,41 @@ export class GameService {
       chaperId,
     );
     const addedMedal = await this.addMedalToUser(userId, chaperId);
+    await this.awardPointsToUser(userId, gameId, chaperId);
+  }
+
+  /**
+   * Award points to a user upon chapter completion
+   *
+   * @param {string} userId - ID of the user to award points to
+   * @param {string} gameId - ID of the game, used to count prior completions
+   * @param {string} chapterId - ID of the completed chapter
+   * @returns {Promise<void>}
+   *
+   * @description
+   * Determines the attempt number by counting how many times the chapter has
+   * already been completed in this game (after the current save, so count - 1
+   * is used as the index). Uses the chapter's pointAwards array to look up the
+   * points for that attempt. If the attempt index is out of bounds, no points
+   * are awarded. Increments the user's total points balance.
+   */
+  async awardPointsToUser(
+    userId: string,
+    gameId: string,
+    chapterId: string,
+  ): Promise<void> {
+    const [chapter, completionCount] = await Promise.all([
+      this.chapterRepository.findOneOrFail({ where: { id: chapterId } }),
+      this.gameChapterUnlocksRepository.count({ where: { gameId, chapterId } }), // TODO: Actualmente contabiliza el # de intento por cada juego de manera separada. Confirmar con Edier
+    ]);
+
+    // completionCount already includes the current completion, so use index = count - 1
+    const attemptIndex = completionCount - 1;
+    const points = chapter.pointAwards[attemptIndex] ?? 0;
+
+    if (points === 0) return;
+
+    await this.userRepository.increment({ id: userId }, 'points', points);
   }
 
   async addMedalToUser(userId: string, chapterId: string) {
