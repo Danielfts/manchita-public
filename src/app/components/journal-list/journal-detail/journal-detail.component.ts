@@ -1,6 +1,7 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { AuthService } from '../../../services/auth.service';
 
 @Component({
   selector: 'app-journal-detail',
@@ -12,8 +13,10 @@ import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 export class JournalDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly fb = inject(FormBuilder);
+  private readonly authService = inject(AuthService);
 
   gameId = '';
+  profile = this.authService.profile;
 
   journalForm: FormGroup = this.fb.group({
     // Datos del estudiante
@@ -54,5 +57,17 @@ export class JournalDetailComponent implements OnInit {
 
   ngOnInit() {
     this.gameId = this.route.snapshot.params['gameId'] ?? '';
+    this.populateFromProfile();
+  }
+
+  private populateFromProfile() {
+    const user = this.profile();
+    if (!user) return;
+
+    this.journalForm.patchValue({
+      studentName: `${user.givenName} ${user.lastName}`,
+      studentCode: user.ldapUsername,
+      semesterSubject: `${user.semester} semestre — ${user.program}`,
+    });
   }
 }
