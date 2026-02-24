@@ -10,6 +10,8 @@ import { gameGuard } from './guards/game.guard';
 import { GameComponent } from './components/game/game.component';
 import { QnaComponent } from './components/qna/qna.component';
 import { UserAdminComponent } from './components/user-admin/user-admin.component';
+import { JournalListComponent } from './components/journal-list/journal-list.component';
+import { JournalDetailComponent } from './components/journal-list/journal-detail/journal-detail.component';
 
 export const routes: Routes = [
   {
@@ -27,6 +29,8 @@ export const routes: Routes = [
       { path: 'menu', component: SelectAssistantComponent },
       { path: 'user-admin', component: UserAdminComponent },
       { path: 'profile', component: ProfileComponent },
+      { path: 'journal', component: JournalListComponent },
+      { path: 'journal/:gameId', component: JournalDetailComponent },
       {
         path: 'home',
         component: MainViewComponent,
