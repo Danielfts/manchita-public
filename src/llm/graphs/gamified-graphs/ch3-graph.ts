@@ -3,6 +3,7 @@ import {
   Command,
   END,
   interrupt,
+  LangGraphRunnableConfig,
   START,
   StateGraph,
 } from '@langchain/langgraph';
@@ -246,7 +247,7 @@ export function chapter3GraphFactory(
       });
     }
     const satisfactory = await validateStrategy(state.setback, userMessage);
-    const goto = satisfactory ? 'congratulateUser' : 'askUserForStrategy';
+    const goto = satisfactory ? 'congratulateUser' : 'giveFeedback';
 
     return new Command({
       goto,
@@ -254,18 +255,61 @@ export function chapter3GraphFactory(
     });
   };
 
-  const congratulateUser = async (state: StateType) => {
-    // The user's strategy message was appended to state.messages by the previous command.
+  const giveFeedback = async (state: StateType) => {
     const response = await llm.invoke(
       [
+        ChapterSystemMessage,
         ...state.messages,
         new SystemMessage(
-          `La estrategia que el usuario ha planteado para superar el contratiempo se considera satisfactoria. Felicítalo por su capacidad de adaptación y explícale cómo esta habilidad es crucial en su proceso académico y profesional. Anímalo a seguir adelante con confianza.`,
+          `La estrategia que el usuario ha planteado para superar el contratiempo NO se considera satisfactoria.
+
+          Evalúa su respuesta de forma cualitativa en tres dimensiones:
+          1. **Coherencia:** ¿La estrategia tiene sentido frente al contratiempo presentado?
+          2. **Creatividad:** ¿Propone una solución original o se limita a lo obvio?
+          3. **Lógica frente al contexto:** ¿Considera las limitaciones y recursos disponibles en el contexto de un trabajo de grado de Diseño Gráfico?
+
+          Explícale con empatía pero con honestidad en cuáles de estas dimensiones su respuesta fue débil y por qué.
+          Dale orientación concreta sobre cómo podría mejorar su planteamiento.
+
+          Si lo consideras pertinente, puedes inspirarte en alguno de estos consejos para guiarlo:
+          - "Un buen aliado —que ya conoce los senderos, los atajos y los riesgos del terreno— puede ayudarte a ver lo que no está escrito en ningún manual. Escúchalo. Su experiencia puede ser la diferencia entre definir con claridad o perderte en una ruta equivocada."
+          - "No puedes resolverlo todo. Organiza tus ideas y delimita bien el enfoque del proyecto. La claridad conceptual te permitirá identificar con precisión qué investigar, qué diseñar y qué dejar fuera."
+
+          Anímalo a intentarlo de nuevo.`,
         ),
       ],
       { tags: [RESPONSE_NODE] },
     );
     return { messages: [response] };
+  };
+
+  const congratulateUser = async (state: StateType) => {
+    const response = await llm.invoke(
+      [
+        ...state.messages,
+        new SystemMessage(
+          `La estrategia que el usuario ha planteado para superar el contratiempo se considera satisfactoria.
+
+          Felicítalo calurosamente por su capacidad de adaptación y explícale cómo esta habilidad
+          es crucial en su proceso académico y profesional.
+
+          Infórmale que ha ganado la insignia **🥾 Caminante Estratégico** y **10 Mofids**
+          como recompensa por completar este capítulo.
+
+          Anímalo a seguir adelante con confianza hacia el siguiente capítulo de su travesía.`,
+        ),
+      ],
+      { tags: [RESPONSE_NODE] },
+    );
+    return { messages: [response] };
+  };
+
+  const end_node = async (
+    _state: StateType,
+    config: LangGraphRunnableConfig,
+  ) => {
+    config.writer!({ chapter_complete: true });
+    return;
   };
 
   const graphBuilder = new StateGraph(StateAnnotation)
@@ -277,16 +321,20 @@ export function chapter3GraphFactory(
     .addNode('announceSetback', announceSetback)
     .addNode('askUserForStrategy', askUserForStrategy)
     .addNode('getUserStrategy', getUserStrategyOrGiveAdvice, {
-      ends: ['askUserForStrategy', 'congratulateUser', 'giveAdvice'],
+      ends: ['giveFeedback', 'congratulateUser', 'giveAdvice'],
     })
-    .addNode('congratulateUser', congratulateUser, { ends: [END] })
+    .addNode('giveFeedback', giveFeedback)
+    .addNode('congratulateUser', congratulateUser)
+    .addNode('end_node', end_node)
     .addNode('giveAdvice', giveAdvice)
     .addEdge(START, 'chapterIntro')
     .addEdge('chapterIntro', 'getUserIsReady')
     .addEdge('waitForUser', 'getUserIsReady')
     .addEdge('announceSetback', 'askUserForStrategy')
     .addEdge('askUserForStrategy', 'getUserStrategy')
+    .addEdge('giveFeedback', 'askUserForStrategy')
     .addEdge('giveAdvice', 'askUserForStrategy')
-    .addEdge('congratulateUser', END);
+    .addEdge('congratulateUser', 'end_node')
+    .addEdge('end_node', END);
   return graphBuilder.compile({ checkpointer });
 }
