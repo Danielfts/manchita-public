@@ -13,6 +13,11 @@ export const StateAnnotation = Annotation.Root({
     default: () => [],
   }),
   setback: Annotation<string>(),
+  // Chapter 2 specific state
+  focusArea: Annotation<string>({
+    reducer: (_left, right) => right,
+    default: () => '',
+  }),
   topics: Annotation<string[]>({
     default: () => [],
     reducer: (a, b) => [...a, ...b],

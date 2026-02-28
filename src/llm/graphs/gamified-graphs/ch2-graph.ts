@@ -1,24 +1,23 @@
 import { PGVectorStore } from '@langchain/community/vectorstores/pgvector';
 import { PostgresSaver } from '@langchain/langgraph-checkpoint-postgres';
 import { AzureChatOpenAI } from '@langchain/openai';
-import { v4 as uuidv4 } from 'uuid';
 import {
   Command,
   END,
   interrupt,
+  LangGraphRunnableConfig,
   START,
   StateGraph,
 } from '@langchain/langgraph';
 import {
   AIMessage,
-  AIMessageChunk,
   HumanMessage,
   SystemMessage,
 } from '@langchain/core/messages';
 import { ChatPromptTemplate } from '@langchain/core/prompts';
 import { z } from 'zod';
 import { RESPONSE_NODE } from '../tags';
-import { ManchitaSystemMessage, SystemMessagePrompt } from './system-prompt';
+import { SystemMessagePrompt } from './system-prompt';
 import { StateAnnotation, StateType } from './graph-state';
 
 export function chapter2GraphFactory(
@@ -169,11 +168,11 @@ export function chapter2GraphFactory(
         update: { messages: [humanMessage] },
       });
     const focusArea = await validateFocusArea(userResponse);
-    const goto = focusArea === null ? 'askForFocusArea' : END;
+    const goto = focusArea === null ? 'askForFocusArea' : 'askForJustification';
     console.debug('Focus area selected: ' + focusArea);
     return new Command({
       goto,
-      update: { messages: [humanMessage] },
+      update: { messages: [humanMessage], ...(focusArea ? { focusArea } : {}) },
     });
   };
 
@@ -225,16 +224,141 @@ export function chapter2GraphFactory(
     return { messages: [response] };
   };
 
+  const askForJustification = async (state: StateType) => {
+    const prompt = ChatPromptTemplate.fromMessages([
+      chapterSystemMessage,
+      ...state.messages,
+      [
+        'system',
+        `El usuario {nickname} ha elegido la modalidad de trabajo de grado: {focusArea}.
+
+        Ahora pídele que justifique su elección. Pregúntale por qué eligió esa modalidad
+        y cómo se relaciona con sus intereses, habilidades, tiempo disponible y condiciones actuales.
+
+        Recuérdale que esta es una parte importante de la Bitácora del Explorador:
+        debe registrar su elección, las razones detrás de ella, sus dudas y las fortalezas
+        que lo llevaron a tomar esa decisión.
+
+        Si el usuario ya intentó justificar pero su respuesta fue vaga o insuficiente,
+        guíalo con preguntas más específicas para que profundice en su argumentación.
+        Sé empático pero retador — no aceptes respuestas superficiales.`,
+      ],
+    ]);
+    const chain = prompt.pipe(llm);
+    const response = await chain.invoke(
+      {
+        nickname: state.userNickname || state.username,
+        focusArea: state.focusArea,
+      },
+      { tags: [RESPONSE_NODE] },
+    );
+    return { messages: [response] };
+  };
+
+  const validateJustification = async (
+    focusArea: string,
+    justification: string,
+  ) => {
+    const prompt = ChatPromptTemplate.fromTemplate(`
+      Eres un evaluador académico del programa de Diseño Gráfico.
+
+      El estudiante eligió la modalidad de trabajo de grado: "{focusArea}".
+      Su justificación es: "{justification}"
+
+      Evalúa si la justificación es coherente y suficientemente argumentada.
+      Una buena justificación debe:
+      - Explicar por qué la modalidad elegida se ajusta a sus intereses o motivaciones.
+      - Mencionar al menos una habilidad, recurso o condición personal que respalde la elección.
+      - Mostrar reflexión genuina (no ser una respuesta genérica o de una sola línea).
+
+      Si la justificación es vaga, genérica, demasiado corta o no demuestra reflexión,
+      márcala como no coherente.
+    `);
+
+    const chain = prompt.pipe(
+      llm.withStructuredOutput(
+        z.object({
+          coherent: z
+            .boolean()
+            .describe(
+              'Verdadero si la justificación es coherente y suficientemente argumentada. Falso si es vaga, genérica o insuficiente.',
+            ),
+        }),
+      ),
+    );
+    const response = await chain.invoke({ focusArea, justification });
+    return response.coherent;
+  };
+
+  const getJustification = async (state: StateType) => {
+    const userResponse: string = interrupt('Get justification from user');
+    const humanMessage = new HumanMessage(userResponse);
+    const coherent = await validateJustification(state.focusArea, userResponse);
+    const goto = coherent ? 'congratulateUser' : 'askForJustification';
+    console.debug('Justification coherent: ' + coherent);
+    return new Command({
+      goto,
+      update: { messages: [humanMessage] },
+    });
+  };
+
+  const congratulateUser = async (state: StateType) => {
+    const prompt = ChatPromptTemplate.fromMessages([
+      chapterSystemMessage,
+      ...state.messages,
+      [
+        'system',
+        `¡El usuario {nickname} ha completado exitosamente esta etapa de la aventura!
+
+        Ha elegido la modalidad de trabajo de grado: {focusArea}.
+        Y ha proporcionado una justificación coherente y reflexiva.
+
+        Felicítalo calurosamente por su capacidad de tomar una decisión informada.
+        Resúmele brevemente:
+        - La modalidad que eligió y por qué es una buena ruta para su perfil.
+        - Los puntos clave de su justificación que demuestran madurez en su decisión.
+
+        Anímalo a continuar con confianza hacia el siguiente capítulo de su travesía.`,
+      ],
+    ]);
+    const chain = prompt.pipe(llm);
+    const response = await chain.invoke(
+      {
+        nickname: state.userNickname || state.username,
+        focusArea: state.focusArea,
+      },
+      { tags: [RESPONSE_NODE] },
+    );
+    return { messages: [response] };
+  };
+
+  const end_node = async (
+    _state: StateType,
+    config: LangGraphRunnableConfig,
+  ) => {
+    config.writer!({ chapter_complete: true });
+    return;
+  };
+
   const graphBuilder = new StateGraph(StateAnnotation)
     .addNode('greeting', greeting)
     .addNode('askForFocusArea', askForFocusArea)
     .addNode('tellAStory', tellAStory)
     .addNode('getFocusArea', getFocusAreaOrTellStory, {
-      ends: [END, 'askForFocusArea', 'tellAStory'],
+      ends: ['askForFocusArea', 'tellAStory', 'askForJustification'],
     })
+    .addNode('askForJustification', askForJustification)
+    .addNode('getJustification', getJustification, {
+      ends: ['askForJustification', 'congratulateUser'],
+    })
+    .addNode('congratulateUser', congratulateUser)
+    .addNode('end_node', end_node)
     .addEdge(START, 'greeting')
     .addEdge('greeting', 'askForFocusArea')
     .addEdge('askForFocusArea', 'getFocusArea')
-    .addEdge('tellAStory', 'askForFocusArea');
+    .addEdge('tellAStory', 'askForFocusArea')
+    .addEdge('askForJustification', 'getJustification')
+    .addEdge('congratulateUser', 'end_node')
+    .addEdge('end_node', END);
   return graphBuilder.compile({ checkpointer });
 }
