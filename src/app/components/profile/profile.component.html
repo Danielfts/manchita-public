@@ -62,18 +62,8 @@
               </div>
               <div class="info-item">
                 <span class="info-label">Mofids</span>
-                <span class="info-value d-flex align-items-center gap-2">
-                  {{ 0 | number }} Mofids obtenidos
-                  @if (isAdminOrRoot()) {
-                    <button
-                      type="button"
-                      class="btn btn-sm btn-outline-danger"
-                      (click)="clearPoints()"
-                      title="Reiniciar Mofids"
-                    >
-                      <i class="bi bi-arrow-counterclockwise"></i>
-                    </button>
-                  }
+                <span class="info-value">
+                  {{ profile()!.points | number }} Mofids obtenidos
                 </span>
               </div>
             </div>

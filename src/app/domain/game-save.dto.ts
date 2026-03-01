@@ -18,6 +18,7 @@ interface GameSaveDTO extends BaseTimestampsDto {
   story: number;
   name: string;
   userId: string;
+  points: number;
   chats: GameChatDto[];
   unlockedChapters: UnlockedGameChapter[];
 }
