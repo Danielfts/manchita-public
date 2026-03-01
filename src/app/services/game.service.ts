@@ -155,4 +155,11 @@ export class GameService {
   public async completeAllChapters(gameId: string) {
     return await this.requestCompleteAllChapters(gameId);
   }
+
+  // Chapter Graph
+
+  public getChapterGraph(chapterIndex: number) {
+    const url = `${this.baseUrl}/chapters/${chapterIndex}/graph`;
+    return firstValueFrom(this.http.get(url, { responseType: 'text' }));
+  }
 }

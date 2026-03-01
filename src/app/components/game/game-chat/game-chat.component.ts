@@ -28,6 +28,10 @@ import { GameService } from '../../../services/game.service';
 import { Router } from '@angular/router';
 import { filter, lastValueFrom, Observable, tap } from 'rxjs';
 import { AFFIRMATIONS } from '../constants/affirmations';
+import { AuthService } from '../../../services/auth.service';
+import { UserRole } from '../../../domain/user.dto';
+import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
+import { GraphModalComponent } from '../../graph-modal/graph-modal.component';
 
 const renderer = new marked.Renderer();
 renderer.html = () => '';
@@ -49,8 +53,14 @@ export class GameChatComponent implements OnInit, OnChanges {
   private readonly router = inject(Router);
   private readonly chatService = inject(ChatService);
   private readonly gameService = inject(GameService);
+  private readonly authService = inject(AuthService);
+  private readonly modalService = inject(NgbModal);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly toastService = inject(AppToastService);
+  isAdmin = computed(() => {
+    const role = this.authService.profile()?.role;
+    return role === UserRole.ROOT || role === UserRole.ADMIN;
+  });
   chapter = input.required<Chapter | null>();
   chapterChats = input.required<GameChatDto[] | null>();
   sortedChapterChats = computed(() => {
@@ -131,6 +141,22 @@ export class GameChatComponent implements OnInit, OnChanges {
         this.responsePending.set(false);
       },
     });
+  };
+
+  openChapterGraph = async () => {
+    const chapter = this.chapter();
+    if (!chapter) return;
+    try {
+      const mermaidCode = await this.gameService.getChapterGraph(chapter.index);
+      const modalRef = this.modalService.open(GraphModalComponent, {
+        centered: true,
+        size: 'xl',
+      });
+      modalRef.componentInstance.setMermaidCode(mermaidCode);
+    } catch (error) {
+      console.error(error);
+      this.toastService.show('No se pudo obtener el grafo del capítulo', '');
+    }
   };
 
   ngOnInit(): void {}

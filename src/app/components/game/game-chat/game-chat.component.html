@@ -14,7 +14,16 @@
         <h2 style="display: inline">- {{ chapter()!.subtitle | titlecase }}</h2>
       }
     </div>
-    <div class="col-2 d-flex flex-column justify-content-center">
+    <div class="col-2 d-flex flex-column justify-content-center gap-1">
+      @if (isAdmin()) {
+        <button
+          class="btn btn-outline-dark btn-sm"
+          (click)="openChapterGraph()"
+          title="View chapter LangGraph"
+        >
+          <i class="bi bi-diagram-3"></i> Graph
+        </button>
+      }
       <div ngbDropdown>
         <div ngbDropdownToggle class="btn btn-secondary" type="button">
           Intento - {{ attemptNumber() }}
