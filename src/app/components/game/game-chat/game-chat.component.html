@@ -3,7 +3,7 @@
     class="row"
     style="min-height: 5rem; height: min-content; background-color: orange"
   >
-    <div class="col-10">
+    <div class="col-9">
       <h1 class="pt-2" style="display: inline">
         @if (chapter()) {
           Capítulo {{ chapter()!.index }}:
@@ -14,16 +14,18 @@
         <h2 style="display: inline">- {{ chapter()!.subtitle | titlecase }}</h2>
       }
     </div>
-    <div class="col-2 d-flex flex-column justify-content-center gap-1">
+    <div class="col-1 d-flex flex-column justify-content-center gap-1">
       @if (isAdmin()) {
         <button
           class="btn btn-outline-dark btn-sm"
           (click)="openChapterGraph()"
           title="View chapter LangGraph"
         >
-          <i class="bi bi-diagram-3"></i> Graph
+          <i class="bi bi-diagram-3"></i>
         </button>
       }
+    </div>
+    <div class="col-2 d-flex flex-column justify-content-center gap-1">
       <div ngbDropdown>
         <div ngbDropdownToggle class="btn btn-secondary" type="button">
           Intento - {{ attemptNumber() }}
