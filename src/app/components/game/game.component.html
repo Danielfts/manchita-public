@@ -27,6 +27,7 @@
       [selectedGameChat]="selectedChat"
       [createChat]="createChatInChapter"
       [navigateToChatId]="navigateToChat"
+      [mode]="selectedStoryId === '2' ? 'pro' : 'game'"
       (chapterCompleted)="onChapterCompleted()"
     ></app-game-chat>
   } @else {

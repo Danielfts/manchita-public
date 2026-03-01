@@ -13,7 +13,10 @@ import {
   ReactionType,
 } from '../../domain/chat-detail.dto';
 import { ChatFeedbackComponent } from '../chat-feedback/chat-feedback.component';
-import { ChatBubbleComponent } from './chat-bubble/chat-bubble.component';
+import {
+  ChatBubbleComponent,
+  ChatMode,
+} from './chat-bubble/chat-bubble.component';
 import { ToolBubbleComponent } from './tool-bubble/tool-bubble.component';
 import { ApiResponse } from '../../domain';
 import { HumanOptionsComponent } from './human-options/human-options.component';
@@ -36,12 +39,13 @@ export class ChatComponent implements OnInit, OnDestroy {
   chatId = input.required<string | null>();
   messages = input.required<Map<string, ParsedInteraction | HumanOptions>>();
   allowSubmit = input.required<boolean>();
+  mode = input<ChatMode>('chat');
   handleReaction = input.required<
     | undefined
     | ((
         chatId: string,
         messageId: string,
-        reaction: ReactionType
+        reaction: ReactionType,
       ) => Promise<ApiResponse<any>>)
   >();
   handleComment = input.required<
@@ -49,7 +53,7 @@ export class ChatComponent implements OnInit, OnDestroy {
     | ((
         chatId: string,
         messageId: string,
-        comment: string
+        comment: string,
       ) => Promise<ApiResponse<any>>)
   >();
   promptModel = model<string>('');
@@ -80,7 +84,7 @@ export class ChatComponent implements OnInit, OnDestroy {
   }
 
   isContentItem(
-    item: HumanOptions | ParsedInteraction
+    item: HumanOptions | ParsedInteraction,
   ): item is ParsedInteraction {
     return !!(item as ParsedInteraction).htmlContent;
   }

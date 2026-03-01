@@ -10,6 +10,7 @@ import {
   SimpleChanges,
 } from '@angular/core';
 import { ChatComponent } from '../../chat/chat.component';
+import { ChatMode } from '../../chat/chat-bubble/chat-bubble.component';
 import Chapter from '../../../domain/chapter.dto';
 import { TitleCasePipe } from '@angular/common';
 import { ChatService } from '../../../services';
@@ -62,6 +63,7 @@ export class GameChatComponent implements OnInit, OnChanges {
     return role === UserRole.ROOT || role === UserRole.ADMIN;
   });
   chapter = input.required<Chapter | null>();
+  mode = input<ChatMode>('game');
   chapterChats = input.required<GameChatDto[] | null>();
   sortedChapterChats = computed(() => {
     const chats = this.chapterChats() || [];

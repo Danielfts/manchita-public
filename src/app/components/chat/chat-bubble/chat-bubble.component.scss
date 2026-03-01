@@ -21,8 +21,19 @@
 
 .ai-message {
   align-self: flex-start;
-  background-color: aquamarine;
   margin-bottom: 0.3rem;
+}
+
+.ai-chat {
+  background-color: #f9d6e8;
+}
+
+.ai-game {
+  background-color: #d4ebff;
+}
+
+.ai-pro {
+  background-color: #d0f0dc;
 }
 
 .tool-message,
