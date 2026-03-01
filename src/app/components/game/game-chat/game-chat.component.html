@@ -3,7 +3,7 @@
     class="row"
     style="min-height: 5rem; height: min-content; background-color: #ff6a00"
   >
-    <div class="col-9 d-flex align-items-center">
+    <div class="col-7 d-flex align-items-center">
       <h1
         class=""
         style="
@@ -43,6 +43,19 @@
           <i class="bi bi-diagram-3"></i>
         </button>
       }
+    </div>
+    <div class="col-2 d-flex align-items-center justify-content-center">
+      <span
+        style="
+          font-family: Itim, sans-serif;
+          font-size: 1.25rem;
+          color: #ffffff;
+        "
+        title="Puntos obtenidos"
+      >
+        <i class="bi bi-star-fill" style="color: #ffd700"></i>
+        {{ points() }}
+      </span>
     </div>
     <div class="col-2 d-flex flex-column justify-content-center gap-1">
       <div ngbDropdown>

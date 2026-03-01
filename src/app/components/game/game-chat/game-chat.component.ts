@@ -63,6 +63,7 @@ export class GameChatComponent implements OnInit, OnChanges {
     return role === UserRole.ROOT || role === UserRole.ADMIN;
   });
   chapter = input.required<Chapter | null>();
+  points = input<number>(0);
   mode = input<ChatMode>('game');
   chapterChats = input.required<GameChatDto[] | null>();
   sortedChapterChats = computed(() => {
