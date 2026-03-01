@@ -109,10 +109,7 @@ export class GameComponent implements OnDestroy, OnInit {
     ]);
     if (currentProfileValue && updatedProfileResponse) {
       const updatedProfile = updatedProfileResponse.data;
-      const pointsGained = Math.max(
-        0,
-        updatedProfile.points - currentProfileValue.points,
-      );
+      const pointsGained = Math.max(0, 0);
       const newMedals = updatedProfile.medals.filter(
         (m) => !currentProfileValue.medals.some((old) => old.name === m.name),
       );

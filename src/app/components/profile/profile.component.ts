@@ -44,6 +44,11 @@ export class ProfileComponent implements OnInit {
     await this.authService.requestProfile();
   }
 
+  async clearPoints() {
+    await this.userService.clearMyPoints();
+    await this.authService.requestProfile();
+  }
+
   latestMedal = computed(() => {
     const profileData = this.profile();
     if (!profileData || !profileData.medals || profileData.medals.length === 0)

@@ -116,6 +116,16 @@ export class UserService {
   }
 
   /**
+   * Resets the current user's points to zero.
+   * @returns Promise resolving to the API response
+   */
+  async clearMyPoints() {
+    // TODO implement method
+    // const url = `${this.apiUrl}/user/me/points`;
+    // return await firstValueFrom(this.http.delete<ApiResponse<void>>(url));
+  }
+
+  /**
    * Manually sets the users in the signal.
    * @param users - Array of users to set
    */

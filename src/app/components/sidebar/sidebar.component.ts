@@ -82,7 +82,7 @@ export class SidebarComponent implements OnInit {
     return profileValue?.role;
   });
   userIgn: string = 'IGN 1';
-  userPoints = computed(() => this.profile()?.points ?? 0);
+  userPoints = computed(() => 0);
   userProfilePictureUrl: string | null = null;
 
   getChatHistory() {
