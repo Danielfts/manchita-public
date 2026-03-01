@@ -11,6 +11,7 @@ import {
   Command,
   END,
   interrupt,
+  LangGraphRunnableConfig,
   START,
   StateGraph,
 } from '@langchain/langgraph';
@@ -480,6 +481,14 @@ export function chapter10GraphFactory(
     return { messages: [response] };
   };
 
+  const end_node = async (
+    _state: StateType,
+    config: LangGraphRunnableConfig,
+  ) => {
+    config.writer!({ chapter_complete: true });
+    return;
+  };
+
   // Graph construction with guardian question flow
   const graphBuilder = new StateGraph(StateAnnotation)
     .addNode('chapterIntro', chapterIntro)
@@ -497,13 +506,15 @@ export function chapter10GraphFactory(
       ends: ['finalEvaluation', 'finishChapter'],
     })
     .addNode('finishChapter', finishChapter)
+    .addNode('end_node', end_node)
     .addEdge(START, 'chapterIntro')
     .addEdge('chapterIntro', 'askForProposalPresentation')
     .addEdge('askForProposalPresentation', 'getProposalPresentation')
     .addEdge('presentFirstGuardianQuestion', 'getGuardianResponse')
     .addEdge('presentGuardianQuestion', 'getGuardianResponse')
     .addEdge('finalEvaluation', 'getFinalReflection')
-    .addEdge('finishChapter', END);
+    .addEdge('finishChapter', 'end_node')
+    .addEdge('end_node', END);
 
   return graphBuilder.compile({ checkpointer });
 }

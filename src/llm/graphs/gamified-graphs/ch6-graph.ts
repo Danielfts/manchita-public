@@ -5,6 +5,7 @@ import {
   Command,
   END,
   interrupt,
+  LangGraphRunnableConfig,
   START,
   StateGraph,
 } from '@langchain/langgraph';
@@ -319,6 +320,14 @@ export function chapter6GraphFactory(
     return { messages: [response] };
   };
 
+  const end_node = async (
+    _state: StateType,
+    config: LangGraphRunnableConfig,
+  ) => {
+    config.writer!({ chapter_complete: true });
+    return;
+  };
+
   // ─── Graph wiring ─────────────────────────────────────────────────
   const graphBuilder = new StateGraph(StateAnnotation)
     .addNode('chapterIntro', chapterIntro)
@@ -331,11 +340,13 @@ export function chapter6GraphFactory(
       ends: ['finishChapter', 'askForStrategy'],
     })
     .addNode('finishChapter', finishChapter)
+    .addNode('end_node', end_node)
     .addEdge(START, 'chapterIntro')
     .addEdge('chapterIntro', 'askToIdentifySwamp')
     .addEdge('askToIdentifySwamp', 'getSwampIdentification')
     .addEdge('askForStrategy', 'getStrategy')
-    .addEdge('finishChapter', END);
+    .addEdge('finishChapter', 'end_node')
+    .addEdge('end_node', END);
 
   return graphBuilder.compile({ checkpointer });
 }

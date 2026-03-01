@@ -11,6 +11,7 @@ import {
   Command,
   END,
   interrupt,
+  LangGraphRunnableConfig,
   START,
   StateGraph,
 } from '@langchain/langgraph';
@@ -451,6 +452,14 @@ export function chapter9GraphFactory(
     return { messages: [response] };
   };
 
+  const end_node = async (
+    _state: StateType,
+    config: LangGraphRunnableConfig,
+  ) => {
+    config.writer!({ chapter_complete: true });
+    return;
+  };
+
   // Graph construction with scenario flow
   const graphBuilder = new StateGraph(StateAnnotation)
     .addNode('chapterIntro', chapterIntro)
@@ -468,13 +477,15 @@ export function chapter9GraphFactory(
       ends: ['evaluatePreparedness', 'finishChapter'],
     })
     .addNode('finishChapter', finishChapter)
+    .addNode('end_node', end_node)
     .addEdge(START, 'chapterIntro')
     .addEdge('chapterIntro', 'askForMethodology')
     .addEdge('askForMethodology', 'getMethodology')
     .addEdge('presentFirstScenario', 'getScenarioResponse')
     .addEdge('presentScenario', 'getScenarioResponse')
     .addEdge('evaluatePreparedness', 'getFinalReflection')
-    .addEdge('finishChapter', END);
+    .addEdge('finishChapter', 'end_node')
+    .addEdge('end_node', END);
 
   return graphBuilder.compile({ checkpointer });
 }
