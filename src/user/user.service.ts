@@ -68,46 +68,50 @@ export class UserService {
   async findRanking(): Promise<RankingEntryDto[]> {
     const rows = await this.userRepository
       .createQueryBuilder('user')
-      .select([
-        'user.givenName',
-        'user.lastName',
-        'user.program',
-        'user.points',
-      ])
+      .select(['user.givenName', 'user.lastName', 'user.program'])
+      .leftJoin('user.games', 'game')
+      .addSelect(['game.points'])
       .leftJoin('user.acquiredMedals', 'userMedal')
       .addSelect(['userMedal.medalId'])
       .leftJoin('userMedal.medal', 'medal')
       .addSelect(['medal.id', 'medal.name', 'medal.icon', 'medal.chapterId'])
       .leftJoin('medal.chapter', 'chapter')
       .addSelect(['chapter.story', 'chapter.index'])
-      .orderBy('user.points', 'DESC')
       .getMany();
 
-    return rows.map((user, index) => {
-      let bestMedal: BestMedalDto | null = null;
+    return rows
+      .map((user) => {
+        let bestMedal: BestMedalDto | null = null;
 
-      if (user.acquiredMedals?.length) {
-        const best = [...user.acquiredMedals].sort((a, b) => {
-          const storyDiff = b.medal.chapter.story - a.medal.chapter.story;
-          return storyDiff !== 0
-            ? storyDiff
-            : b.medal.chapter.index - a.medal.chapter.index;
-        })[0].medal;
+        if (user.acquiredMedals?.length) {
+          const best = [...user.acquiredMedals].sort((a, b) => {
+            const storyDiff = b.medal.chapter.story - a.medal.chapter.story;
+            return storyDiff !== 0
+              ? storyDiff
+              : b.medal.chapter.index - a.medal.chapter.index;
+          })[0].medal;
 
-        const { chapter: _chapter, ...medalFields } = best as Medal & {
-          chapter: any;
+          const { chapter: _chapter, ...medalFields } = best as Medal & {
+            chapter: any;
+          };
+          bestMedal = medalFields as BestMedalDto;
+        }
+
+        const totalPoints = (user.games ?? []).reduce(
+          (sum, game) => sum + (game.points ?? 0),
+          0,
+        );
+
+        return {
+          position: 0,
+          name: `${user.givenName} ${user.lastName}`,
+          program: user.program,
+          points: totalPoints,
+          bestMedal,
         };
-        bestMedal = medalFields as BestMedalDto;
-      }
-
-      return {
-        position: index + 1,
-        name: `${user.givenName} ${user.lastName}`,
-        program: user.program,
-        points: 0, // TODO use actual points obtained across games
-        bestMedal,
-      };
-    });
+      })
+      .sort((a, b) => b.points - a.points)
+      .map((entry, index) => ({ ...entry, position: index + 1 }));
   }
 
   /**
