@@ -600,7 +600,9 @@ export function chapter4GraphFactory(
   const graphBuilder = new StateGraph(StateAnnotation)
     .addNode('chapterIntro', chapterIntro)
     .addNode('askForTopics', askForTopics)
-    .addNode('getTopics', getTopics, { ends: [END, 'acknowledgeTopics'] })
+    .addNode('getTopics', getTopics, {
+      ends: ['askForTopics', 'acknowledgeTopics'],
+    })
     .addNode('acknowledgeTopics', acknowledgeTopics)
     .addNode('askForTopicConnections', askForTopicConnections)
     .addNode('getTopicConnections', getTopicConnections, {
