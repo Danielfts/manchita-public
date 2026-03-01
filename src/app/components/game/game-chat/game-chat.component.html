@@ -1,17 +1,36 @@
 <div class="container-fluid d-flex flex-column h-100">
   <div
     class="row"
-    style="min-height: 5rem; height: min-content; background-color: orange"
+    style="min-height: 5rem; height: min-content; background-color: #ff6a00"
   >
-    <div class="col-9">
-      <h1 class="pt-2" style="display: inline">
+    <div class="col-9 d-flex align-items-center">
+      <h1
+        class=""
+        style="
+          display: inline;
+          font-size: 1.75rem;
+          font-weight: 400;
+          font-family: Itim, sans-serif;
+          color: #ffffff;
+        "
+      >
         @if (chapter()) {
           Capítulo {{ chapter()!.index }}:
           {{ chapter()!.title | titlecase }}
         }
       </h1>
       @if (chapter()?.subtitle) {
-        <h2 style="display: inline">- {{ chapter()!.subtitle | titlecase }}</h2>
+        <h2
+          style="
+            display: inline;
+            font-size: 1.25rem;
+            font-weight: 400;
+            font-family: Itim, sans-serif;
+            color: #ffffff;
+          "
+        >
+          - {{ chapter()!.subtitle | titlecase }}
+        </h2>
       }
     </div>
     <div class="col-1 d-flex flex-column justify-content-center gap-1">
