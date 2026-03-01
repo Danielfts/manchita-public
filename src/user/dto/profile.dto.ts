@@ -12,9 +12,11 @@ export class ProfileDto extends OmitType(User, [
   'password',
   'acquiredMedals',
   'chats',
+  'games',
 ]) {
   medals!: AqcuiredMedalDto[];
   aiInteractions!: number;
+  points!: number;
 }
 
 export class BestMedalDto extends OmitType(Medal, ['chapter'] as const) {}

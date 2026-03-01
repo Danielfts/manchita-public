@@ -126,9 +126,13 @@ export class UserService {
     try {
       const userEntity = await this.userRepository.findOneOrFail({
         where: { id },
-        relations: { acquiredMedals: { medal: true }, chats: true },
+        relations: {
+          acquiredMedals: { medal: true },
+          chats: true,
+          games: true,
+        },
       });
-      const { password, chats, acquiredMedals, ...userData } = {
+      const { password, chats, acquiredMedals, games, ...userData } = {
         ...userEntity,
       };
       const medalDtos = acquiredMedals.map((item) => {
@@ -139,10 +143,15 @@ export class UserService {
         };
         return dto;
       });
+      const totalPoints = (games ?? []).reduce(
+        (sum, game) => sum + (game.points ?? 0),
+        0,
+      );
       const dto: ProfileDto = {
         ...userData,
         aiInteractions: chats.length,
         medals: medalDtos,
+        points: totalPoints,
       };
       return dto;
     } catch (error) {
