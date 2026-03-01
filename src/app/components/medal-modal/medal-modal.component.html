@@ -15,14 +15,23 @@
       />
     </div>
 
-    <h2 class="medal-title">¡Nueva insignia obtenida!</h2>
+    <h2 class="medal-title">¡Capítulo completado!</h2>
+    <p class="medal-subtitle">¡Nueva insignia obtenida!</p>
     <p class="medal-name">{{ medal.name }}</p>
-  } @else {
+  } @else if (pointsGained > 0) {
     <div class="points-glow-wrapper">
       <i class="bi bi-star-fill points-hero-icon"></i>
     </div>
 
-    <h2 class="medal-title">¡Has ganado Mofids!</h2>
+    <h2 class="medal-title">¡Capítulo completado!</h2>
+    <p class="medal-subtitle">¡Has ganado Mofids!</p>
+  } @else {
+    <div class="points-glow-wrapper">
+      <i class="bi bi-check-circle-fill points-hero-icon"></i>
+    </div>
+
+    <h2 class="medal-title">¡Capítulo completado!</h2>
+    <p class="medal-subtitle">¡Felicidades por tu progreso!</p>
   }
 
   @if (pointsGained > 0) {

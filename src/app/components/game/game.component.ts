@@ -116,11 +116,14 @@ export class GameComponent implements OnDestroy, OnInit {
       const newMedals = updatedProfile.medals.filter(
         (m) => !currentProfileValue.medals.some((old) => old.name === m.name),
       );
+
+      // Always show the modal to congratulate on chapter completion
       if (newMedals.length > 0) {
         for (const medal of newMedals) {
           this.medalModalService.show({ medal, pointsGained });
         }
-      } else if (pointsGained > 0) {
+      } else {
+        // Show modal even with 0 points - to congratulate on chapter completion
         this.medalModalService.show({ pointsGained });
       }
     }
