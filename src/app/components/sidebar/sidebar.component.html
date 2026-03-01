@@ -9,25 +9,6 @@
     />
   </div>
   <div class="sidebar-content text-white">
-    <div class="container-fluid">
-      <div id="profile-section" class="row">
-        <div class="col-12 col-lg-6 profile-pic-col">
-          <img
-            role="button"
-            [routerLink]="'profile'"
-            [src]="userProfilePictureUrl || 'assets/person.svg'"
-            alt="profile"
-            class="profile-icon col p-0"
-          />
-        </div>
-        <div class="col-12 col-lg-6">
-          <p class="given-name">{{ userName() | titlecase }}</p>
-          <p class="m-0">{{ userIgn }}</p>
-          <p class="user-points">{{ userPoints() }} Mofids obtenidos</p>
-        </div>
-      </div>
-    </div>
-    <hr />
     <button
       (click)="getCreateAction()()"
       class="btn text-white bg-transparent new-chat"
@@ -97,25 +78,24 @@
         }
       </ul>
     </div>
-    <div id="options-section">
-      <hr />
-      <ul class="nav nav-pills flex-column">
-        <li class="nav-item">
-          <button class="nav-link text-white w-100" [routerLink]="'./'">
-            Descargar Medalla
-          </button>
-        </li>
-        <li class="nav-item">
-          <button class="nav-link text-white w-100" [routerLink]="'./'">
-            Descargar Historial
-          </button>
-        </li>
-        <li class="nav-item">
-          <button class="nav-link text-white w-100" (click)="logout()">
-            Log Out
-          </button>
-        </li>
-      </ul>
+
+    <div style="margin-top: auto"></div>
+    <hr />
+    <div class="container-fluid">
+      <div id="profile-section" class="row">
+        <div class="col-12 col-lg-6 profile-pic-col">
+          <img
+            role="button"
+            [routerLink]="['/', 'profile']"
+            [src]="userProfilePictureUrl || 'assets/avatars/Variant1.png'"
+            alt="profile"
+            class="profile-icon col p-0"
+          />
+        </div>
+        <div class="col-12 col-lg-6">
+          <p class="given-name">{{ userName() | titlecase }}</p>
+        </div>
+      </div>
     </div>
   </div>
 </div>
