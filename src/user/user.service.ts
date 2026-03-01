@@ -104,7 +104,7 @@ export class UserService {
         position: index + 1,
         name: `${user.givenName} ${user.lastName}`,
         program: user.program,
-        points: user.points,
+        points: 0, // TODO use actual points obtained across games
         bestMedal,
       };
     });

@@ -322,10 +322,10 @@ export class GameService {
   }
 
   /**
-   * Award points to a user upon chapter completion
+   * Award points to a game upon chapter completion
    *
-   * @param {string} userId - ID of the user to award points to
-   * @param {string} gameId - ID of the game, used to count prior completions
+   * @param {string} userId - ID of the user (unused, kept for call-site compatibility)
+   * @param {string} gameId - ID of the game to award points to
    * @param {string} chapterId - ID of the completed chapter
    * @returns {Promise<void>}
    *
@@ -334,7 +334,7 @@ export class GameService {
    * already been completed in this game (after the current save, so count - 1
    * is used as the index). Uses the chapter's pointAwards array to look up the
    * points for that attempt. If the attempt index is out of bounds, no points
-   * are awarded. Increments the user's total points balance.
+   * are awarded. Increments the game's points balance.
    */
   async awardPointsToUser(
     userId: string,
@@ -343,7 +343,7 @@ export class GameService {
   ): Promise<void> {
     const [chapter, completionCount] = await Promise.all([
       this.chapterRepository.findOneOrFail({ where: { id: chapterId } }),
-      this.gameChapterUnlocksRepository.count({ where: { chapterId } }), // TODO: Actualmente contabiliza el # de intento por cada juego de manera separada. Confirmar con Edier
+      this.gameChapterUnlocksRepository.count({ where: { chapterId, gameId } }),
     ]);
 
     // completionCount already includes the current completion, so use index = count - 1
@@ -352,7 +352,7 @@ export class GameService {
 
     if (points === 0) return;
 
-    await this.userRepository.increment({ id: userId }, 'points', points);
+    await this.gameRepository.increment({ id: gameId }, 'points', points);
   }
 
   async addMedalToUser(userId: string, chapterId: string) {
