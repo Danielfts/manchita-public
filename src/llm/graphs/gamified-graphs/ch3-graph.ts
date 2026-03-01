@@ -164,7 +164,7 @@ export function chapter3GraphFactory(
   };
 
   const validateStrategy = async (setback: string, userMsg: string) => {
-    const prompt = ChatPromptTemplate.fromTemplate(`
+    const prompt = ChatPromptTemplate.fromTemplate(`  
       Eres un evaluador que determina la calidad de la respuesta de un usuario
       frente a la siguiente tarea que se le ha puesto: El usuario se ha encontrado
       con un fuerte contratiempo durante el desarrollo de su proyecto de grado 
@@ -293,7 +293,7 @@ export function chapter3GraphFactory(
           Felicítalo calurosamente por su capacidad de adaptación y explícale cómo esta habilidad
           es crucial en su proceso académico y profesional.
 
-          Infórmale que ha ganado la insignia **🥾 Caminante Estratégico** y **10 Mofids**
+          Infórmale que ha ganado la insignia **🥾 Caminante Estratégico**
           como recompensa por completar este capítulo.
 
           Anímalo a seguir adelante con confianza hacia el siguiente capítulo de su travesía.`,
