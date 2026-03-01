@@ -441,4 +441,14 @@ export class LlmService {
     const mermaidGraph: string = graphToDraw.drawMermaid();
     return mermaidGraph;
   }
+
+  public async getChapterGraphImage(chapterIndex: number) {
+    const graph = this.gamifiedGraphs.get(chapterIndex);
+    if (!graph) {
+      return null;
+    }
+    const graphToDraw = await graph.getGraphAsync();
+    const mermaidGraph: string = graphToDraw.drawMermaid();
+    return mermaidGraph;
+  }
 }
