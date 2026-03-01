@@ -12,7 +12,7 @@ import GameSaveDTO, { GameChatDto } from '../../domain/game-save.dto';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import Chapter from '../../domain/chapter.dto';
 import { AuthService } from '../../services/auth.service';
-import { AppToastService } from '../../services/app-toast.service';
+import { MedalModalService } from '../../services/medal-modal.service';
 
 @Component({
   selector: 'app-game',
@@ -38,7 +38,7 @@ export class GameComponent implements OnDestroy, OnInit {
   private readonly activatedRoute = inject(ActivatedRoute);
   private readonly gameService = inject(GameService);
   private readonly authService = inject(AuthService);
-  private readonly toastService = inject(AppToastService);
+  private readonly medalModalService = inject(MedalModalService);
 
   private readonly destroy$ = new Subject<void>();
 
@@ -109,8 +109,11 @@ export class GameComponent implements OnDestroy, OnInit {
     ]);
     if (currentProfileValue && updatedProfileResponse) {
       const updatedProfile = updatedProfileResponse.data;
-      if (currentProfileValue.medals.length < updatedProfile.medals.length) {
-        this.toastService.show('¡Nueva medalla obtenida!', '');
+      const newMedals = updatedProfile.medals.filter(
+        (m) => !currentProfileValue.medals.some((old) => old.name === m.name),
+      );
+      for (const medal of newMedals) {
+        this.medalModalService.show(medal);
       }
     }
   };
