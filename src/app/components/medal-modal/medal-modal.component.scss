@@ -24,6 +24,28 @@ $vibrant-orange: #ff6a00;
   right: 1rem;
 }
 
+// ── Points-only hero icon ─────────────────────────────────────
+.points-glow-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 10rem;
+  height: 10rem;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba($vibrant-orange, 0.15) 0%,
+    transparent 70%
+  );
+  animation: pulse-glow-orange 2s ease-in-out infinite;
+}
+
+.points-hero-icon {
+  font-size: 4.5rem;
+  color: $vibrant-orange;
+  animation: medal-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
 // ── Glowing image wrapper ─────────────────────────────────────
 .medal-glow-wrapper {
   display: flex;
@@ -62,6 +84,23 @@ $vibrant-orange: #ff6a00;
   margin: 0;
 }
 
+// ── Points badge ──────────────────────────────────────────────
+.medal-points {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background-color: rgba($vibrant-orange, 0.12);
+  color: $vibrant-orange;
+  font-weight: 700;
+  font-size: 1.05rem;
+  padding: 0.35rem 1rem;
+  border-radius: 2rem;
+
+  i {
+    font-size: 0.95rem;
+  }
+}
+
 // ── CTA button ────────────────────────────────────────────────
 .medal-btn {
   margin-top: 0.5rem;
@@ -98,5 +137,15 @@ $vibrant-orange: #ff6a00;
   }
   50% {
     box-shadow: 0 0 35px rgba($primary-blue, 0.35);
+  }
+}
+
+@keyframes pulse-glow-orange {
+  0%,
+  100% {
+    box-shadow: 0 0 20px rgba($vibrant-orange, 0.2);
+  }
+  50% {
+    box-shadow: 0 0 35px rgba($vibrant-orange, 0.35);
   }
 }

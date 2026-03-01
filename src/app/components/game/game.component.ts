@@ -109,11 +109,19 @@ export class GameComponent implements OnDestroy, OnInit {
     ]);
     if (currentProfileValue && updatedProfileResponse) {
       const updatedProfile = updatedProfileResponse.data;
+      const pointsGained = Math.max(
+        0,
+        updatedProfile.points - currentProfileValue.points,
+      );
       const newMedals = updatedProfile.medals.filter(
         (m) => !currentProfileValue.medals.some((old) => old.name === m.name),
       );
-      for (const medal of newMedals) {
-        this.medalModalService.show(medal);
+      if (newMedals.length > 0) {
+        for (const medal of newMedals) {
+          this.medalModalService.show({ medal, pointsGained });
+        }
+      } else if (pointsGained > 0) {
+        this.medalModalService.show({ pointsGained });
       }
     }
   };

@@ -6,16 +6,31 @@
     (click)="activeModal.dismiss()"
   ></button>
 
-  <div class="medal-glow-wrapper">
-    <img
-      [src]="'assets/medals/' + medal.icon"
-      [alt]="medal.name"
-      class="medal-img"
-    />
-  </div>
+  @if (medal) {
+    <div class="medal-glow-wrapper">
+      <img
+        [src]="'assets/medals/' + medal.icon"
+        [alt]="medal.name"
+        class="medal-img"
+      />
+    </div>
 
-  <h2 class="medal-title">¡Nueva insignia obtenida!</h2>
-  <p class="medal-name">{{ medal.name }}</p>
+    <h2 class="medal-title">¡Nueva insignia obtenida!</h2>
+    <p class="medal-name">{{ medal.name }}</p>
+  } @else {
+    <div class="points-glow-wrapper">
+      <i class="bi bi-star-fill points-hero-icon"></i>
+    </div>
+
+    <h2 class="medal-title">¡Has ganado Mofids!</h2>
+  }
+
+  @if (pointsGained > 0) {
+    <div class="medal-points">
+      <i class="bi bi-star-fill"></i>
+      +{{ pointsGained | number }} Mofids
+    </div>
+  }
 
   <button
     type="button"
