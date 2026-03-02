@@ -63,6 +63,21 @@ export class GameChatComponent implements OnInit, OnChanges {
     return role === UserRole.ROOT || role === UserRole.ADMIN;
   });
   chapter = input.required<Chapter | null>();
+  manchitaGif = computed(() => {
+    const chapter = this.chapter();
+    if (!chapter) return 'assets/manchita-gifs/Comp Manchita.gif';
+    const gifNames = [
+      'Comp Manchita.gif',
+      'Comp Manchita_1.gif',
+      'Comp Manchita_2.gif',
+      'Comp Manchita_3.gif',
+      'Comp Manchita_4.gif',
+      'Comp Manchita_5.gif',
+      'Comp Manchita_6.gif',
+    ];
+    const index = (chapter.index - 1) % gifNames.length;
+    return `assets/manchita-gifs/${gifNames[index]}`;
+  });
   points = input<number>(0);
   mode = input<ChatMode>('game');
   chapterChats = input.required<GameChatDto[] | null>();
