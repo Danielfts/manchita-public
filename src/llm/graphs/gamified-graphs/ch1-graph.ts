@@ -20,12 +20,28 @@ import { z } from 'zod';
 import { RESPONSE_NODE } from '../tags';
 import { ManchitaSystemMessage } from './system-prompt';
 import { StateAnnotation, StateType } from './graph-state';
+import { createJournalExtractorNode } from './journal-extractor';
+
+const ch1JournalSchema = z.object({
+  nickname: z.string().describe('Apodo escogido por el usuario'),
+  designSkills: z
+    .string()
+    .describe('Habilidades específicas en diseño mencionadas por el usuario'),
+  motivation: z
+    .string()
+    .describe('Motivación del usuario para el trabajo de grado'),
+});
 
 export function chapter1GraphFactory(
   llm: AzureChatOpenAI,
   vectorStore: PGVectorStore,
   checkpointer: PostgresSaver,
 ) {
+  const extractJournalEntry = createJournalExtractorNode(
+    llm,
+    ch1JournalSchema,
+    1,
+  );
   const askForNickname = async (state: StateType) => {
     const systemMessage = ManchitaSystemMessage;
     const username = state.username;
@@ -228,8 +244,7 @@ export function chapter1GraphFactory(
     state: StateType,
     config: LangGraphRunnableConfig,
   ) => {
-    // Use the writer to emit a custom key-value pair (e.g., progress update)
-    config.writer!({ chapter_complete: true });
+    config.writer!({ chapter_complete: true, journalData: state.journalData });
     return;
   };
 
@@ -245,11 +260,13 @@ export function chapter1GraphFactory(
     })
     .addNode('end_node', end_node)
     .addNode('displayUserSkills', displayUserSkills)
+    .addNode('extractJournalEntry', extractJournalEntry)
     .addEdge(START, 'askForNickname')
     .addEdge('askForNickname', 'getNickname')
     .addEdge('greetUserWithNickname', 'askUserForSkills')
     .addEdge('askUserForSkills', 'getUserSkills')
-    .addEdge('displayUserSkills', 'end_node')
+    .addEdge('displayUserSkills', 'extractJournalEntry')
+    .addEdge('extractJournalEntry', 'end_node')
     .addEdge('end_node', END);
   return graphBuilder.compile({ checkpointer });
 }

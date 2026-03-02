@@ -56,5 +56,10 @@ export const StateAnnotation = Annotation.Root({
     default: () => [],
   }),
   finalEvaluation: Annotation<string>(),
+  // Journal entry extracted at chapter completion
+  journalData: Annotation<Record<string, unknown> | null>({
+    reducer: (_left, right) => right,
+    default: () => null,
+  }),
 });
 export type StateType = typeof StateAnnotation.State;
