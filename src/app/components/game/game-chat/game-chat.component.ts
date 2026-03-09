@@ -209,18 +209,6 @@ export class GameChatComponent implements OnInit, OnChanges {
         chat.thread.length === 0
       ) {
         this.triggerIntro(chat);
-      } else if (
-        // Ending chapter
-        chat.chapterId === chapter.id &&
-        chapter.index === 10 &&
-        chat.thread.length === 0
-      ) {
-        this.triggerCutscene(
-          chat,
-          this.chatService
-            .triggerEnding(chat.gameId, chat.id)
-            .pipe(filter((v) => v !== 'COMPLETE')) as Observable<Interaction>,
-        );
       } else if (chat.chapterId === chapter.id && chat.thread.length === 0) {
         // Trigger first interaction in other chapters
         this.cutsceneInProgress.set(false);
@@ -229,6 +217,19 @@ export class GameChatComponent implements OnInit, OnChanges {
         // Enable prompt if the converstation already has messages
         this.cutsceneInProgress.set(false);
       }
+      //  else if (
+      //   // Ending chapter
+      //   chat.chapterId === chapter.id &&
+      //   chapter.index === 10 &&
+      //   chat.thread.length === 0
+      // ) {
+      //   this.triggerCutscene(
+      //     chat,
+      //     this.chatService
+      //       .triggerEnding(chat.gameId, chat.id)
+      //       .pipe(filter((v) => v !== 'COMPLETE')) as Observable<Interaction>,
+      //   );
+      // }
     }
   }
 
