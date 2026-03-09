@@ -21,6 +21,7 @@ interface GameSaveDTO extends BaseTimestampsDto {
   points: number;
   chats: GameChatDto[];
   unlockedChapters: UnlockedGameChapter[];
+  journal?: Record<string, Record<string, unknown>>;
 }
 export default GameSaveDTO;
 export { GameChatDto };

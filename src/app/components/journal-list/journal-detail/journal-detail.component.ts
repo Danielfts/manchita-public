@@ -2,6 +2,13 @@ import { Component, inject, OnInit } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { AuthService } from '../../../services/auth.service';
+import { GameService } from '../../../services/game.service';
+
+interface ChapterJournalEntry {
+  chapter: number;
+  chapterTitle: string;
+  fields: { label: string; value: string | null }[];
+}
 
 @Component({
   selector: 'app-journal-detail',
@@ -14,10 +21,76 @@ export class JournalDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly fb = inject(FormBuilder);
   private readonly authService = inject(AuthService);
+  private readonly gameService = inject(GameService);
 
   gameId = '';
   storyId = '';
   profile = this.authService.profile;
+  journalEntries: ChapterJournalEntry[] = [];
+
+  private readonly FIELD_LABELS: Record<string, string> = {
+    // Ch1
+    nickname: 'Apodo',
+    designSkills: 'Habilidades en diseño',
+    motivation: 'Motivación',
+    // Ch2
+    modalityChoice: 'Modalidad elegida',
+    choiceJustification: 'Justificación',
+    doubtsAndStrengths: 'Dudas y fortalezas',
+    // Ch3
+    setback: 'Contingencia',
+    adaptationStrategy: 'Estrategia de adaptación',
+    // Ch4
+    keyConcepts: 'Conceptos clave',
+    conceptConnections: 'Conexiones entre conceptos',
+    conceptGraph: 'Gráfico de conceptos (Mermaid)',
+    // Ch5
+    strategicAlly: 'Aliado estratégico',
+    allyJustification: 'Justificación de la elección',
+    ethicalConsiderations: 'Consideraciones éticas',
+    // Ch6
+    swampIdentification: 'Identificación del pantano',
+    swampStrategy: 'Estrategia para el pantano',
+    // Ch7
+    thesisRoute: 'Ruta del trabajo de grado',
+    budgetIncreaseStrategy: 'Estrategia ante aumento de presupuesto',
+    budgetReductionStrategy: 'Estrategia ante reducción de presupuesto',
+    // Ch8
+    chosenCharacter: 'Personaje escogido',
+    thesisChanges: 'Cambios en el trabajo de grado',
+    // Ch9
+    chosenMethodology: 'Metodología escogida',
+    hypotheticalResponses: 'Respuestas a situaciones hipotéticas',
+    // Ch10
+    questionsAndAnswers: 'Preguntas y respuestas',
+  };
+
+  private readonly CHAPTER_TITLES: Record<number, Record<number, string>> = {
+    1: {
+      1: 'Inicio de la Aventura',
+      2: 'Cruce de Senderos',
+      3: 'Clima Cambiante',
+      4: 'Mirador de Mapeo',
+      5: 'Encuentro en el Refugio',
+      6: 'El Pantano de la Incción',
+      7: 'Elección de Rumbo',
+      8: 'El Poblado de las Decisiones',
+      9: 'Ensayo de Travesía',
+      10: 'Paso Fronterizo',
+    },
+    2: {
+      1: 'Ingreso a Thesina',
+      2: 'Cañón de Signos',
+      3: 'Páramo de los Perdidos',
+      4: 'Bosque de Rumbo',
+      5: 'Reto Relámpago',
+      6: 'Refugio de Campo',
+      7: 'Punto de Quiebre',
+      8: 'Templo de Apanac',
+      9: 'Sala del Tiempo',
+      10: 'Bitácora del Explorador',
+    },
+  };
 
   journalForm: FormGroup = this.fb.group({
     // Datos del estudiante
@@ -36,13 +109,6 @@ export class JournalDetailComponent implements OnInit {
     keywords: [{ value: '', disabled: true }],
     personalStrengths: [{ value: '', disabled: true }],
 
-    // Registro de avance
-    progressDate: [{ value: '', disabled: true }],
-    chapterActivity: [{ value: '', disabled: true }],
-    workSummary: [{ value: '', disabled: true }],
-    mofidsAndBadges: [{ value: '', disabled: true }],
-    briefReflection: [{ value: '', disabled: true }],
-
     // Consolidación del horizonte temático
     thesisTopic: [{ value: '', disabled: true }],
     problemStatement: [{ value: '', disabled: true }],
@@ -60,6 +126,7 @@ export class JournalDetailComponent implements OnInit {
     this.gameId = this.route.snapshot.params['gameId'] ?? '';
     this.storyId = this.route.snapshot.queryParams['storyId'] ?? '1';
     this.populateFromProfile();
+    void this.loadJournalEntries();
   }
 
   private populateFromProfile() {
@@ -72,4 +139,29 @@ export class JournalDetailComponent implements OnInit {
       semesterSubject: `${user.semester} semestre — ${user.program}`,
     });
   }
+
+  private async loadJournalEntries() {
+    const response = await this.gameService.requestGames();
+    const game = response.data.find((g) => g.id === this.gameId);
+    if (!game?.journal) return;
+
+    const storyTitles =
+      this.CHAPTER_TITLES[game.story] ?? this.CHAPTER_TITLES[1];
+
+    this.journalEntries = Object.entries(game.journal)
+      .map(([chapterIndex, data]) => {
+        const idx = Number(chapterIndex);
+        return {
+          chapter: idx,
+          chapterTitle: storyTitles[idx] ?? `Capítulo ${idx}`,
+          fields: Object.entries(data).map(([key, value]) => ({
+            label: this.FIELD_LABELS[key] ?? key,
+            value:
+              value !== null && value !== undefined ? String(value) : null,
+          })),
+        };
+      })
+      .sort((a, b) => a.chapter - b.chapter);
+  }
 }
+

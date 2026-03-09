@@ -181,66 +181,34 @@
         <h2 class="section-title">
           <i class="bi bi-list-check me-2"></i>Registros de Avance por Capítulos
         </h2>
-        <div class="row g-3">
-          <div class="col-md-6">
-            <label class="form-label" for="progressDate">Fecha</label>
-            <input
-              id="progressDate"
-              type="text"
-              class="form-control"
-              formControlName="progressDate"
-              readonly
-            />
+
+        @if (journalEntries.length === 0) {
+          <p class="empty-journal">
+            <i class="bi bi-hourglass me-2"></i>Aún no hay entradas de
+            bitácora registradas para este juego.
+          </p>
+        } @else {
+          <div class="chapter-entries">
+            @for (entry of journalEntries; track entry.chapter) {
+              <div class="chapter-entry">
+                <h3 class="chapter-entry-title">
+                  <span class="chapter-badge">Cap. {{ entry.chapter }}</span>
+                  {{ entry.chapterTitle }}
+                </h3>
+                <div class="row g-2 mt-1">
+                  @for (field of entry.fields; track field.label) {
+                    @if (field.value) {
+                      <div class="col-12">
+                        <p class="form-label mb-1">{{ field.label }}</p>
+                        <p class="journal-field-value">{{ field.value }}</p>
+                      </div>
+                    }
+                  }
+                </div>
+              </div>
+            }
           </div>
-          <div class="col-md-6">
-            <label class="form-label" for="chapterActivity"
-              >Capítulo / Actividad</label
-            >
-            <input
-              id="chapterActivity"
-              type="text"
-              class="form-control"
-              formControlName="chapterActivity"
-              readonly
-            />
-          </div>
-          <div class="col-12">
-            <label class="form-label" for="workSummary"
-              >Resumen de lo trabajado</label
-            >
-            <textarea
-              id="workSummary"
-              class="form-control"
-              formControlName="workSummary"
-              rows="3"
-              readonly
-            ></textarea>
-          </div>
-          <div class="col-md-6">
-            <label class="form-label" for="mofidsAndBadges"
-              >Mofids obtenidos / Insignias desbloqueadas</label
-            >
-            <input
-              id="mofidsAndBadges"
-              type="text"
-              class="form-control"
-              formControlName="mofidsAndBadges"
-              readonly
-            />
-          </div>
-          <div class="col-md-6">
-            <label class="form-label" for="briefReflection"
-              >Reflexión breve: ¿Qué aprendiste en esta etapa?</label
-            >
-            <textarea
-              id="briefReflection"
-              class="form-control"
-              formControlName="briefReflection"
-              rows="2"
-              readonly
-            ></textarea>
-          </div>
-        </div>
+        }
       </section>
 
       <!-- ── Consolidación del Horizonte Temático ──────────── -->
