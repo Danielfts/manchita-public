@@ -49,6 +49,7 @@ import { chapter6GraphFactory } from './graphs/gamified-graphs/ch6-graph';
 import { chapter7GraphFactory } from './graphs/gamified-graphs/ch7-graph';
 import { chapter8GraphFactory } from './graphs/gamified-graphs/ch8-graph';
 import { chapter9GraphFactory } from './graphs/gamified-graphs/ch9-graph';
+import { chapter10GraphFactory } from './graphs/gamified-graphs/ch10-graph';
 
 export type ChapterCompleteEvent = {
   type: 'COMPLETE';
@@ -99,6 +100,7 @@ export class LlmService {
       chapter7GraphFactory,
       chapter8GraphFactory,
       chapter9GraphFactory,
+      chapter10GraphFactory,
     ];
     const graphs = graphFactories.map((gf) =>
       gf(llm, vectorStore, checkPointer),
@@ -378,7 +380,10 @@ export class LlmService {
           if (stepData.chapter_complete) {
             return {
               type: 'COMPLETE' as const,
-              journalData: (stepData.journalData ?? null) as Record<string, unknown> | null,
+              journalData: (stepData.journalData ?? null) as Record<
+                string,
+                unknown
+              > | null,
             };
           }
           return null;

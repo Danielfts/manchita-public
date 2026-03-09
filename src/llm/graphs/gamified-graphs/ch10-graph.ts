@@ -368,7 +368,7 @@ export function chapter10GraphFactory(
     } else {
       // All questions completed, move to final evaluation
       return new Command({
-        goto: 'finalEvaluation',
+        goto: 'finalEvaluationNode',
         update: {
           messages: [humanMessage],
           guardianResponses: updatedResponses,
@@ -432,7 +432,7 @@ export function chapter10GraphFactory(
       );
 
       return new Command({
-        goto: 'finalEvaluation',
+        goto: 'finalEvaluationNode',
         update: { messages: [humanMessage, tipResponse] },
       });
     }
@@ -499,11 +499,11 @@ export function chapter10GraphFactory(
     .addNode('presentFirstGuardianQuestion', presentGuardianQuestion)
     .addNode('presentGuardianQuestion', presentGuardianQuestion)
     .addNode('getGuardianResponse', getGuardianResponse, {
-      ends: ['presentGuardianQuestion', 'finalEvaluation'],
+      ends: ['presentGuardianQuestion', 'finalEvaluationNode'],
     })
-    .addNode('finalEvaluation', finalEvaluation)
+    .addNode('finalEvaluationNode', finalEvaluation)
     .addNode('getFinalReflection', getFinalReflection, {
-      ends: ['finalEvaluation', 'finishChapter'],
+      ends: ['finalEvaluationNode', 'finishChapter'],
     })
     .addNode('finishChapter', finishChapter)
     .addNode('end_node', end_node)
@@ -512,7 +512,7 @@ export function chapter10GraphFactory(
     .addEdge('askForProposalPresentation', 'getProposalPresentation')
     .addEdge('presentFirstGuardianQuestion', 'getGuardianResponse')
     .addEdge('presentGuardianQuestion', 'getGuardianResponse')
-    .addEdge('finalEvaluation', 'getFinalReflection')
+    .addEdge('finalEvaluationNode', 'getFinalReflection')
     .addEdge('finishChapter', 'end_node')
     .addEdge('end_node', END);
 
