@@ -61,6 +61,15 @@
               >
                 <i class="bi bi-pencil"></i>Editar
               </button>
+              @if (["game", "pro"].includes(mode() ?? "")) {
+                <button
+                  ngbDropdownItem
+                  class="text-black"
+                  (click)="goToJournal(item.id)"
+                >
+                  <i class="bi bi-journal-text"></i>Bitácora
+                </button>
+              }
               @if (
                 ["ROOT", "ADMIN"].includes(role() ?? "") &&
                 ["game", "pro"].includes(mode() ?? "")

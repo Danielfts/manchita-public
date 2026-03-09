@@ -16,6 +16,7 @@ export class JournalDetailComponent implements OnInit {
   private readonly authService = inject(AuthService);
 
   gameId = '';
+  storyId = '';
   profile = this.authService.profile;
 
   journalForm: FormGroup = this.fb.group({
@@ -57,6 +58,7 @@ export class JournalDetailComponent implements OnInit {
 
   ngOnInit() {
     this.gameId = this.route.snapshot.params['gameId'] ?? '';
+    this.storyId = this.route.snapshot.queryParams['storyId'] ?? '1';
     this.populateFromProfile();
   }
 

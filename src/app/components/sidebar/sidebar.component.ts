@@ -208,6 +208,11 @@ export class SidebarComponent implements OnInit {
     this.gameService.completeAllChapters(gameId);
   };
 
+  goToJournal = (gameId: string) => {
+    const storyId = this.route.snapshot.paramMap.get('storyId') ?? '1';
+    this.router.navigate(['/journal', gameId], { queryParams: { storyId } });
+  };
+
   getFormattedChatName(chatDto: ChatSessionDTO) {
     const { createdAt, name } = chatDto;
     const formattedDate =
