@@ -9,7 +9,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Game } from './entities/game.entity';
 import { Repository } from 'typeorm';
 import { GameChat } from './entities/game-chat.entity';
-import { LlmService } from 'src/llm/llm.service';
+import { ChapterCompleteEvent, LlmService } from 'src/llm/llm.service';
 import { Chapter } from 'src/chapter/entities/chapter.entity';
 import { concatMap, filter, finalize, tap } from 'rxjs';
 import { Interaction } from 'src/chats/dto/interaction';
@@ -265,11 +265,18 @@ export class GameService {
       )
     ).pipe(
       concatMap((value) => {
-        if (value === 'COMPLETE') {
+        if (
+          typeof value === 'object' &&
+          'type' in value &&
+          (value as ChapterCompleteEvent).type === 'COMPLETE'
+        ) {
+          const { journalData } = value as ChapterCompleteEvent;
           return this.completeChapterAndAddMedal(
             doneBy,
             thread.gameId,
             thread.chapterId!,
+            thread.chapter.index,
+            journalData,
           ).then(() => 'COMPLETE');
         } else return (async (v: any) => v)(value);
       }),
@@ -312,6 +319,8 @@ export class GameService {
     userId: string,
     gameId: string,
     chaperId: string,
+    chapterIndex: number,
+    journalData: Record<string, unknown> | null,
   ) {
     const chapterCompletion = await this.addGameChapterCompletion(
       gameId,
@@ -319,6 +328,31 @@ export class GameService {
     );
     const addedMedal = await this.addMedalToUser(userId, chaperId);
     await this.awardPointsToUser(userId, gameId, chaperId);
+    if (journalData) {
+      await this.saveJournalEntry(gameId, chapterIndex, journalData);
+    }
+  }
+
+  /**
+   * Merge a chapter's journal entry into the game's JSONB journal column.
+   * Uses PostgreSQL's || operator so other chapters' entries are never overwritten.
+   *
+   * @param {string} gameId - ID of the game
+   * @param {number} chapterIndex - Chapter number used as the JSON key
+   * @param {Record<string, unknown>} data - Structured journal data extracted by the LLM
+   */
+  async saveJournalEntry(
+    gameId: string,
+    chapterIndex: number,
+    data: Record<string, unknown>,
+  ): Promise<void> {
+    const entry = JSON.stringify({ [chapterIndex]: data });
+    await this.gameRepository
+      .createQueryBuilder()
+      .update(Game)
+      .set({ journal: () => `journal || '${entry}'::jsonb` })
+      .where('id = :gameId', { gameId })
+      .execute();
   }
 
   /**

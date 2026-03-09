@@ -50,6 +50,11 @@ import { chapter7GraphFactory } from './graphs/gamified-graphs/ch7-graph';
 import { chapter8GraphFactory } from './graphs/gamified-graphs/ch8-graph';
 import { chapter9GraphFactory } from './graphs/gamified-graphs/ch9-graph';
 
+export type ChapterCompleteEvent = {
+  type: 'COMPLETE';
+  journalData: Record<string, unknown> | null;
+};
+
 @Injectable()
 export class LlmService {
   private readonly documentsPath: string;
@@ -371,8 +376,12 @@ export class LlmService {
         } else if (stepType == 'custom') {
           console.debug(stepData);
           if (stepData.chapter_complete) {
+            return {
+              type: 'COMPLETE' as const,
+              journalData: (stepData.journalData ?? null) as Record<string, unknown> | null,
+            };
           }
-          return 'COMPLETE';
+          return null;
         } else {
           // updates
           const update = Object.values(stepData)[0] as Record<string, any>;
@@ -395,7 +404,7 @@ export class LlmService {
       mergeMap((value) => (Array.isArray(value) ? value : [value])),
     );
 
-    return streamObservable$ as Observable<Interaction | 'COMPLETE'>;
+    return streamObservable$ as Observable<Interaction | ChapterCompleteEvent>;
   };
 
   public invokeScript(lines: string[], index?: number) {
