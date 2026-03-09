@@ -22,6 +22,7 @@ import { RESPONSE_NODE } from '../tags';
 import { StateAnnotation, StateType } from './graph-state';
 import { SystemMessagePrompt } from './system-prompt';
 import { pickRandom } from '../utils';
+import { createJournalExtractorNode } from './journal-extractor';
 
 const ChapterPrompt = `
 Nombre del capítulo: Capítulo 7: Elección del Rumbo: Rutas y Premisas
@@ -68,11 +69,36 @@ const ChapterSystemMessage = new SystemMessage(
   SystemMessagePrompt + ChapterPrompt,
 );
 
+const ch7JournalSchema = z.object({
+  chosenRoute: z
+    .string()
+    .describe(
+      'Ruta escogida por el usuario para su trabajo de grado: pregunta orientadora, hipótesis o premisa de diseño',
+    ),
+  budgetIncreaseStrategy: z
+    .string()
+    .nullable()
+    .describe(
+      'Estrategia para el caso hipotético de un aumento de presupuesto (opcional)',
+    ),
+  budgetReductionStrategy: z
+    .string()
+    .nullable()
+    .describe(
+      'Estrategia para el caso hipotético de una reducción de presupuesto (opcional)',
+    ),
+});
+
 export function chapter7GraphFactory(
   llm: AzureChatOpenAI,
   vectorStore: PGVectorStore,
   checkpointer: PostgresSaver,
 ) {
+  const extractJournalEntry = createJournalExtractorNode(
+    llm,
+    ch7JournalSchema,
+    7,
+  );
   // Validation functions
   const validateProjectContext = async (message: string) => {
     const prompt = ChatPromptTemplate.fromTemplate(`
@@ -462,10 +488,10 @@ export function chapter7GraphFactory(
   };
 
   const end_node = async (
-    _state: StateType,
+    state: StateType,
     config: LangGraphRunnableConfig,
   ) => {
-    config.writer!({ chapter_complete: true });
+    config.writer!({ chapter_complete: true, journalData: state.journalData });
     return;
   };
 
@@ -489,6 +515,7 @@ export function chapter7GraphFactory(
       ends: ['formulatePremise', 'finishChapter'],
     })
     .addNode('finishChapter', finishChapter)
+    .addNode('extractJournalEntry', extractJournalEntry)
     .addNode('end_node', end_node)
     .addEdge(START, 'chapterIntro')
     .addEdge('chapterIntro', 'askForProjectContext')
@@ -496,7 +523,8 @@ export function chapter7GraphFactory(
     .addEdge('presentMerchantAndRoutes', 'getRouteChoice')
     .addEdge('randomActivity', 'getActivityResponse')
     .addEdge('formulatePremise', 'getPremiseResponse')
-    .addEdge('finishChapter', 'end_node')
+    .addEdge('finishChapter', 'extractJournalEntry')
+    .addEdge('extractJournalEntry', 'end_node')
     .addEdge('end_node', END);
 
   return graphBuilder.compile({ checkpointer });

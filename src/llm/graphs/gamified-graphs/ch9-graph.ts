@@ -22,6 +22,7 @@ import { RESPONSE_NODE } from '../tags';
 import { StateAnnotation, StateType } from './graph-state';
 import { SystemMessagePrompt } from './system-prompt';
 import { pickRandom } from '../utils';
+import { createJournalExtractorNode } from './journal-extractor';
 
 const ChapterPrompt = `
 Nombre del capítulo: Capítulo 9: Ensayo De Travesía
@@ -73,11 +74,25 @@ const ChapterSystemMessage = new SystemMessage(
   SystemMessagePrompt + ChapterPrompt,
 );
 
+const ch9JournalSchema = z.object({
+  methodology: z.string().describe('Metodología escogida por el usuario'),
+  scenarioResponses: z
+    .string()
+    .describe(
+      'Situaciones hipotéticas planteadas al usuario y sus respuestas de cómo reaccionaría',
+    ),
+});
+
 export function chapter9GraphFactory(
   llm: AzureChatOpenAI,
   vectorStore: PGVectorStore,
   checkpointer: PostgresSaver,
 ) {
+  const extractJournalEntry = createJournalExtractorNode(
+    llm,
+    ch9JournalSchema,
+    9,
+  );
   // Validation functions
   const validateMethodology = async (message: string) => {
     const prompt = ChatPromptTemplate.fromTemplate(`
@@ -453,10 +468,10 @@ export function chapter9GraphFactory(
   };
 
   const end_node = async (
-    _state: StateType,
+    state: StateType,
     config: LangGraphRunnableConfig,
   ) => {
-    config.writer!({ chapter_complete: true });
+    config.writer!({ chapter_complete: true, journalData: state.journalData });
     return;
   };
 
@@ -477,6 +492,7 @@ export function chapter9GraphFactory(
       ends: ['evaluatePreparedness', 'finishChapter'],
     })
     .addNode('finishChapter', finishChapter)
+    .addNode('extractJournalEntry', extractJournalEntry)
     .addNode('end_node', end_node)
     .addEdge(START, 'chapterIntro')
     .addEdge('chapterIntro', 'askForMethodology')
@@ -484,7 +500,8 @@ export function chapter9GraphFactory(
     .addEdge('presentFirstScenario', 'getScenarioResponse')
     .addEdge('presentScenario', 'getScenarioResponse')
     .addEdge('evaluatePreparedness', 'getFinalReflection')
-    .addEdge('finishChapter', 'end_node')
+    .addEdge('finishChapter', 'extractJournalEntry')
+    .addEdge('extractJournalEntry', 'end_node')
     .addEdge('end_node', END);
 
   return graphBuilder.compile({ checkpointer });

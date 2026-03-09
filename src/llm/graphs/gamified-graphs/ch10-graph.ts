@@ -22,6 +22,7 @@ import { RESPONSE_NODE } from '../tags';
 import { StateAnnotation, StateType } from './graph-state';
 import { SystemMessagePrompt } from './system-prompt';
 import { pickRandom } from '../utils';
+import { createJournalExtractorNode } from './journal-extractor';
 
 const ChapterPrompt = `
 Nombre del capítulo: Capítulo 10: Paso Fronterizo: Control del Proyecto
@@ -97,11 +98,24 @@ const ChapterSystemMessage = new SystemMessage(
   SystemMessagePrompt + ChapterPrompt,
 );
 
+const ch10JournalSchema = z.object({
+  guardianQuestionsAndAnswers: z
+    .string()
+    .describe(
+      'Preguntas realizadas por manchita (guardianes) y respuestas planteadas por el estudiante',
+    ),
+});
+
 export function chapter10GraphFactory(
   llm: AzureChatOpenAI,
   vectorStore: PGVectorStore,
   checkpointer: PostgresSaver,
 ) {
+  const extractJournalEntry = createJournalExtractorNode(
+    llm,
+    ch10JournalSchema,
+    10,
+  );
   // Validation functions
   const validateProposalPresentation = async (message: string) => {
     const prompt = ChatPromptTemplate.fromTemplate(`
@@ -482,10 +496,10 @@ export function chapter10GraphFactory(
   };
 
   const end_node = async (
-    _state: StateType,
+    state: StateType,
     config: LangGraphRunnableConfig,
   ) => {
-    config.writer!({ chapter_complete: true });
+    config.writer!({ chapter_complete: true, journalData: state.journalData });
     return;
   };
 
@@ -506,6 +520,7 @@ export function chapter10GraphFactory(
       ends: ['finalEvaluationNode', 'finishChapter'],
     })
     .addNode('finishChapter', finishChapter)
+    .addNode('extractJournalEntry', extractJournalEntry)
     .addNode('end_node', end_node)
     .addEdge(START, 'chapterIntro')
     .addEdge('chapterIntro', 'askForProposalPresentation')
@@ -513,7 +528,8 @@ export function chapter10GraphFactory(
     .addEdge('presentFirstGuardianQuestion', 'getGuardianResponse')
     .addEdge('presentGuardianQuestion', 'getGuardianResponse')
     .addEdge('finalEvaluationNode', 'getFinalReflection')
-    .addEdge('finishChapter', 'end_node')
+    .addEdge('finishChapter', 'extractJournalEntry')
+    .addEdge('extractJournalEntry', 'end_node')
     .addEdge('end_node', END);
 
   return graphBuilder.compile({ checkpointer });

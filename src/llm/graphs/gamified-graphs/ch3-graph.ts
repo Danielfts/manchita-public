@@ -22,6 +22,7 @@ import { ChatPromptTemplate } from '@langchain/core/prompts';
 import { RESPONSE_NODE } from '../tags';
 import { pickRandom } from '../utils';
 import { z } from 'zod';
+import { createJournalExtractorNode } from './journal-extractor';
 
 const ChapterPrompt = `
 Nombre del capítulo: Capítulo 3: Clima Cambiante: El arte de adaptarse 
@@ -58,11 +59,27 @@ const ChapterSystemMessage = new SystemMessage(
   SystemMessagePrompt + ChapterPrompt,
 );
 
+const ch3JournalSchema = z.object({
+  setback: z
+    .string()
+    .describe(
+      'Contingencia ocurrida (seleccionada aleatoriamente por el sistema)',
+    ),
+  adaptationStrategy: z
+    .string()
+    .describe('Estrategia de adaptación del estudiante'),
+});
+
 export function chapter3GraphFactory(
   llm: AzureChatOpenAI,
   vectorStore: PGVectorStore,
   checkpointer: PostgresSaver,
 ) {
+  const extractJournalEntry = createJournalExtractorNode(
+    llm,
+    ch3JournalSchema,
+    3,
+  );
   const chapterIntro = async (state: StateType) => {
     const nickname = state.userNickname || state.username;
     const chain = llm;
@@ -305,10 +322,10 @@ export function chapter3GraphFactory(
   };
 
   const end_node = async (
-    _state: StateType,
+    state: StateType,
     config: LangGraphRunnableConfig,
   ) => {
-    config.writer!({ chapter_complete: true });
+    config.writer!({ chapter_complete: true, journalData: state.journalData });
     return;
   };
 
@@ -325,6 +342,7 @@ export function chapter3GraphFactory(
     })
     .addNode('giveFeedback', giveFeedback)
     .addNode('congratulateUser', congratulateUser)
+    .addNode('extractJournalEntry', extractJournalEntry)
     .addNode('end_node', end_node)
     .addNode('giveAdvice', giveAdvice)
     .addEdge(START, 'chapterIntro')
@@ -334,7 +352,8 @@ export function chapter3GraphFactory(
     .addEdge('askUserForStrategy', 'getUserStrategy')
     .addEdge('giveFeedback', 'askUserForStrategy')
     .addEdge('giveAdvice', 'askUserForStrategy')
-    .addEdge('congratulateUser', 'end_node')
+    .addEdge('congratulateUser', 'extractJournalEntry')
+    .addEdge('extractJournalEntry', 'end_node')
     .addEdge('end_node', END);
   return graphBuilder.compile({ checkpointer });
 }

@@ -22,6 +22,7 @@ import { RESPONSE_NODE } from '../tags';
 import { StateAnnotation, StateType } from './graph-state';
 import { SystemMessagePrompt } from './system-prompt';
 import { pickRandom } from '../utils';
+import { createJournalExtractorNode } from './journal-extractor';
 
 const ChapterPrompt = `
 Nombre del capítulo: Capítulo 8: El Poblado de las Decisiones: Ayuda para cruzar la frontera
@@ -105,11 +106,27 @@ const ChapterSystemMessage = new SystemMessage(
   SystemMessagePrompt + ChapterPrompt,
 );
 
+const ch8JournalSchema = z.object({
+  chosenCharacter: z
+    .string()
+    .describe('Registro del personaje escogido por el usuario'),
+  projectAdjustments: z
+    .string()
+    .describe(
+      'Explicación de los cambios que se deben realizar en el trabajo de grado en relación al personaje escogido',
+    ),
+});
+
 export function chapter8GraphFactory(
   llm: AzureChatOpenAI,
   vectorStore: PGVectorStore,
   checkpointer: PostgresSaver,
 ) {
+  const extractJournalEntry = createJournalExtractorNode(
+    llm,
+    ch8JournalSchema,
+    8,
+  );
   // Validation functions
   const validatePlayerDecision = async (message: string, helper: any) => {
     const prompt = ChatPromptTemplate.fromTemplate(`
@@ -402,10 +419,10 @@ export function chapter8GraphFactory(
   };
 
   const end_node = async (
-    _state: StateType,
+    state: StateType,
     config: LangGraphRunnableConfig,
   ) => {
-    config.writer!({ chapter_complete: true });
+    config.writer!({ chapter_complete: true, journalData: state.journalData });
     return;
   };
 
@@ -422,13 +439,15 @@ export function chapter8GraphFactory(
       ends: ['explainProjectAdjustment', 'finishChapter'],
     })
     .addNode('finishChapter', finishChapter)
+    .addNode('extractJournalEntry', extractJournalEntry)
     .addNode('end_node', end_node)
     .addEdge(START, 'chapterIntro')
     .addEdge('chapterIntro', 'askToRollDice')
     .addEdge('askToRollDice', 'rollDiceAndPresentHelper')
     .addEdge('rollDiceAndPresentHelper', 'getPlayerDecision')
     .addEdge('explainProjectAdjustment', 'getProjectAdjustment')
-    .addEdge('finishChapter', 'end_node')
+    .addEdge('finishChapter', 'extractJournalEntry')
+    .addEdge('extractJournalEntry', 'end_node')
     .addEdge('end_node', END);
 
   return graphBuilder.compile({ checkpointer });

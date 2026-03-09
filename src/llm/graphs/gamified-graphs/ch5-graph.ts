@@ -21,6 +21,7 @@ import { z } from 'zod';
 import { RESPONSE_NODE } from '../tags';
 import { StateAnnotation, StateType } from './graph-state';
 import { SystemMessagePrompt } from './system-prompt';
+import { createJournalExtractorNode } from './journal-extractor';
 
 const ChapterPrompt = `
 Nombre del capítulo: Capítulo 5 - Encuentro en el refugio
@@ -36,11 +37,30 @@ const ChapterSystemMessage = new SystemMessage(
   SystemMessagePrompt + ChapterPrompt,
 );
 
+const ch5JournalSchema = z.object({
+  strategicAlly: z
+    .string()
+    .describe('Registro del aliado estratégico seleccionado'),
+  allyJustification: z
+    .string()
+    .describe('Justificación de la elección del aliado'),
+  ethicalConsiderations: z
+    .string()
+    .describe(
+      'Aspectos éticos considerados en relación al aliado seleccionado',
+    ),
+});
+
 export function chapter5GraphFactory(
   llm: AzureChatOpenAI,
   vectorStore: PGVectorStore,
   checkpointer: PostgresSaver,
 ) {
+  const extractJournalEntry = createJournalExtractorNode(
+    llm,
+    ch5JournalSchema,
+    5,
+  );
   // ─── Node: chapterIntro ────────────────────────────────────────────
   // Narrates arrival at the refuge and encourages the user to explore.
   const chapterIntro = async (state: StateType) => {
@@ -382,10 +402,10 @@ export function chapter5GraphFactory(
   };
 
   const end_node = async (
-    _state: StateType,
+    state: StateType,
     config: LangGraphRunnableConfig,
   ) => {
-    config.writer!({ chapter_complete: true });
+    config.writer!({ chapter_complete: true, journalData: state.journalData });
     return;
   };
 
@@ -406,6 +426,7 @@ export function chapter5GraphFactory(
       ends: ['finishChapter', 'askForEthicalReview'],
     })
     .addNode('finishChapter', finishChapter)
+    .addNode('extractJournalEntry', extractJournalEntry)
     .addNode('end_node', end_node)
     .addEdge(START, 'chapterIntro')
     .addEdge('chapterIntro', 'askForProjectFocus')
@@ -413,7 +434,8 @@ export function chapter5GraphFactory(
     .addEdge('presentAllyProfiles', 'askForAllySelection')
     .addEdge('askForAllySelection', 'getAllySelection')
     .addEdge('askForEthicalReview', 'getEthicalReview')
-    .addEdge('finishChapter', 'end_node')
+    .addEdge('finishChapter', 'extractJournalEntry')
+    .addEdge('extractJournalEntry', 'end_node')
     .addEdge('end_node', END);
 
   return graphBuilder.compile({ checkpointer });

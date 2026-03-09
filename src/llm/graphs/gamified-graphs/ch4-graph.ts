@@ -23,6 +23,7 @@ import { RESPONSE_NODE } from '../tags';
 import { StateAnnotation, StateType } from './graph-state';
 import { SystemMessagePrompt } from './system-prompt';
 import { stateGraphFactory } from '../custom-agents';
+import { createJournalExtractorNode } from './journal-extractor';
 
 const ChapterPrompt = `
 Nombre del capítulo: Capítulo 4: Mirador de mapeo
@@ -37,11 +38,30 @@ const ChapterSystemMessage = new SystemMessage(
   SystemMessagePrompt + ChapterPrompt,
 );
 
+const ch4JournalSchema = z.object({
+  keyConcepts: z
+    .string()
+    .describe('Conceptos clave mencionados por el usuario'),
+  conceptConnections: z
+    .string()
+    .describe('Conexiones percibidas entre los conceptos'),
+  conceptMap: z
+    .string()
+    .describe(
+      'Gráfico en formato .mmd de los conceptos y sus relaciones (Generado por LLM)',
+    ),
+});
+
 export function chapter4GraphFactory(
   llm: AzureChatOpenAI,
   vectorStore: PGVectorStore,
   checkpointer: PostgresSaver,
 ) {
+  const extractJournalEntry = createJournalExtractorNode(
+    llm,
+    ch4JournalSchema,
+    4,
+  );
   const chapterIntro = async (state: StateType) => {
     const prompt = ChatPromptTemplate.fromMessages([
       ChapterSystemMessage,
@@ -599,10 +619,10 @@ export function chapter4GraphFactory(
   };
 
   const end_node = async (
-    _state: StateType,
+    state: StateType,
     config: LangGraphRunnableConfig,
   ) => {
-    config.writer!({ chapter_complete: true });
+    config.writer!({ chapter_complete: true, journalData: state.journalData });
     return;
   };
 
@@ -618,13 +638,15 @@ export function chapter4GraphFactory(
       ends: ['finishChapter', 'askForTopicConnections'],
     })
     .addNode('finishChapter', finishChapter)
+    .addNode('extractJournalEntry', extractJournalEntry)
     .addNode('end_node', end_node)
     .addEdge(START, 'chapterIntro')
     .addEdge('chapterIntro', 'askForTopics')
     .addEdge('askForTopics', 'getTopics')
     .addEdge('acknowledgeTopics', 'askForTopicConnections')
     .addEdge('askForTopicConnections', 'getTopicConnections')
-    .addEdge('finishChapter', 'end_node')
+    .addEdge('finishChapter', 'extractJournalEntry')
+    .addEdge('extractJournalEntry', 'end_node')
     .addEdge('end_node', END);
 
   return graphBuilder.compile({ checkpointer });

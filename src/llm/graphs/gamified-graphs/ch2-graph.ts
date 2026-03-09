@@ -19,12 +19,31 @@ import { z } from 'zod';
 import { RESPONSE_NODE } from '../tags';
 import { SystemMessagePrompt } from './system-prompt';
 import { StateAnnotation, StateType } from './graph-state';
+import { createJournalExtractorNode } from './journal-extractor';
+
+const ch2JournalSchema = z.object({
+  modalityChoice: z
+    .string()
+    .describe('Elección de modalidad de trabajo de grado'),
+  choiceJustification: z
+    .string()
+    .describe('Justificación de la elección de modalidad'),
+  doubtsAndStrengths: z
+    .string()
+    .nullable()
+    .describe('Dudas y fortalezas expresadas por el usuario (opcional)'),
+});
 
 export function chapter2GraphFactory(
   llm: AzureChatOpenAI,
   vectorStore: PGVectorStore,
   checkpointer: PostgresSaver,
 ) {
+  const extractJournalEntry = createJournalExtractorNode(
+    llm,
+    ch2JournalSchema,
+    2,
+  );
   const ChapterGoal = `
     Nombre del capítulo: Capítulo 2: Cruce de Senderos: Escoge tu modalidad de travesía
 
@@ -333,10 +352,10 @@ export function chapter2GraphFactory(
   };
 
   const end_node = async (
-    _state: StateType,
+    state: StateType,
     config: LangGraphRunnableConfig,
   ) => {
-    config.writer!({ chapter_complete: true });
+    config.writer!({ chapter_complete: true, journalData: state.journalData });
     return;
   };
 
@@ -352,13 +371,15 @@ export function chapter2GraphFactory(
       ends: ['askForJustification', 'congratulateUser'],
     })
     .addNode('congratulateUser', congratulateUser)
+    .addNode('extractJournalEntry', extractJournalEntry)
     .addNode('end_node', end_node)
     .addEdge(START, 'greeting')
     .addEdge('greeting', 'askForFocusArea')
     .addEdge('askForFocusArea', 'getFocusArea')
     .addEdge('tellAStory', 'askForFocusArea')
     .addEdge('askForJustification', 'getJustification')
-    .addEdge('congratulateUser', 'end_node')
+    .addEdge('congratulateUser', 'extractJournalEntry')
+    .addEdge('extractJournalEntry', 'end_node')
     .addEdge('end_node', END);
   return graphBuilder.compile({ checkpointer });
 }
