@@ -12,7 +12,7 @@ async function bootstrap() {
   app.setGlobalPrefix('api');
   app.useGlobalFilters(new NotFoundFilter());
   app.enableCors({
-    origin: [process.env.ALLOWED_ORIGIN || 'https://localhost:4200'],
+    origin: [process.env.ALLOWED_ORIGIN || 'http://localhost:4200'],
     credentials: true,
     allowedHeaders: ['Content-Type', 'Authorization'],
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
