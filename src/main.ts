@@ -7,15 +7,7 @@ import { NotFoundFilter } from './filters/not-found.filter';
 import * as fs from 'fs';
 
 async function bootstrap() {
-  const httpsOptions = {
-    key: fs.readFileSync(
-      process.env.HTTPS_KEY_PATH || '/etc/ssl/private/server.key',
-    ),
-    cert: fs.readFileSync(
-      process.env.HTTPS_CERT_PATH || '/etc/ssl/certs/server.crt',
-    ),
-  };
-  const app = await NestFactory.create(AppModule, { httpsOptions });
+  const app = await NestFactory.create(AppModule);
   app.useGlobalPipes(new ValidationPipe({ transform: true }));
   app.setGlobalPrefix('api');
   app.useGlobalFilters(new NotFoundFilter());
