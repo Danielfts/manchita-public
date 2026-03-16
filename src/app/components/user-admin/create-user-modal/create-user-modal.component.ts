@@ -86,6 +86,31 @@ export class CreateUserModalComponent {
     }
   }
 
+  generatePassword() {
+    const lower = 'abcdefghijklmnopqrstuvwxyz';
+    const upper = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    const digits = '0123456789';
+    const special = '@$!%*?&#';
+    const all = lower + upper + digits + special;
+
+    const getRandom = (chars: string) =>
+      chars[Math.floor(Math.random() * chars.length)];
+
+    const required = [
+      getRandom(lower),
+      getRandom(upper),
+      getRandom(digits),
+      getRandom(special),
+    ];
+    const extra = Array.from({ length: 8 }, () => getRandom(all));
+    const password = [...required, ...extra]
+      .sort(() => Math.random() - 0.5)
+      .join('');
+
+    this.createUserForm.get('password')!.setValue(password);
+    this.showPassword = true;
+  }
+
   onCancel() {
     this.activeModal.dismiss('cancel');
   }
