@@ -24,6 +24,7 @@ export class CreateUserModalComponent {
   createUserForm: FormGroup;
   isSubmitting = false;
   errorMessage = '';
+  showPassword = false;
 
   roles = [
     { value: 'USER', label: 'Usuario' },
