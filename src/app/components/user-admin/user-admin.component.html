@@ -52,6 +52,16 @@
                 </span>
               </td>
               <td class="text-center">
+                @if (["ROOT", "ADMIN"].includes(currentUserRole() ?? "")) {
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-edit me-1"
+                    (click)="openEditUserModal(user)"
+                    title="Editar usuario"
+                  >
+                    <i class="bi bi-pencil-fill"></i>
+                  </button>
+                }
                 <button
                   type="button"
                   class="btn btn-sm btn-delete"

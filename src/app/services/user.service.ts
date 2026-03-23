@@ -16,6 +16,17 @@ export interface CreateUserDto {
   imageUrl?: string | null;
 }
 
+export interface UpdateUserDto {
+  ldapUsername?: string;
+  role?: 'ADMIN' | 'USER';
+  givenName?: string;
+  lastName?: string;
+  email?: string;
+  program?: string;
+  semester?: number;
+  imageUrl?: string | null;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -72,6 +83,21 @@ export class UserService {
       await this.getAllUsers();
     }
 
+    return response;
+  }
+
+  /**
+   * Updates a user via the API.
+   * @param id - The ID of the user to update
+   * @param dto - The fields to update (password excluded)
+   * @returns Promise resolving to the API response with updated user
+   */
+  async updateUser(id: string, dto: UpdateUserDto): Promise<ApiResponse<UserDto>> {
+    const url = `${this.apiUrl}/user/${id}`;
+    const response = await firstValueFrom(
+      this.http.patch<ApiResponse<UserDto>>(url, dto),
+    );
+    await this.getAllUsers();
     return response;
   }
 

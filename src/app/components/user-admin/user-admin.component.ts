@@ -4,6 +4,9 @@ import { UserService } from '../../services/user.service';
 import { NgClass } from '@angular/common';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { CreateUserModalComponent } from './create-user-modal/create-user-modal.component';
+import { EditUserModalComponent } from './edit-user-modal/edit-user-modal.component';
+import { AuthService } from '../../services/auth.service';
+import { UserDto } from '../../domain';
 
 @Component({
   selector: 'app-user-admin',
@@ -15,8 +18,10 @@ import { CreateUserModalComponent } from './create-user-modal/create-user-modal.
 export class UserAdminComponent implements OnInit {
   private readonly userService = inject(UserService);
   private readonly modalService = inject(NgbModal);
+  private readonly authService = inject(AuthService);
 
   users = this.userService.users;
+  currentUserRole = computed(() => this.authService.profile()?.role);
 
   // Pagination state
   currentPage = signal(1);
@@ -135,6 +140,25 @@ export class UserAdminComponent implements OnInit {
         // Modal dismissed
         console.log('Modal cerrado:', reason);
       },
+    );
+  }
+
+  openEditUserModal(user: UserDto) {
+    const modalRef = this.modalService.open(EditUserModalComponent, {
+      size: 'lg',
+      backdrop: 'static',
+      keyboard: false,
+    });
+
+    modalRef.componentInstance.user = user;
+
+    modalRef.result.then(
+      (result) => {
+        if (result === 'success') {
+          console.log('Usuario actualizado exitosamente');
+        }
+      },
+      () => {},
     );
   }
 }
