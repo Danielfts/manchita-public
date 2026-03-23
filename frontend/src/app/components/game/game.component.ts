@@ -1,0 +1,267 @@
+import { Component, inject, OnDestroy, OnInit } from '@angular/core';
+import { MatIcon } from '@angular/material/icon';
+import { MatStepperModule } from '@angular/material/stepper';
+import { STEPPER_GLOBAL_OPTIONS } from '@angular/cdk/stepper';
+import { GameChatComponent } from './game-chat/game-chat.component';
+
+import { TitleCasePipe } from '@angular/common';
+import { filter, firstValueFrom, Subject } from 'rxjs';
+import { GameService } from '../../services/game.service';
+import { ActivatedRoute, Router } from '@angular/router';
+import GameSaveDTO, { GameChatDto } from '../../domain/game-save.dto';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import Chapter from '../../domain/chapter.dto';
+import { AuthService } from '../../services/auth.service';
+import { MedalModalService } from '../../services/medal-modal.service';
+
+@Component({
+  selector: 'app-game',
+  standalone: true,
+  imports: [
+    MatStepperModule,
+    MatIcon,
+    MatProgressSpinnerModule,
+    GameChatComponent,
+    TitleCasePipe,
+  ],
+  templateUrl: './game.component.html',
+  styleUrl: './game.component.scss',
+  providers: [
+    {
+      provide: STEPPER_GLOBAL_OPTIONS,
+      useValue: { displayDefaultIndicatorType: false },
+    },
+  ],
+})
+export class GameComponent implements OnDestroy, OnInit {
+  private readonly router = inject(Router);
+  private readonly activatedRoute = inject(ActivatedRoute);
+  private readonly gameService = inject(GameService);
+  private readonly authService = inject(AuthService);
+  private readonly medalModalService = inject(MedalModalService);
+
+  private readonly destroy$ = new Subject<void>();
+
+  selectedStoryId: string | null = null;
+
+  games: GameSaveDTO[] = [];
+  selectedGame: GameSaveDTO | null = null;
+
+  chapters: Chapter[] = [];
+  selectedChapter: Chapter | null = null;
+
+  gameChapterChats: GameChatDto[] = [];
+  selectedChatId: string | null = null;
+  selectedChat: GameChatDto | null = null;
+
+  stepperIndex: number | null = null;
+
+  async onIndexChange(selectedIndex: number) {
+    console.debug('Index changed to ', selectedIndex);
+    if (this.selectedGame === null || this.chapters.length === 0) {
+      return;
+    }
+    this.stepperIndex = selectedIndex;
+    this.selectedChapter = this.chapters.at(selectedIndex) ?? null;
+    this.gameChapterChats = this.selectedGame!.chats.filter(
+      (i) => i.chapterId === this.selectedChapter!.id,
+    );
+    const selectedChat = this.gameChapterChats.reduce((latest, current) =>
+      new Date(current.createdAt) > new Date(latest.createdAt)
+        ? current
+        : latest,
+    );
+    this.selectedChatId = selectedChat?.id ?? null;
+    if (this.selectedChatId !== null && this.selectedChapter) {
+      await this._getChat(
+        this.selectedGame.id,
+        this.selectedChapter.id,
+        this.selectedChatId,
+      );
+      this.navigateToChapterChat(this.selectedChapter.id, this.selectedChatId);
+    }
+  }
+
+  createChatInChapter = async () => {
+    const chat = this.selectedChat;
+    if (chat === null) return;
+    const gameId = chat.gameId;
+    const chapterId = chat.chapterId;
+    console.debug('Creating new chat');
+    const result = (
+      await this.gameService.createChatInChapter(gameId, chapterId)
+    ).data;
+    this.selectedGame!.chats.push(result);
+    this.gameChapterChats.push(result);
+    this.selectedChatId = result.id;
+    this.selectedChat = result;
+    this.navigateToChapterChat(chapterId, result.id);
+    console.debug(result);
+  };
+
+  onChapterCompleted = async () => {
+    const gameId = this.selectedGame?.id;
+    if (!gameId) return;
+    const currentProfileValue = this.authService.profile();
+    const [updatedGame, updatedProfileResponse] = await Promise.all([
+      this._getGame(gameId),
+      this.authService.requestProfile(),
+    ]);
+    if (currentProfileValue && updatedProfileResponse) {
+      const updatedProfile = updatedProfileResponse.data;
+      const pointsGained = Math.max(
+        0,
+        updatedProfile.points - currentProfileValue.points,
+      );
+      const newMedals = updatedProfile.medals.filter(
+        (m) => !currentProfileValue.medals.some((old) => old.name === m.name),
+      );
+
+      // Always show the modal to congratulate on chapter completion
+      if (newMedals.length > 0) {
+        for (const medal of newMedals) {
+          this.medalModalService.show({ medal, pointsGained });
+        }
+      } else {
+        // Show modal even with 0 points - to congratulate on chapter completion
+        this.medalModalService.show({ pointsGained });
+      }
+    }
+  };
+
+  navigateToChat = async (chatId: string) => {
+    console.debug('Clicked chat id: ' + chatId);
+    const chaperChats = this.gameChapterChats;
+    const gameId = this.selectedGame?.id;
+    const chapterId = this.selectedChapter?.id;
+    if (
+      chaperChats.length === 0 ||
+      gameId === undefined ||
+      chapterId === undefined
+    )
+      return;
+    const upToDateChat = await this.gameService.getChatInChapter(
+      gameId,
+      chapterId,
+      chatId,
+    );
+    this.selectedChatId = chatId;
+    this.selectedChat = upToDateChat;
+    this.navigateToChapterChat(chapterId, chatId);
+  };
+
+  getStepperLabel(item: Chapter) {
+    const index = item.index;
+    if (index === 1) return item.shortTitle;
+    const previousChapter = this.chapters.find((ch) => ch.index === index - 1);
+    const isUnlocked = this.selectedGame?.unlockedChapters.some(
+      (unlocked) => unlocked.chapterId === previousChapter!.id,
+    );
+    return isUnlocked || index === 1 ? item.shortTitle : '?';
+  }
+
+  getStepIsCompleted(item: Chapter) {
+    const isUnlocked = this.selectedGame?.unlockedChapters.some(
+      (unlocked) => unlocked.chapterId === item.id,
+    );
+    return isUnlocked;
+  }
+
+  private navigateToChapterChat(chapterId: string, chatId: string) {
+    const gameId = this.selectedGame?.id;
+    if (!gameId) return;
+    const storyId = this.selectedStoryId;
+    this.router.navigate([
+      'story',
+      storyId,
+      'game',
+      gameId,
+      'chapter',
+      chapterId,
+      'chat',
+      chatId,
+    ]);
+  }
+
+  private _getRouteParams() {
+    const currentParamMap = this.activatedRoute.snapshot.paramMap;
+    const parentParamMap = this.activatedRoute.snapshot.parent?.paramMap;
+    console.debug(currentParamMap);
+    const gameId = currentParamMap.get('gameId');
+    const chapterId = currentParamMap.get('chapterId');
+    const chatId = currentParamMap.get('chatId');
+    const storyId = parentParamMap!.get('storyId');
+    return { gameId, chapterId, chatId, storyId };
+  }
+
+  private async _getChapters(storyId: number) {
+    this.chapters = (
+      await firstValueFrom(
+        this.gameService.getChapters().pipe(filter((i) => i.length > 0)),
+      )
+    ).filter((item) => item.story === storyId);
+    console.debug(storyId);
+    console.debug(this.chapters);
+  }
+
+  private async _getGame(gameId: string) {
+    // TODO Improve reactivity and caching
+    // this.games = await firstValueFrom(
+    //   this.gameService.getGames(true).pipe(filter((i) => i.length > 0)),
+    // );
+    this.games = (await this.gameService.requestGames()).data;
+    this.selectedGame = this.games.find((i) => i.id === gameId) ?? null;
+    console.debug(this.selectedGame);
+  }
+
+  private async _getChat(gameId: string, chapterId: string, chatId: string) {
+    this.selectedChat = await this.gameService.getChatInChapter(
+      gameId,
+      chapterId,
+      chatId,
+    );
+  }
+
+  async ngOnInit(): Promise<void> {
+    console.debug('Initializing game component');
+    // Get network data
+    const { storyId, gameId, chapterId, chatId } = this._getRouteParams();
+    this.selectedStoryId = storyId;
+    const storyIdInt = parseInt(storyId ?? '1');
+    const gamePromise = this._getGame(gameId!);
+    const chapterPromise = this._getChapters(storyIdInt);
+    await Promise.all([chapterPromise, gamePromise]);
+    if (chapterId === null && chatId === null) {
+      this.stepperIndex = 0;
+      this.selectedChapter = this.chapters.at(this.stepperIndex)!;
+      this.gameChapterChats = this.selectedGame!.chats.filter(
+        (i) => i.chapterId === this.selectedChapter!.id,
+      );
+      const selectedChat = this.gameChapterChats.reduce((latest, current) =>
+        new Date(current.createdAt) > new Date(latest.createdAt)
+          ? current
+          : latest,
+      );
+      this.selectedChatId = selectedChat?.id ?? null;
+      if (this.selectedChatId !== null && this.selectedChapter) {
+        this.navigateToChapterChat(
+          this.selectedChapter.id,
+          this.selectedChatId,
+        );
+      }
+    } else {
+      this.selectedChapter = this.chapters.find((i) => i.id === chapterId)!;
+      this.gameChapterChats = this.selectedGame!.chats.filter(
+        (i) => i.chapterId === chapterId,
+      );
+      this.selectedChatId = chatId;
+      this.stepperIndex = this.chapters.findIndex((i) => i.id === chapterId);
+      this._getChat(gameId!, chapterId!, chatId!);
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+}

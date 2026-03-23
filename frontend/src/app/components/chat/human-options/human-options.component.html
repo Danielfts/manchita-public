@@ -1,0 +1,7 @@
+<div class="options-container">
+  @for (item of options().options; track $index) {
+  <button (click)="item.action()" class="btn btn-outline-primary">
+    {{ item.label }}
+  </button>
+  }
+</div>

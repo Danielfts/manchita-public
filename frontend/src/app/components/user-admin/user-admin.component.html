@@ -1,0 +1,130 @@
+<div class="user-admin-container">
+  <div class="header-section">
+    <div class="d-flex align-items-center gap-3">
+      <button
+        type="button"
+        class="btn btn-back"
+        routerLink="/menu"
+        title="Volver al menú"
+      >
+        <i class="bi bi-arrow-left"></i>
+      </button>
+      <h2 class="page-title mb-0">
+        <i class="bi bi-people-fill"></i> Administración de Usuarios
+      </h2>
+    </div>
+    <button
+      type="button"
+      class="btn btn-create"
+      (click)="openCreateUserModal()"
+    >
+      <i class="bi bi-person-plus-fill"></i> Crear Usuario
+    </button>
+  </div>
+
+  <div class="table-container">
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead>
+          <tr>
+            <th scope="col">Usuario LDAP</th>
+            <th scope="col">Nombre</th>
+            <th scope="col">Apellido</th>
+            <th scope="col">Email</th>
+            <th scope="col">Programa</th>
+            <th scope="col">Semestre</th>
+            <th scope="col">Rol</th>
+            <th scope="col" class="text-center">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (user of paginatedUsers(); track user.id) {
+            <tr>
+              <td>{{ user.ldapUsername }}</td>
+              <td>{{ user.givenName }}</td>
+              <td>{{ user.lastName }}</td>
+              <td>{{ user.email }}</td>
+              <td>{{ user.program }}</td>
+              <td>{{ user.semester }}</td>
+              <td>
+                <span class="badge" [ngClass]="getRoleBadgeClass(user.role)">
+                  {{ user.role }}
+                </span>
+              </td>
+              <td class="text-center">
+                @if (["ROOT", "ADMIN"].includes(currentUserRole() ?? "")) {
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-edit me-1"
+                    (click)="openEditUserModal(user)"
+                    title="Editar usuario"
+                  >
+                    <i class="bi bi-pencil-fill"></i>
+                  </button>
+                }
+                <button
+                  type="button"
+                  class="btn btn-sm btn-delete"
+                  (click)="deleteUser(user.id, user.ldapUsername)"
+                  title="Eliminar usuario"
+                >
+                  <i class="bi bi-trash-fill"></i>
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="8" class="text-center text-muted py-4">
+                No hay usuarios para mostrar
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="pagination-section">
+    <nav aria-label="Paginación de usuarios">
+      <ul class="pagination justify-content-center">
+        <li class="page-item" [class.disabled]="currentPage() === 1">
+          <a
+            class="page-link"
+            href="javascript:void(0)"
+            (click)="previousPage()"
+            [attr.tabindex]="currentPage() === 1 ? -1 : null"
+            [attr.aria-disabled]="currentPage() === 1"
+          >
+            <i class="bi bi-chevron-left"></i> Anterior
+          </a>
+        </li>
+        @for (pageNum of pageNumbers(); track pageNum) {
+          <li class="page-item" [class.active]="currentPage() === pageNum">
+            <a
+              class="page-link"
+              href="javascript:void(0)"
+              (click)="goToPage(pageNum)"
+            >
+              {{ pageNum }}
+            </a>
+          </li>
+        }
+        <li class="page-item" [class.disabled]="currentPage() === totalPages()">
+          <a
+            class="page-link"
+            href="javascript:void(0)"
+            (click)="nextPage()"
+            [attr.tabindex]="currentPage() === totalPages() ? -1 : null"
+            [attr.aria-disabled]="currentPage() === totalPages()"
+          >
+            Siguiente <i class="bi bi-chevron-right"></i>
+          </a>
+        </li>
+      </ul>
+    </nav>
+    <p class="text-center text-muted">
+      Mostrando {{ displayRange().start }} - {{ displayRange().end }} de
+      {{ totalUsers() }} usuarios
+    </p>
+  </div>
+</div>

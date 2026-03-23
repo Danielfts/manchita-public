@@ -1,0 +1,57 @@
+<div class="d-flex flex-row gap-1">
+  <button
+    aria-label="me gusta"
+    class="btn btn-sm"
+    (click)="handleReactionButtonPress(ReactionType.LIKE)"
+  >
+    <i class="bi" [class]="thumbsUpClasses()"></i>
+  </button>
+  <button
+    aria-label="no me gusta"
+    class="btn btn-sm"
+    (click)="handleReactionButtonPress(ReactionType.DISLIKE)"
+    [ngbPopover]="popContent"
+    placement="end"
+  >
+    <i class="bi" [class]="thumbsDownClasses()"></i>
+  </button>
+</div>
+
+<ng-template #popContent>
+  <button
+    class="btn btn-sm btn-primary"
+    (click)="openCommentsModal(modalContent)"
+  >
+    ¿Enviar comentarios?
+  </button>
+</ng-template>
+
+<ng-template #modalContent let-modal>
+  <div class="modal-header">Enviar comentarios</div>
+  <div class="modal-body">
+    <div class="mb-3">
+      <label for="text-area" class="form-label"
+        >¿Qué pudo ser mejor en esta respuesta?</label
+      >
+      <textarea
+        [formControl]="commentControl"
+        class="form-control"
+        id="text-area"
+        rows="3"
+        #textArea
+      ></textarea>
+    </div>
+  </div>
+  <div class="modal-footer">
+    <button
+      type="button"
+      class="btn btn-outline-secondary"
+      (click)="modal.dismiss('cancel click')"
+    >
+      Cancelar
+    </button>
+    <button type="button" class="btn btn-primary" (click)="modal.close()">
+      Enviar
+    </button>
+  </div>
+</ng-template>

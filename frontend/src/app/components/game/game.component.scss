@@ -1,0 +1,25 @@
+.game-container {
+  --mat-stepper-header-hover-state-layer-shape: 1rem;
+  --mat-stepper-header-focus-state-layer-shape: 1rem;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-height: 100vh;
+  position: sticky;
+  top: 0;
+}
+
+.mat-horizontal-stepper-header-container {
+  margin: 0rem 1rem;
+}
+
+.banner-chat {
+  flex-grow: 1;
+}
+
+.spinner-container {
+  display: flex;
+  flex-grow: 1;
+  justify-content: center;
+  align-items: center;
+}

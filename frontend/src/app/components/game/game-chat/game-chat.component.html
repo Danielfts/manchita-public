@@ -1,0 +1,127 @@
+<div class="container-fluid d-flex flex-column h-100">
+  <div
+    class="row"
+    style="min-height: 5rem; height: min-content; background-color: #ff6a00"
+  >
+    <div class="col-7 d-flex align-items-center">
+      <h1
+        class=""
+        style="
+          display: inline;
+          font-size: 1.75rem;
+          font-weight: 400;
+          font-family: Itim, sans-serif;
+          color: #ffffff;
+        "
+      >
+        @if (chapter()) {
+          Capítulo {{ chapter()!.index }}:
+          {{ chapter()!.title | titlecase }}
+        }
+      </h1>
+      @if (chapter()?.subtitle) {
+        <h2
+          style="
+            display: inline;
+            font-size: 1.25rem;
+            font-weight: 400;
+            font-family: Itim, sans-serif;
+            color: #ffffff;
+          "
+        >
+          - {{ chapter()!.subtitle | titlecase }}
+        </h2>
+      }
+    </div>
+    <div class="col-1 d-flex flex-column justify-content-center gap-1">
+      @if (isAdmin()) {
+        <button
+          class="btn btn-outline-dark btn-sm"
+          (click)="openChapterGraph()"
+          title="View chapter LangGraph"
+        >
+          <i class="bi bi-diagram-3"></i>
+        </button>
+      }
+    </div>
+    <div class="col-2 d-flex align-items-center justify-content-center">
+      <span
+        style="
+          font-family: Itim, sans-serif;
+          font-size: 1.25rem;
+          color: #ffffff;
+        "
+        title="Puntos obtenidos"
+      >
+        <i class="bi bi-star-fill" style="color: #ffd700"></i>
+        {{ points() }}
+      </span>
+    </div>
+    <div class="col-2 d-flex flex-column justify-content-center gap-1">
+      <div ngbDropdown>
+        <div ngbDropdownToggle class="btn btn-secondary" type="button">
+          Intento - {{ attemptNumber() }}
+        </div>
+        <ul ngbDropdownMenu>
+          @for (
+            item of sortedChapterChats() || [];
+            track item.id;
+            let i = $index
+          ) {
+            <button ngbDropdownItem (click)="navigateToChatId()(item.id)">
+              Intento - {{ i + 1 }}
+            </button>
+          }
+          <button ngbDropdownItem (click)="createChat()()">
+            <i class="bi bi-plus-square"></i> Nuevo Intento
+          </button>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div
+    class="row flex-grow-1 overflow-y-hidden"
+    style="height: 0; min-height: 0"
+  >
+    <div
+      class="col-3 ps-0"
+      style="overflow: hidden; height: 100%; position: relative"
+    >
+      <img
+        [src]="
+          'assets/landscapes/' + chapter()?.image || 'assets/landscape01.png'
+        "
+        alt="banner del capítulo"
+        style="object-fit: cover; height: 100%; width: 100%; display: block"
+      />
+      <div
+        style="
+          position: absolute;
+          top: 50%;
+          left: 50%;
+          transform: translate(-50%, -50%);
+          z-index: 10;
+          pointer-events: none;
+        "
+      >
+        <img
+          [src]="manchitaGif()"
+          alt="Manchita character"
+          style="max-width: 200px; max-height: 200px; display: block"
+        />
+      </div>
+    </div>
+    <div class="col-9 ps-0" style="max-height: 100%">
+      <app-chat
+        [chatId]="selectedGameChat()?.id || null"
+        [messages]="messages()"
+        [allowSubmit]="allowSubmit()"
+        [handleReaction]="undefined"
+        [handleComment]="undefined"
+        [handlePromptSend]="handlePromptSend"
+        [mode]="mode()"
+        [(promptModel)]="promptSignal"
+      ></app-chat>
+    </div>
+  </div>
+</div>

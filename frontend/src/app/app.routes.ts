@@ -1,0 +1,69 @@
+import { Routes } from '@angular/router';
+import { LoginComponent } from './views/login/login.component';
+import { MainViewComponent } from './views/main-view/main-view.component';
+import { SelectAssistantComponent } from './views/select-assistant/select-assistant.component';
+import { CreditsComponent } from './components/credits/credits.component';
+import { ProfileComponent } from './components/profile/profile.component';
+import { authGuard } from './guards/auth.guard';
+import { NewGameComponent } from './components/new-game/new-game.component';
+import { gameGuard } from './guards/game.guard';
+import { GameComponent } from './components/game/game.component';
+import { QnaComponent } from './components/qna/qna.component';
+import { UserAdminComponent } from './components/user-admin/user-admin.component';
+import { JournalListComponent } from './components/journal-list/journal-list.component';
+import { JournalDetailComponent } from './components/journal-list/journal-detail/journal-detail.component';
+
+export const routes: Routes = [
+  {
+    path: '',
+    canActivateChild: [authGuard],
+    children: [
+      {
+        path: 'login',
+        component: LoginComponent,
+      },
+      {
+        path: 'credits',
+        component: CreditsComponent,
+      },
+      { path: 'menu', component: SelectAssistantComponent },
+      { path: 'user-admin', component: UserAdminComponent },
+      { path: 'profile', component: ProfileComponent },
+      { path: 'journal', component: JournalListComponent },
+      { path: 'journal/:gameId', component: JournalDetailComponent },
+      {
+        path: 'home',
+        component: MainViewComponent,
+        children: [{ path: 'chat/:chatId', component: QnaComponent }],
+      },
+      {
+        path: 'story/:storyId/game',
+        component: MainViewComponent,
+        children: [
+          {
+            path: '',
+            component: NewGameComponent,
+            pathMatch: 'full',
+            canActivate: [gameGuard],
+          },
+          { path: 'new', component: NewGameComponent, pathMatch: 'full' },
+          { path: ':gameId', component: GameComponent, pathMatch: 'full' },
+          {
+            path: ':gameId/chapter/:chapterId/chat/:chatId',
+            component: GameComponent,
+            pathMatch: 'full',
+          },
+        ],
+      },
+      {
+        path: '',
+        pathMatch: 'full',
+        redirectTo: 'login',
+      },
+    ],
+  },
+  {
+    path: '**',
+    redirectTo: 'login',
+  },
+];

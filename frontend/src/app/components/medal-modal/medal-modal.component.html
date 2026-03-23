@@ -1,0 +1,51 @@
+<div class="modal-body medal-modal-body text-center">
+  <button
+    type="button"
+    class="btn-close medal-close"
+    aria-label="Cerrar"
+    (click)="activeModal.dismiss()"
+  ></button>
+
+  @if (medal) {
+    <div class="medal-glow-wrapper">
+      <img
+        [src]="'assets/medals/' + medal.icon"
+        [alt]="medal.name"
+        class="medal-img"
+      />
+    </div>
+
+    <h2 class="medal-title">¡Capítulo completado!</h2>
+    <p class="medal-subtitle">¡Nueva insignia obtenida!</p>
+    <p class="medal-name">{{ medal.name }}</p>
+  } @else if (pointsGained > 0) {
+    <div class="points-glow-wrapper">
+      <i class="bi bi-star-fill points-hero-icon"></i>
+    </div>
+
+    <h2 class="medal-title">¡Capítulo completado!</h2>
+    <p class="medal-subtitle">¡Has ganado Mofids!</p>
+  } @else {
+    <div class="points-glow-wrapper">
+      <i class="bi bi-check-circle-fill points-hero-icon"></i>
+    </div>
+
+    <h2 class="medal-title">¡Capítulo completado!</h2>
+    <p class="medal-subtitle">¡Felicidades por tu progreso!</p>
+  }
+
+  @if (pointsGained > 0) {
+    <div class="medal-points">
+      <i class="bi bi-star-fill"></i>
+      +{{ pointsGained | number }} Mofids
+    </div>
+  }
+
+  <button
+    type="button"
+    class="btn medal-btn"
+    (click)="activeModal.close('accept')"
+  >
+    ¡Genial!
+  </button>
+</div>

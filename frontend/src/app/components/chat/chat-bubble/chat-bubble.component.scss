@@ -1,0 +1,42 @@
+:host {
+  display: contents;
+}
+
+.chat-bubble {
+  background-color: azure;
+  border-radius: 8px;
+  padding: 10px 20px;
+  width: max-content;
+  max-width: 60%;
+  margin-bottom: 1rem;
+  // these styles will not work on innerHtml. Global styles are needed.
+  > *:last-child {
+    margin-bottom: 0px !important;
+  }
+}
+
+.human-message {
+  align-self: flex-end;
+}
+
+.ai-message {
+  align-self: flex-start;
+  margin-bottom: 0.3rem;
+}
+
+.ai-chat {
+  background-color: #f9d6e8;
+}
+
+.ai-game {
+  background-color: #d4ebff;
+}
+
+.ai-pro {
+  background-color: #d0f0dc;
+}
+
+.tool-message,
+.title-message {
+  display: none;
+}

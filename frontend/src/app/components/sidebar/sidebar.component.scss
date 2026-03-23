@@ -1,0 +1,92 @@
+:host {
+  display: contents;
+}
+.sidebar {
+  display: flex;
+  flex-grow: 1;
+  flex-direction: column;
+  background-color: #083ba9;
+  max-width: 100%;
+}
+
+.logo-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background-color: #ade6ff;
+  min-height: 10rem;
+  .logo {
+    width: 90%;
+    max-width: 10rem;
+  }
+}
+
+.sidebar-content {
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  hr {
+    margin: 1rem 0px;
+  }
+}
+
+.block-link {
+  text-decoration: none;
+  color: white;
+  font-weight: bold;
+  display: block;
+}
+
+#profile-section {
+  .profile-icon {
+    width: 90%;
+    max-width: 4rem;
+    margin-right: 1rem;
+  }
+  .given-name {
+    font-size: 16px;
+    font-weight: bold;
+    margin: 0;
+  }
+
+  .user-points {
+    margin: 0;
+  }
+}
+
+#options-section {
+  margin-top: auto;
+}
+
+.nav-link:hover {
+  background-color: #d2f4ea;
+  color: black !important;
+}
+
+.profile-pic-col {
+  display: flex;
+  align-items: center;
+}
+
+.new-chat:hover {
+  background-color: #d2f4ea !important;
+  color: black !important;
+}
+
+.chat-context-menu {
+  position: absolute;
+  right: 1rem;
+}
+
+.chat-title {
+  display: inline-block;
+  max-width: 90%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// Prevent ngbDropdownToggle from adding default dropdown styling
+::ng-deep .nav-link.dropdown-toggle::after {
+  display: none !important;
+}

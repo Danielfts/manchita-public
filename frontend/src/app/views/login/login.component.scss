@@ -1,0 +1,45 @@
+.login-main {
+  border: 16px solid #083ba9;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.login-row {
+  flex-grow: 1;
+}
+
+.logo-column {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+.login-form-column {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background-color: #ade6ff;
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  width: 90%;
+  max-width: 20rem;
+}
+
+.logo-grafigia {
+  width: 100%;
+  max-width: 20rem;
+}
+
+.manchita {
+  max-width: 15rem;
+}
+
+.login-button {
+  margin-top: 8px;
+}

@@ -1,0 +1,194 @@
+:host {
+  display: flex;
+  height: 100%;
+  width: 100%;
+  font-family: "Poppins", sans-serif;
+}
+
+// ── Sidebar (identical to profile) ────────────────────────────
+.journal-sidebar {
+  width: 3.5rem;
+  background-color: #345ba6;
+  padding: 1rem 0;
+  gap: 1rem;
+}
+
+.btn-back {
+  background-color: transparent;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  border-radius: 0.375rem;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  flex-shrink: 0;
+
+  i {
+    font-size: 1.1rem;
+    line-height: 1;
+  }
+
+  &:hover {
+    background-color: #ffffff;
+    color: #345ba6;
+  }
+}
+
+// ── Main page area ────────────────────────────────────────────
+.journal-page {
+  flex: 1;
+  min-width: 0;
+  padding: 2rem;
+  background-color: #f2f2f2;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  overflow-y: auto;
+}
+
+.page-title {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #1d1d1d;
+  margin: 0;
+}
+
+.page-subtitle {
+  font-size: 0.95rem;
+  color: #828282;
+  margin: 0 0 0.5rem;
+}
+
+// ── Loading & empty states ────────────────────────────────────
+.loading-state,
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 3rem 1rem;
+  color: #828282;
+  font-size: 1rem;
+}
+
+.loading-icon {
+  font-size: 2rem;
+  animation: spin 1.2s linear infinite;
+}
+
+.empty-icon {
+  font-size: 2.5rem;
+  color: #bdbdbd;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+// ── Card grid ─────────────────────────────────────────────────
+.games-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1.25rem;
+}
+
+// ── Individual game card ──────────────────────────────────────
+.game-card {
+  background-color: #ffffff;
+  border-radius: 1rem;
+  box-shadow: 0 2px 8px rgba(51, 51, 51, 0.1);
+  display: flex;
+  flex-direction: column;
+  text-decoration: none;
+  color: inherit;
+  overflow: hidden;
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s;
+  cursor: pointer;
+
+  &:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 16px rgba(51, 51, 51, 0.15);
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+}
+
+.game-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: #345ba6;
+  padding: 0.75rem 1rem;
+}
+
+.card-icon {
+  font-size: 1.4rem;
+  color: #ffffff;
+}
+
+.game-story-badge {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #345ba6;
+  background-color: #ade6ff;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+}
+
+.game-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1rem;
+  flex: 1;
+}
+
+.game-name {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #1d1d1d;
+  margin: 0;
+  word-break: break-word;
+}
+
+.game-chapters {
+  font-size: 0.85rem;
+  color: #4f4f4f;
+}
+
+.game-date {
+  font-size: 0.8rem;
+  color: #828282;
+  margin-top: auto;
+}
+
+.game-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 1rem;
+  border-top: 1px solid #f2f2f2;
+}
+
+.view-label {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #469fea;
+}
+
+.game-card-footer i {
+  color: #469fea;
+  font-size: 0.9rem;
+}

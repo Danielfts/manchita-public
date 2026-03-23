@@ -1,0 +1,86 @@
+<main class="container-fluid">
+  <div class="row flex-grow-1">
+    <div class="col-lg-4 logo-row">
+      <img
+        role="button"
+        src="assets/logo-grafigia.png"
+        alt="logo grafiguía"
+        class="logo-grafiguia"
+      />
+      <p>Bienvenido Usuario</p>
+      <div class="d-flex gap-2">
+        <button
+          type="button"
+          class="btn btn-outline-primary"
+          [routerLink]="['/', 'profile']"
+        >
+          <i class="bi bi-person"></i> Ver perfil
+        </button>
+        @if (profile()?.role === "ROOT") {
+          <button
+            type="button"
+            class="btn btn-outline-danger"
+            [routerLink]="['/', 'user-admin']"
+          >
+            <i class="bi bi-people"></i> Administrar Usuarios
+          </button>
+        }
+        <button class="btn btn-outline-secondary" (click)="logout()">
+          <i class="bi bi-box-arrow-left"></i>
+          Cerrar sesión
+        </button>
+      </div>
+    </div>
+    <div class="col-lg-8">
+      <div class="row row-cols-1 row-cols-md-3 h-100 align-content-center p-4">
+        <div class="col">
+          <img
+            role="button"
+            src="assets/manchita-buttons/responde.png"
+            alt="manchita"
+            class="menu-option-img"
+            [routerLink]="'/home/chat/new'"
+          />
+          <p>
+            Establece conversaciones con el asistente virtual Manchita para
+            avanzar en tu trabajo de grado
+          </p>
+        </div>
+        <div class="col">
+          <img
+            role="button"
+            src="assets/manchita-buttons/guia.png"
+            alt="manchita"
+            class="menu-option-img"
+            [routerLink]="'/story/1/game'"
+          />
+          <p>Gamificación para construir un anteproyecto de trabajo de grado</p>
+        </div>
+        <div class="col">
+          <img
+            role="button"
+            src="assets/manchita-buttons/explora.png"
+            alt="manchita"
+            class="menu-option-img"
+            [routerLink]="'/story/2/game'"
+          />
+          <p>
+            Gamificación para construir objetivos y pregunta problema de tu
+            trabajo de grado (requiere 150 mofids)
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+<footer>
+  <p class="text-center mb-0">
+    <small
+      >Grafiguía y Manchita. Instituto Departamental de Bellas Artes -
+      Universidad de los Andes</small
+    >
+    <button type="button" class="btn btn-info ms-2" [routerLink]="'/credits'">
+      Créditos
+    </button>
+  </p>
+</footer>

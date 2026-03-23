@@ -1,0 +1,46 @@
+<div class="game-container">
+  @if (chapters.length > 0 && stepperIndex !== null && selectedGame) {
+    <mat-stepper
+      labelPosition="bottom"
+      [selectedIndex]="stepperIndex"
+      (selectedIndexChange)="onIndexChange($event)"
+      [linear]="true"
+    >
+      @for (item of chapters; track item.id) {
+        <mat-step
+          [label]="getStepperLabel(item) | titlecase"
+          [completed]="getStepIsCompleted(item)"
+        >
+        </mat-step>
+      }
+      <!-- Icon overrides. -->
+      <ng-template matStepperIcon="edit">
+        <mat-icon>location_on</mat-icon>
+      </ng-template>
+    </mat-stepper>
+  }
+  @if (gameChapterChats && selectedChapter && selectedChatId) {
+    <app-game-chat
+      class="banner-chat"
+      [chapterChats]="gameChapterChats"
+      [chapter]="selectedChapter"
+      [selectedGameChat]="selectedChat"
+      [createChat]="createChatInChapter"
+      [navigateToChatId]="navigateToChat"
+      [points]="selectedGame!.points"
+      [mode]="selectedStoryId === '2' ? 'pro' : 'game'"
+      (chapterCompleted)="onChapterCompleted()"
+    ></app-game-chat>
+  } @else {
+    <div class="spinner-container">
+      <mat-spinner></mat-spinner>
+      @if (!gameChapterChats) {
+        <p>Loading chapters and chats</p>
+      } @else if (!selectedChapter) {
+        <p>Loading selected chapter</p>
+      } @else {
+        <p>Loading selected chat</p>
+      }
+    </div>
+  }
+</div>

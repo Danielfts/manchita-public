@@ -1,0 +1,110 @@
+<div class="sidebar">
+  <div class="logo-container">
+    <img
+      role="button"
+      [routerLink]="'/menu'"
+      src="assets/logo-grafigia.png"
+      alt="logo grafigía"
+      class="logo"
+    />
+  </div>
+  <div class="sidebar-content text-white">
+    <button
+      (click)="getCreateAction()()"
+      class="btn text-white bg-transparent new-chat"
+    >
+      <i class="bi bi-pencil-square"></i> {{ newButtonLabel() }}
+    </button>
+    <hr />
+    <div id="chats-section" class="chats-section">
+      <ul class="nav nav-pills flex-column mb-auto overflow-visible">
+        @for (item of navData()(); track item; let i = $index) {
+          <li
+            class="nav-item"
+            style="max-width: 100%"
+            ngbDropdown
+            placement="end-top"
+            #dropdown="ngbDropdown"
+          >
+            <a
+              ngbDropdownAnchor
+              class="nav-link text-white position-relative"
+              routerLinkActive="active"
+              [routerLink]="getNavigationRoute(item.id)"
+            >
+              <span class="chat-title">
+                {{ getFormattedChatName(item) | titlecase }}
+              </span>
+              <span
+                [id]="'dropdowntrigger' + i"
+                class="chat-context-menu"
+                (click)="
+                  $event.stopPropagation();
+                  $event.preventDefault();
+                  dropdown.toggle()
+                "
+                ><i class="bi bi-three-dots"></i
+              ></span>
+            </a>
+            <div ngbDropdownMenu>
+              <button
+                ngbDropdownItem
+                class="text-danger"
+                (click)="deleteAction(item.id)"
+              >
+                <i class="bi bi-trash"></i>Eliminar
+              </button>
+              <button
+                ngbDropdownItem
+                class="text-black"
+                (click)="renameAction(item.id, item.name)"
+              >
+                <i class="bi bi-pencil"></i>Editar
+              </button>
+              @if (["game", "pro"].includes(mode() ?? "")) {
+                <button
+                  ngbDropdownItem
+                  class="text-black"
+                  (click)="goToJournal(item.id)"
+                >
+                  <i class="bi bi-journal-text"></i>Bitácora
+                </button>
+              }
+              @if (
+                ["ROOT", "ADMIN"].includes(role() ?? "") &&
+                ["game", "pro"].includes(mode() ?? "")
+              ) {
+                <button
+                  ngbDropdownItem
+                  class="text-black"
+                  (click)="unlockGame(item.id)"
+                >
+                  <i class="bi bi-unlock"></i>Desbloquear
+                </button>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    </div>
+
+    <div style="margin-top: auto"></div>
+    <hr />
+    <div class="container-fluid">
+      <div id="profile-section" class="row">
+        <div class="col-12 col-lg-6 profile-pic-col">
+          <img
+            role="button"
+            [routerLink]="['/', 'profile']"
+            [src]="userProfilePictureUrl || 'assets/avatars/Variant1.png'"
+            alt="profile"
+            class="profile-icon col p-0"
+          />
+        </div>
+        <div class="col-12 col-lg-6">
+          <p class="given-name">{{ userName() | titlecase }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

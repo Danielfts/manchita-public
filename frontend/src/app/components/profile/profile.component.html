@@ -1,0 +1,222 @@
+<div class="d-flex h-100 w-100">
+  <!-- Sidebar -->
+  <aside
+    class="profile-sidebar d-flex flex-column align-items-center flex-shrink-0"
+  >
+    <button
+      type="button"
+      class="btn btn-back"
+      routerLink="/menu"
+      title="Volver al menú"
+    >
+      <i class="bi bi-arrow-left"></i>
+    </button>
+  </aside>
+
+  <!-- Main content -->
+  <div class="profile-page">
+    @if (profile()!) {
+      <div class="profile-columns">
+        <!-- ── Left column ─────────────────────────────────────── -->
+        <div class="profile-left">
+          <!-- Profile Card -->
+          <div class="profile-card d-flex align-items-center gap-4 p-4">
+            <!-- Left: Avatar + Name -->
+            <div
+              class="avatar-section d-flex flex-column align-items-center flex-shrink-0"
+            >
+              <div class="avatar-circle">
+                <img
+                  [src]="profile()?.imageUrl || 'assets/avatars/Variant1.png'"
+                  alt="profile"
+                  class="avatar-img"
+                />
+              </div>
+              <span class="user-name">
+                {{ profile()!.givenName }} {{ profile()!.lastName }}
+              </span>
+            </div>
+
+            <!-- Right: Info panel -->
+            <div class="info-panel d-flex flex-column flex-grow-1">
+              <div class="info-item">
+                <span class="info-label">Correo</span>
+                <span class="info-value">{{ profile()!.email }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">Carrera</span>
+                <span class="info-value">{{ profile()!.program }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">Semestre</span>
+                <span class="info-value"
+                  >{{ profile()!.semester }} semestre</span
+                >
+              </div>
+              <div class="info-item">
+                <span class="info-label">Cantidad de conversaciones</span>
+                <span class="info-value"
+                  >{{ profile()!.aiInteractions }} conversaciones
+                  realizadas</span
+                >
+              </div>
+              <div class="info-item">
+                <span class="info-label">Mofids</span>
+                <span class="info-value">
+                  {{ profile()!.points | number }} Mofids obtenidos
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bitácoras card -->
+          <div
+            class="bitacoras-card d-flex align-items-center gap-3 p-3"
+            routerLink="/journal"
+            role="button"
+            title="Ver bitácoras"
+          >
+            <i class="bi bi-journal-bookmark bitacoras-icon"></i>
+            <div class="bitacoras-content">
+              <div class="bitacoras-title">Bitácoras</div>
+              <div class="bitacoras-sub">Registros de exploración</div>
+            </div>
+            <i class="bi bi-chevron-right ms-auto bitacoras-chevron"></i>
+          </div>
+
+          <!-- Insignias section -->
+          <div class="insignias-card">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+              <h3 class="section-title mb-0">Insignias obtenidas</h3>
+              @if (isAdminOrRoot()) {
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-danger"
+                  (click)="clearMedals()"
+                  title="Limpiar insignias"
+                >
+                  <i class="bi bi-trash"></i> Limpiar insignias
+                </button>
+              }
+            </div>
+            <div
+              class="row row-cols-2 row-cols-sm-3 row-cols-md-4 row-cols-lg-5 g-3"
+            >
+              @for (medal of profile()!.medals; track medal.icon) {
+                <div class="col text-center">
+                  <img
+                    [src]="'assets/medals/' + medal.icon"
+                    [alt]="medal.name"
+                    class="insignia-img mb-1"
+                  />
+                  <p class="insignia-name mb-0">{{ medal.name }}</p>
+                </div>
+              }
+            </div>
+          </div>
+
+          @if (latestMedal()) {
+            <div class="insignias-card">
+              <h3 class="section-title">Última insignia obtenida</h3>
+              <div class="d-flex flex-column align-items-center gap-2 py-2">
+                <img
+                  [src]="'assets/medals/' + latestMedal()!.icon"
+                  [alt]="latestMedal()!.name"
+                  class="main-insignia"
+                />
+                <span class="insignia-main-name">{{
+                  latestMedal()!.name
+                }}</span>
+                <span class="insignia-date">{{
+                  latestMedal()!.dateAcquired.toLocaleDateString("es-CO")
+                }}</span>
+              </div>
+            </div>
+          }
+        </div>
+
+        <!-- ── Right column: Rankings ──────────────────────────── -->
+        <div class="profile-right">
+          <div class="rankings-card">
+            <div class="rankings-header">
+              <i class="bi bi-trophy-fill rankings-trophy-icon"></i>
+              <h3 class="section-title mb-0">Tabla de clasificación</h3>
+            </div>
+
+            <div class="rankings-table-wrapper">
+              <table class="rankings-table w-100">
+                <thead>
+                  <tr>
+                    <th class="col-position">#</th>
+                    <th class="col-name">Estudiante</th>
+                    <th class="col-medal">Última medalla</th>
+                    <th class="col-points">Mofids</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (entry of rankings(); track entry.position) {
+                    <tr [class.ranking-row-current]="entry.isCurrentUser">
+                      <td class="col-position">
+                        @if (entry.position === 1) {
+                          <span class="position-badge gold">🥇</span>
+                        } @else if (entry.position === 2) {
+                          <span class="position-badge silver">🥈</span>
+                        } @else if (entry.position === 3) {
+                          <span class="position-badge bronze">🥉</span>
+                        } @else {
+                          <span class="position-number">{{
+                            entry.position
+                          }}</span>
+                        }
+                      </td>
+                      <td class="col-name">
+                        <span class="ranking-name">{{ entry.name }}</span>
+                        @if (entry.isCurrentUser) {
+                          <span class="current-user-badge">Tú</span>
+                        }
+                      </td>
+                      <td class="col-medal">
+                        @if (entry.bestMedal) {
+                          <div class="medal-cell">
+                            <img
+                              [src]="'assets/medals/' + entry.bestMedal.icon"
+                              [alt]="entry.bestMedal.name"
+                              class="medal-mini-icon"
+                            />
+                            <span class="medal-mini-name">{{
+                              entry.bestMedal.name
+                            }}</span>
+                          </div>
+                        } @else {
+                          <span class="no-medal">—</span>
+                        }
+                      </td>
+                      <td class="col-points">
+                        <span class="points-value">{{
+                          entry.points | number
+                        }}</span>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    } @else {
+      <div
+        class="d-flex justify-content-center align-items-center"
+        style="min-height: 50vh"
+      >
+        <div
+          class="spinner-border"
+          style="width: 6rem; height: 6rem; color: #469fea"
+          role="status"
+        >
+          <span class="visually-hidden">Cargando...</span>
+        </div>
+      </div>
+    }
+  </div>
+</div>

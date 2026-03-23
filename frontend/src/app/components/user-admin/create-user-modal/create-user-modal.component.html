@@ -1,0 +1,247 @@
+<div class="modal-header">
+  <h5 class="modal-title">
+    <i class="bi bi-person-plus-fill"></i> Crear Nuevo Usuario
+  </h5>
+  <button
+    type="button"
+    class="btn-close"
+    aria-label="Close"
+    (click)="onCancel()"
+  ></button>
+</div>
+
+<form [formGroup]="createUserForm" (ngSubmit)="onSubmit()">
+  <div class="modal-body">
+    @if (errorMessage) {
+      <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-triangle-fill"></i> {{ errorMessage }}
+        <button
+          type="button"
+          class="btn-close"
+          (click)="errorMessage = ''"
+        ></button>
+      </div>
+    }
+
+    <div class="row">
+      <!-- LDAP Username -->
+      <div class="col-md-6 mb-3">
+        <label for="ldapUsername" class="form-label">
+          Usuario LDAP <span class="text-danger">*</span>
+        </label>
+        <input
+          type="text"
+          class="form-control"
+          id="ldapUsername"
+          formControlName="ldapUsername"
+          [class.is-invalid]="
+            f['ldapUsername'].invalid && f['ldapUsername'].touched
+          "
+        />
+        @if (f["ldapUsername"].invalid && f["ldapUsername"].touched) {
+          <div class="invalid-feedback">
+            @if (f["ldapUsername"].errors?.["required"]) {
+              El usuario LDAP es requerido.
+            }
+            @if (f["ldapUsername"].errors?.["minlength"]) {
+              Mínimo 3 caracteres.
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Role -->
+      <div class="col-md-6 mb-3">
+        <label for="role" class="form-label">Rol</label>
+        <select class="form-select" id="role" formControlName="role">
+          @for (role of roles; track role.value) {
+            <option [value]="role.value">{{ role.label }}</option>
+          }
+        </select>
+      </div>
+
+      <!-- First Name -->
+      <div class="col-md-6 mb-3">
+        <label for="givenName" class="form-label">
+          Nombre <span class="text-danger">*</span>
+        </label>
+        <input
+          type="text"
+          class="form-control"
+          id="givenName"
+          formControlName="givenName"
+          [class.is-invalid]="f['givenName'].invalid && f['givenName'].touched"
+        />
+        @if (f["givenName"].invalid && f["givenName"].touched) {
+          <div class="invalid-feedback">El nombre es requerido.</div>
+        }
+      </div>
+
+      <!-- Last Name -->
+      <div class="col-md-6 mb-3">
+        <label for="lastName" class="form-label">
+          Apellido <span class="text-danger">*</span>
+        </label>
+        <input
+          type="text"
+          class="form-control"
+          id="lastName"
+          formControlName="lastName"
+          [class.is-invalid]="f['lastName'].invalid && f['lastName'].touched"
+        />
+        @if (f["lastName"].invalid && f["lastName"].touched) {
+          <div class="invalid-feedback">El apellido es requerido.</div>
+        }
+      </div>
+
+      <!-- Email -->
+      <div class="col-12 mb-3">
+        <label for="email" class="form-label">
+          Email <span class="text-danger">*</span>
+        </label>
+        <input
+          type="email"
+          class="form-control"
+          id="email"
+          formControlName="email"
+          [class.is-invalid]="f['email'].invalid && f['email'].touched"
+        />
+        @if (f["email"].invalid && f["email"].touched) {
+          <div class="invalid-feedback">
+            @if (f["email"].errors?.["required"]) {
+              El email es requerido.
+            }
+            @if (f["email"].errors?.["email"]) {
+              Ingrese un email válido.
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Program -->
+      <div class="col-md-8 mb-3">
+        <label for="program" class="form-label">
+          Programa <span class="text-danger">*</span>
+        </label>
+        <input
+          type="text"
+          class="form-control"
+          id="program"
+          formControlName="program"
+          [class.is-invalid]="f['program'].invalid && f['program'].touched"
+        />
+        @if (f["program"].invalid && f["program"].touched) {
+          <div class="invalid-feedback">El programa es requerido.</div>
+        }
+      </div>
+
+      <!-- Semester -->
+      <div class="col-md-4 mb-3">
+        <label for="semester" class="form-label">
+          Semestre <span class="text-danger">*</span>
+        </label>
+        <input
+          type="number"
+          class="form-control"
+          id="semester"
+          formControlName="semester"
+          min="1"
+          max="20"
+          [class.is-invalid]="f['semester'].invalid && f['semester'].touched"
+        />
+        @if (f["semester"].invalid && f["semester"].touched) {
+          <div class="invalid-feedback">
+            @if (f["semester"].errors?.["required"]) {
+              El semestre es requerido.
+            }
+            @if (f["semester"].errors?.["min"]) {
+              Mínimo 1.
+            }
+            @if (f["semester"].errors?.["max"]) {
+              Máximo 20.
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Password -->
+      <div class="col-12 mb-3">
+        <label for="password" class="form-label">
+          Contraseña <span class="text-danger">*</span>
+        </label>
+        <div
+          class="input-group"
+          [class.has-validation]="
+            f['password'].invalid && f['password'].touched
+          "
+        >
+          <input
+            [type]="showPassword ? 'text' : 'password'"
+            class="form-control"
+            id="password"
+            formControlName="password"
+            [class.is-invalid]="f['password'].invalid && f['password'].touched"
+          />
+          <button
+            type="button"
+            class="btn btn-outline-secondary"
+            (click)="showPassword = !showPassword"
+            [attr.aria-label]="
+              showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'
+            "
+          >
+            <i [class]="showPassword ? 'bi bi-eye-slash' : 'bi bi-eye'"></i>
+          </button>
+          <button
+            type="button"
+            class="btn btn-outline-secondary"
+            (click)="generatePassword()"
+            aria-label="Generar contraseña"
+            title="Generar contraseña"
+          >
+            <i class="bi bi-stars"></i>
+          </button>
+          @if (f["password"].invalid && f["password"].touched) {
+            <div class="invalid-feedback">
+              @if (f["password"].errors?.["required"]) {
+                <div>La contraseña es requerida.</div>
+              }
+              @if (f["password"].errors?.["minlength"]) {
+                <div>La contraseña debe tener al menos 8 caracteres.</div>
+              }
+              @if (f["password"].errors?.["pattern"]) {
+                <div>
+                  La contraseña debe incluir mayúsculas, minúsculas, números y
+                  caracteres especiales ({{ "@$!%*?&#" }}).
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-footer">
+    <button
+      type="button"
+      class="btn btn-secondary"
+      (click)="onCancel()"
+      [disabled]="isSubmitting"
+    >
+      <i class="bi bi-x-circle"></i> Cancelar
+    </button>
+    <button
+      type="submit"
+      class="btn btn-primary"
+      [disabled]="isSubmitting || createUserForm.invalid"
+    >
+      @if (isSubmitting) {
+        <span class="spinner-border spinner-border-sm me-2"></span>
+        Creando...
+      } @else {
+        <i class="bi bi-check-circle"></i> Crear Usuario
+      }
+    </button>
+  </div>
+</form>

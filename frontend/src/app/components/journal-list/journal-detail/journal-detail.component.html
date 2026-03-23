@@ -1,0 +1,377 @@
+<div class="d-flex h-100 w-100">
+  <!-- Sidebar -->
+  <aside
+    class="detail-sidebar d-flex flex-column align-items-center flex-shrink-0"
+  >
+    <button
+      type="button"
+      class="btn btn-back"
+      routerLink="/journal"
+      title="Volver a bitácoras"
+    >
+      <i class="bi bi-arrow-left"></i>
+    </button>
+    <button
+      type="button"
+      class="btn btn-back"
+      [routerLink]="['/story', storyId, 'game', gameId]"
+      title="Ir al juego"
+    >
+      <i class="bi bi-controller"></i>
+    </button>
+  </aside>
+
+  <!-- Main content -->
+  <div class="detail-page">
+    <h1 class="page-title">
+      <i class="bi bi-journal-bookmark me-2"></i>Bitácora del Explorador
+    </h1>
+    <p class="page-subtitle">
+      Sistema Grafiguía — Programa de Diseño Gráfico, Instituto Departamental de
+      Bellas Artes
+    </p>
+
+    <form [formGroup]="journalForm" class="journal-form">
+      <!-- ── Datos del Estudiante ──────────────────────────── -->
+      <section class="form-section">
+        <h2 class="section-title">
+          <i class="bi bi-person-badge me-2"></i>Datos del Estudiante
+        </h2>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label" for="studentName"
+              >Nombre del estudiante</label
+            >
+            <input
+              id="studentName"
+              type="text"
+              class="form-control"
+              formControlName="studentName"
+              readonly
+            />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="studentCode">Código</label>
+            <input
+              id="studentCode"
+              type="text"
+              class="form-control"
+              formControlName="studentCode"
+              readonly
+            />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="semesterSubject"
+              >Semestre / Asignatura</label
+            >
+            <input
+              id="semesterSubject"
+              type="text"
+              class="form-control"
+              formControlName="semesterSubject"
+              readonly
+            />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="explorerRole"
+              >Rol de explorador</label
+            >
+            <input
+              id="explorerRole"
+              type="text"
+              class="form-control"
+              formControlName="explorerRole"
+              placeholder="Analítico / Creativo / Narrativo"
+              readonly
+            />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="startDate">Fecha de inicio</label>
+            <input
+              id="startDate"
+              type="text"
+              class="form-control"
+              formControlName="startDate"
+              readonly
+            />
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Propósito del Viaje ───────────────────────────── -->
+      <section class="form-section">
+        <h2 class="section-title">
+          <i class="bi bi-compass me-2"></i>Propósito del Viaje (Intención del
+          Proyecto)
+        </h2>
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label" for="projectPurpose"
+              >Motivación personal y propósito general del trabajo de
+              grado</label
+            >
+            <textarea
+              id="projectPurpose"
+              class="form-control"
+              formControlName="projectPurpose"
+              rows="4"
+              readonly
+            ></textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Mapa de Ruta Inicial ──────────────────────────── -->
+      <section class="form-section">
+        <h2 class="section-title">
+          <i class="bi bi-map me-2"></i>Mapa de Ruta Inicial
+        </h2>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label" for="selectedModality"
+              >Modalidad seleccionada</label
+            >
+            <input
+              id="selectedModality"
+              type="text"
+              class="form-control"
+              formControlName="selectedModality"
+              readonly
+            />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="tentativeTopic"
+              >Tema tentativo</label
+            >
+            <input
+              id="tentativeTopic"
+              type="text"
+              class="form-control"
+              formControlName="tentativeTopic"
+              readonly
+            />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="keywords">Palabras clave</label>
+            <input
+              id="keywords"
+              type="text"
+              class="form-control"
+              formControlName="keywords"
+              readonly
+            />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="personalStrengths"
+              >Fortalezas personales</label
+            >
+            <input
+              id="personalStrengths"
+              type="text"
+              class="form-control"
+              formControlName="personalStrengths"
+              readonly
+            />
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Registros de Avance por Capítulos ─────────────── -->
+      <section class="form-section">
+        <h2 class="section-title">
+          <i class="bi bi-list-check me-2"></i>Registros de Avance por Capítulos
+        </h2>
+
+        @if (journalEntries.length === 0) {
+          <p class="empty-journal">
+            <i class="bi bi-hourglass me-2"></i>Aún no hay entradas de
+            bitácora registradas para este juego.
+          </p>
+        } @else {
+          <div class="chapter-entries">
+            @for (entry of journalEntries; track entry.chapter) {
+              <div class="chapter-entry">
+                <h3 class="chapter-entry-title">
+                  <span class="chapter-badge">Cap. {{ entry.chapter }}</span>
+                  {{ entry.chapterTitle }}
+                </h3>
+                <div class="row g-2 mt-1">
+                  @for (field of entry.fields; track field.label) {
+                    @if (field.value) {
+                      <div class="col-12">
+                        <p class="form-label mb-1">{{ field.label }}</p>
+                        <p class="journal-field-value">{{ field.value }}</p>
+                      </div>
+                    }
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </section>
+
+      <!-- ── Consolidación del Horizonte Temático ──────────── -->
+      <section class="form-section">
+        <h2 class="section-title">
+          <i class="bi bi-bullseye me-2"></i>Consolidación del Horizonte
+          Temático
+        </h2>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label" for="thesisTopic"
+              >Tema de trabajo de grado</label
+            >
+            <input
+              id="thesisTopic"
+              type="text"
+              class="form-control"
+              formControlName="thesisTopic"
+              readonly
+            />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="problemStatement"
+              >Problemática</label
+            >
+            <input
+              id="problemStatement"
+              type="text"
+              class="form-control"
+              formControlName="problemStatement"
+              readonly
+            />
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="generalObjective"
+              >Objetivo general</label
+            >
+            <textarea
+              id="generalObjective"
+              class="form-control"
+              formControlName="generalObjective"
+              rows="2"
+              readonly
+            ></textarea>
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="specificObjectives"
+              >Objetivos específicos</label
+            >
+            <textarea
+              id="specificObjectives"
+              class="form-control"
+              formControlName="specificObjectives"
+              rows="3"
+              readonly
+            ></textarea>
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="teacherObservations"
+              >Observaciones o validaciones del docente</label
+            >
+            <textarea
+              id="teacherObservations"
+              class="form-control"
+              formControlName="teacherObservations"
+              rows="2"
+              readonly
+            ></textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Evaluación Personal del Recorrido ─────────────── -->
+      <section class="form-section">
+        <h2 class="section-title">
+          <i class="bi bi-star me-2"></i>Evaluación Personal del Recorrido
+        </h2>
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label" for="mostChallenging"
+              >¿Qué fue lo más desafiante del proceso?</label
+            >
+            <textarea
+              id="mostChallenging"
+              class="form-control"
+              formControlName="mostChallenging"
+              rows="2"
+              readonly
+            ></textarea>
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="discoveredStrengths"
+              >¿Qué fortalezas descubriste en ti?</label
+            >
+            <textarea
+              id="discoveredStrengths"
+              class="form-control"
+              formControlName="discoveredStrengths"
+              rows="2"
+              readonly
+            ></textarea>
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="topicsToValidate"
+              >¿Qué temas necesitas validar con tu tutor?</label
+            >
+            <textarea
+              id="topicsToValidate"
+              class="form-control"
+              formControlName="topicsToValidate"
+              rows="2"
+              readonly
+            ></textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Validación Final ──────────────────────────────── -->
+      <section class="form-section validation-section">
+        <h2 class="section-title">
+          <i class="bi bi-check2-circle me-2"></i>Validación Final
+        </h2>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <p class="validation-line">
+              <span class="validation-label">Firma del estudiante:</span>
+              <span class="validation-placeholder"
+                >________________________</span
+              >
+            </p>
+          </div>
+          <div class="col-md-6">
+            <p class="validation-line">
+              <span class="validation-label">Fecha:</span>
+              <span class="validation-placeholder"
+                >________________________</span
+              >
+            </p>
+          </div>
+          <div class="col-md-6">
+            <p class="validation-line">
+              <span class="validation-label">Firma del docente asesor:</span>
+              <span class="validation-placeholder"
+                >________________________</span
+              >
+            </p>
+          </div>
+          <div class="col-md-6">
+            <p class="validation-line">
+              <span class="validation-label">Fecha:</span>
+              <span class="validation-placeholder"
+                >________________________</span
+              >
+            </p>
+          </div>
+        </div>
+        <p class="form-note mt-3">
+          <i class="bi bi-info-circle me-1"></i>
+          Esta bitácora hace parte del proceso formativo del sistema Grafiguía.
+          Su contenido refleja el avance personal del estudiante y sirve de
+          apoyo en la revisión y validación institucional del trabajo de grado.
+        </p>
+      </section>
+    </form>
+  </div>
+</div>

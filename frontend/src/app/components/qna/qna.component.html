@@ -1,0 +1,15 @@
+<div class="chat-container container-fluid">
+  <div class="row justify-content-center h-100">
+    <div class="col-9 h-100">
+      <app-chat
+        [chatId]="chatId!"
+        [messages]="messages()"
+        [allowSubmit]="allowSubmit()"
+        [handlePromptSend]="handlePromptSend"
+        [handleReaction]="handleReaction"
+        [handleComment]="handleComment"
+        [(promptModel)]="promptSignal"
+      ></app-chat>
+    </div>
+  </div>
+</div>
