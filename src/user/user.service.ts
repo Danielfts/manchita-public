@@ -183,8 +183,20 @@ export class UserService {
    * @returns The updated user
    * @todo This method is not yet implemented
    */
-  update(id: string, updateUserDto: UpdateUserDto) {
-    return `This action updates a #${id} user`;
+  async update(
+    id: string,
+    updateUserDto: UpdateUserDto,
+  ): Promise<Omit<User, 'password'>> {
+    try {
+      const user = await this.userRepository.findOneByOrFail({ id });
+      Object.assign(user, updateUserDto);
+      const saved = await this.userRepository.save(user);
+      const { password, ...rest } = saved;
+      return rest;
+    } catch (error) {
+      if (error instanceof EntityNotFoundError) throw new NotFoundException();
+      throw new InternalServerErrorException();
+    }
   }
 
   /**
