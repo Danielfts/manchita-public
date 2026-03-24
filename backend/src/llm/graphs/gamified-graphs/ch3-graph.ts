@@ -23,6 +23,7 @@ import { RESPONSE_NODE } from '../tags';
 import { pickRandom } from '../utils';
 import { z } from 'zod';
 import { createJournalExtractorNode } from './journal-extractor';
+import { createFinalContinueConfirmationNodes } from './final-continue-confirmation';
 
 const ChapterPrompt = `
 Nombre del capítulo: Capítulo 3: Clima Cambiante: El arte de adaptarse 
@@ -80,6 +81,8 @@ export function chapter3GraphFactory(
     ch3JournalSchema,
     3,
   );
+  const { askReadyToContinue, awaitContinueConfirmation, reassureAndWait } =
+    createFinalContinueConfirmationNodes(llm, ChapterSystemMessage);
   const chapterIntro = async (state: StateType) => {
     const nickname = state.userNickname || state.username;
     const chain = llm;
@@ -342,7 +345,12 @@ export function chapter3GraphFactory(
     })
     .addNode('giveFeedback', giveFeedback)
     .addNode('congratulateUser', congratulateUser)
-    .addNode('extractJournalEntry', extractJournalEntry)
+        .addNode('extractJournalEntry', extractJournalEntry)
+    .addNode('askReadyToContinue', askReadyToContinue)
+    .addNode('awaitContinueConfirmation', awaitContinueConfirmation, {
+      ends: ['reassureAndWait', 'end_node'],
+    })
+    .addNode('reassureAndWait', reassureAndWait)
     .addNode('end_node', end_node)
     .addNode('giveAdvice', giveAdvice)
     .addEdge(START, 'chapterIntro')
@@ -353,7 +361,9 @@ export function chapter3GraphFactory(
     .addEdge('giveFeedback', 'askUserForStrategy')
     .addEdge('giveAdvice', 'askUserForStrategy')
     .addEdge('congratulateUser', 'extractJournalEntry')
-    .addEdge('extractJournalEntry', 'end_node')
+    .addEdge('extractJournalEntry', 'askReadyToContinue')
+    .addEdge('askReadyToContinue', 'awaitContinueConfirmation')
+    .addEdge('reassureAndWait', 'awaitContinueConfirmation')
     .addEdge('end_node', END);
   return graphBuilder.compile({ checkpointer });
 }

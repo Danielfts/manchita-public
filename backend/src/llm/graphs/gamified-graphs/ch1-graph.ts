@@ -21,6 +21,7 @@ import { RESPONSE_NODE } from '../tags';
 import { ManchitaSystemMessage } from './system-prompt';
 import { StateAnnotation, StateType } from './graph-state';
 import { createJournalExtractorNode } from './journal-extractor';
+import { createFinalContinueConfirmationNodes } from './final-continue-confirmation';
 
 const ch1JournalSchema = z.object({
   nickname: z.string().describe('Apodo escogido por el usuario'),
@@ -42,6 +43,8 @@ export function chapter1GraphFactory(
     ch1JournalSchema,
     1,
   );
+  const { askReadyToContinue, awaitContinueConfirmation, reassureAndWait } =
+    createFinalContinueConfirmationNodes(llm, ManchitaSystemMessage);
   const askForNickname = async (state: StateType) => {
     const systemMessage = ManchitaSystemMessage;
     const username = state.username;
@@ -260,13 +263,20 @@ export function chapter1GraphFactory(
     })
     .addNode('end_node', end_node)
     .addNode('displayUserSkills', displayUserSkills)
-    .addNode('extractJournalEntry', extractJournalEntry)
+        .addNode('extractJournalEntry', extractJournalEntry)
+    .addNode('askReadyToContinue', askReadyToContinue)
+    .addNode('awaitContinueConfirmation', awaitContinueConfirmation, {
+      ends: ['reassureAndWait', 'end_node'],
+    })
+    .addNode('reassureAndWait', reassureAndWait)
     .addEdge(START, 'askForNickname')
     .addEdge('askForNickname', 'getNickname')
     .addEdge('greetUserWithNickname', 'askUserForSkills')
     .addEdge('askUserForSkills', 'getUserSkills')
     .addEdge('displayUserSkills', 'extractJournalEntry')
-    .addEdge('extractJournalEntry', 'end_node')
+    .addEdge('extractJournalEntry', 'askReadyToContinue')
+    .addEdge('askReadyToContinue', 'awaitContinueConfirmation')
+    .addEdge('reassureAndWait', 'awaitContinueConfirmation')
     .addEdge('end_node', END);
   return graphBuilder.compile({ checkpointer });
 }

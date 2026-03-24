@@ -23,6 +23,7 @@ import { StateAnnotation, StateType } from './graph-state';
 import { SystemMessagePrompt } from './system-prompt';
 import { pickRandom } from '../utils';
 import { createJournalExtractorNode } from './journal-extractor';
+import { createFinalContinueConfirmationNodes } from './final-continue-confirmation';
 
 const ChapterPrompt = `
 Nombre del capítulo: Capítulo 8: El Poblado de las Decisiones: Ayuda para cruzar la frontera
@@ -127,6 +128,8 @@ export function chapter8GraphFactory(
     ch8JournalSchema,
     8,
   );
+  const { askReadyToContinue, awaitContinueConfirmation, reassureAndWait } =
+    createFinalContinueConfirmationNodes(llm, ChapterSystemMessage);
   // Validation functions
   const validatePlayerDecision = async (message: string, helper: any) => {
     const prompt = ChatPromptTemplate.fromTemplate(`
@@ -439,7 +442,12 @@ export function chapter8GraphFactory(
       ends: ['explainProjectAdjustment', 'finishChapter'],
     })
     .addNode('finishChapter', finishChapter)
-    .addNode('extractJournalEntry', extractJournalEntry)
+        .addNode('extractJournalEntry', extractJournalEntry)
+    .addNode('askReadyToContinue', askReadyToContinue)
+    .addNode('awaitContinueConfirmation', awaitContinueConfirmation, {
+      ends: ['reassureAndWait', 'end_node'],
+    })
+    .addNode('reassureAndWait', reassureAndWait)
     .addNode('end_node', end_node)
     .addEdge(START, 'chapterIntro')
     .addEdge('chapterIntro', 'askToRollDice')
@@ -447,7 +455,9 @@ export function chapter8GraphFactory(
     .addEdge('rollDiceAndPresentHelper', 'getPlayerDecision')
     .addEdge('explainProjectAdjustment', 'getProjectAdjustment')
     .addEdge('finishChapter', 'extractJournalEntry')
-    .addEdge('extractJournalEntry', 'end_node')
+    .addEdge('extractJournalEntry', 'askReadyToContinue')
+    .addEdge('askReadyToContinue', 'awaitContinueConfirmation')
+    .addEdge('reassureAndWait', 'awaitContinueConfirmation')
     .addEdge('end_node', END);
 
   return graphBuilder.compile({ checkpointer });

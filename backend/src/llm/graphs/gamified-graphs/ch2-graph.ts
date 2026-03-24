@@ -20,6 +20,7 @@ import { RESPONSE_NODE } from '../tags';
 import { SystemMessagePrompt } from './system-prompt';
 import { StateAnnotation, StateType } from './graph-state';
 import { createJournalExtractorNode } from './journal-extractor';
+import { createFinalContinueConfirmationNodes } from './final-continue-confirmation';
 
 const ch2JournalSchema = z.object({
   modalityChoice: z
@@ -62,6 +63,8 @@ export function chapter2GraphFactory(
   const chapterSystemMessage = new SystemMessage(
     SystemMessagePrompt + ChapterGoal,
   );
+  const { askReadyToContinue, awaitContinueConfirmation, reassureAndWait } =
+    createFinalContinueConfirmationNodes(llm, chapterSystemMessage);
   const greeting = async (state: StateType) => {
     const prompt = ChatPromptTemplate.fromMessages([
       chapterSystemMessage,
@@ -371,7 +374,12 @@ export function chapter2GraphFactory(
       ends: ['askForJustification', 'congratulateUser'],
     })
     .addNode('congratulateUser', congratulateUser)
-    .addNode('extractJournalEntry', extractJournalEntry)
+        .addNode('extractJournalEntry', extractJournalEntry)
+    .addNode('askReadyToContinue', askReadyToContinue)
+    .addNode('awaitContinueConfirmation', awaitContinueConfirmation, {
+      ends: ['reassureAndWait', 'end_node'],
+    })
+    .addNode('reassureAndWait', reassureAndWait)
     .addNode('end_node', end_node)
     .addEdge(START, 'greeting')
     .addEdge('greeting', 'askForFocusArea')
@@ -379,7 +387,9 @@ export function chapter2GraphFactory(
     .addEdge('tellAStory', 'askForFocusArea')
     .addEdge('askForJustification', 'getJustification')
     .addEdge('congratulateUser', 'extractJournalEntry')
-    .addEdge('extractJournalEntry', 'end_node')
+    .addEdge('extractJournalEntry', 'askReadyToContinue')
+    .addEdge('askReadyToContinue', 'awaitContinueConfirmation')
+    .addEdge('reassureAndWait', 'awaitContinueConfirmation')
     .addEdge('end_node', END);
   return graphBuilder.compile({ checkpointer });
 }

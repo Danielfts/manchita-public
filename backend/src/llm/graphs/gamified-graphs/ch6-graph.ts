@@ -16,6 +16,7 @@ import { RESPONSE_NODE } from '../tags';
 import { StateAnnotation, StateType } from './graph-state';
 import { SystemMessagePrompt } from './system-prompt';
 import { createJournalExtractorNode } from './journal-extractor';
+import { createFinalContinueConfirmationNodes } from './final-continue-confirmation';
 
 const ChapterPrompt = `
 Nombre del capítulo: Capítulo 6: El Pantano de la Inacción: Prepararse para seguir
@@ -57,6 +58,8 @@ export function chapter6GraphFactory(
     ch6JournalSchema,
     6,
   );
+  const { askReadyToContinue, awaitContinueConfirmation, reassureAndWait } =
+    createFinalContinueConfirmationNodes(llm, ChapterSystemMessage);
   // ─── Node: chapterIntro ────────────────────────────────────────────
   // Narrates arrival at the swamp and sets the tone.
   const chapterIntro = async (state: StateType) => {
@@ -357,14 +360,21 @@ export function chapter6GraphFactory(
       ends: ['finishChapter', 'askForStrategy'],
     })
     .addNode('finishChapter', finishChapter)
-    .addNode('extractJournalEntry', extractJournalEntry)
+        .addNode('extractJournalEntry', extractJournalEntry)
+    .addNode('askReadyToContinue', askReadyToContinue)
+    .addNode('awaitContinueConfirmation', awaitContinueConfirmation, {
+      ends: ['reassureAndWait', 'end_node'],
+    })
+    .addNode('reassureAndWait', reassureAndWait)
     .addNode('end_node', end_node)
     .addEdge(START, 'chapterIntro')
     .addEdge('chapterIntro', 'askToIdentifySwamp')
     .addEdge('askToIdentifySwamp', 'getSwampIdentification')
     .addEdge('askForStrategy', 'getStrategy')
     .addEdge('finishChapter', 'extractJournalEntry')
-    .addEdge('extractJournalEntry', 'end_node')
+    .addEdge('extractJournalEntry', 'askReadyToContinue')
+    .addEdge('askReadyToContinue', 'awaitContinueConfirmation')
+    .addEdge('reassureAndWait', 'awaitContinueConfirmation')
     .addEdge('end_node', END);
 
   return graphBuilder.compile({ checkpointer });

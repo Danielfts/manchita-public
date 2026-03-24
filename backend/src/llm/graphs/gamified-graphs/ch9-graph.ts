@@ -23,6 +23,7 @@ import { StateAnnotation, StateType } from './graph-state';
 import { SystemMessagePrompt } from './system-prompt';
 import { pickRandom } from '../utils';
 import { createJournalExtractorNode } from './journal-extractor';
+import { createFinalContinueConfirmationNodes } from './final-continue-confirmation';
 
 const ChapterPrompt = `
 Nombre del capítulo: Capítulo 9: Ensayo De Travesía
@@ -93,6 +94,8 @@ export function chapter9GraphFactory(
     ch9JournalSchema,
     9,
   );
+  const { askReadyToContinue, awaitContinueConfirmation, reassureAndWait } =
+    createFinalContinueConfirmationNodes(llm, ChapterSystemMessage);
   // Validation functions
   const validateMethodology = async (message: string) => {
     const prompt = ChatPromptTemplate.fromTemplate(`
@@ -492,7 +495,12 @@ export function chapter9GraphFactory(
       ends: ['evaluatePreparedness', 'finishChapter'],
     })
     .addNode('finishChapter', finishChapter)
-    .addNode('extractJournalEntry', extractJournalEntry)
+        .addNode('extractJournalEntry', extractJournalEntry)
+    .addNode('askReadyToContinue', askReadyToContinue)
+    .addNode('awaitContinueConfirmation', awaitContinueConfirmation, {
+      ends: ['reassureAndWait', 'end_node'],
+    })
+    .addNode('reassureAndWait', reassureAndWait)
     .addNode('end_node', end_node)
     .addEdge(START, 'chapterIntro')
     .addEdge('chapterIntro', 'askForMethodology')
@@ -501,7 +509,9 @@ export function chapter9GraphFactory(
     .addEdge('presentScenario', 'getScenarioResponse')
     .addEdge('evaluatePreparedness', 'getFinalReflection')
     .addEdge('finishChapter', 'extractJournalEntry')
-    .addEdge('extractJournalEntry', 'end_node')
+    .addEdge('extractJournalEntry', 'askReadyToContinue')
+    .addEdge('askReadyToContinue', 'awaitContinueConfirmation')
+    .addEdge('reassureAndWait', 'awaitContinueConfirmation')
     .addEdge('end_node', END);
 
   return graphBuilder.compile({ checkpointer });
