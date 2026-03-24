@@ -1,10 +1,12 @@
 import {
   Component,
+  ElementRef,
   effect,
   input,
   model,
   OnDestroy,
   OnInit,
+  ViewChild,
 } from '@angular/core';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import {
@@ -36,6 +38,7 @@ import { HumanOptionsComponent } from './human-options/human-options.component';
   styleUrl: './chat.component.scss',
 })
 export class ChatComponent implements OnInit, OnDestroy {
+  @ViewChild('promptInput') promptInput?: ElementRef<HTMLTextAreaElement>;
   chatId = input.required<string | null>();
   messages = input.required<Map<string, ParsedInteraction | HumanOptions>>();
   allowSubmit = input.required<boolean>();
@@ -66,6 +69,9 @@ export class ChatComponent implements OnInit, OnDestroy {
     if (this.prompt.value !== value) {
       this.prompt.setValue(value, { emitEvent: false });
     }
+    queueMicrotask(() =>
+      this.autoResizePrompt(this.promptInput?.nativeElement),
+    );
   });
   handlePromptSend = input.required<undefined | (() => Promise<void>)>();
   ngOnInit(): void {}
@@ -77,6 +83,35 @@ export class ChatComponent implements OnInit, OnDestroy {
     const handler = this.handlePromptSend();
     if (handler) handler();
   };
+
+  onPromptKeydown(event: KeyboardEvent) {
+    // Keep Enter-to-send behavior while allowing Shift+Enter for a manual newline.
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      this.send();
+    }
+  }
+
+  autoResizePrompt(textarea?: HTMLTextAreaElement) {
+    if (!textarea) return;
+
+    textarea.style.height = 'auto';
+
+    const styles = getComputedStyle(textarea);
+    const lineHeight = parseFloat(styles.lineHeight) || 24;
+    const paddingY =
+      (parseFloat(styles.paddingTop) || 0) +
+      (parseFloat(styles.paddingBottom) || 0);
+    const borderY =
+      (parseFloat(styles.borderTopWidth) || 0) +
+      (parseFloat(styles.borderBottomWidth) || 0);
+    const maxHeight = lineHeight * 5 + paddingY + borderY;
+    const nextHeight = Math.min(textarea.scrollHeight, maxHeight);
+
+    textarea.style.height = `${nextHeight}px`;
+    textarea.style.overflowY =
+      textarea.scrollHeight > maxHeight ? 'auto' : 'hidden';
+  }
 
   // Type guards
   isOptionsItem(item: HumanOptions | ParsedInteraction): item is HumanOptions {

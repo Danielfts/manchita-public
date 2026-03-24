@@ -1,5 +1,19 @@
+:host {
+  display: block;
+  height: 100%;
+  min-height: 0;
+}
+
+.container-sm {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
 .thread-row {
-  height: 80%;
+  flex: 1 1 auto;
+  min-height: 0;
   padding-bottom: 5rem;
   padding-top: 5rem;
   display: flex;
@@ -10,11 +24,21 @@
 }
 
 .prompt-row {
-  height: 20%;
+  flex: 0 0 auto;
+  height: auto;
   justify-content: center;
 }
 
 .prompt-button {
   display: flex;
   gap: 1rem;
+  align-items: flex-end;
+}
+
+.prompt-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: hidden;
+  overflow-wrap: anywhere;
+  resize: none;
 }

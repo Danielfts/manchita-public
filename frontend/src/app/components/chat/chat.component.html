@@ -26,14 +26,16 @@
         <label for="prompt" class="form-label">¡Preguntame algo!</label>
       }
       <div class="prompt-button">
-        <input
+        <textarea
+          #promptInput
           [formControl]="prompt"
-          type="text"
           placeholder="Escribe que piensas"
           id="prompt"
-          class="form-control"
-          (keydown.enter)="send()"
-        />
+          class="form-control prompt-input"
+          rows="1"
+          (input)="autoResizePrompt(promptInput)"
+          (keydown)="onPromptKeydown($event)"
+        ></textarea>
         <button
           type="button"
           class="btn btn-primary"
