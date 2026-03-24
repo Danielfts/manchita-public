@@ -103,6 +103,7 @@ export class GameChatComponent implements OnInit, OnChanges {
   messages = signal<Map<string, ParsedInteraction | HumanOptions>>(new Map());
   promptSignal = signal('');
   responsePending = signal<boolean>(false);
+  autoGeneratePending = signal<boolean>(false);
   cutsceneInProgress = signal<boolean>(true);
   allowSubmit = computed(
     () =>
@@ -131,6 +132,36 @@ export class GameChatComponent implements OnInit, OnChanges {
 
   handleReaction = () => {};
   handleComment = () => {};
+  handleAutoGenerate = async () => {
+    if (this.autoGeneratePending() || this.responsePending()) return;
+    const chat = this.selectedGameChat();
+    if (!chat) return;
+
+    this.autoGeneratePending.set(true);
+    let generatedContent = '';
+    this.chatService.requestAutoGenerate(chat.gameId, chat.id).subscribe({
+      next: (value) => {
+        if (typeof value === 'string') return;
+        if (value.type === 'ai-chunk') {
+          generatedContent += value.content;
+          return;
+        }
+        generatedContent = value.content;
+      },
+      error: (error) => {
+        console.error(error);
+        this.toastService.show('No se pudo generar una respuesta', '');
+        this.autoGeneratePending.set(false);
+      },
+      complete: () => {
+        if (generatedContent.trim().length > 0) {
+          this.promptSignal.set(generatedContent);
+        }
+        this.autoGeneratePending.set(false);
+      },
+    });
+  };
+
   handlePromptSend = async (triggerEmpty: boolean = false) => {
     if (!this.allowSubmit()) return;
     const chat = this.selectedGameChat();

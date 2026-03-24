@@ -6,6 +6,7 @@ import {
   AIMessageChunk,
   BaseMessage,
   HumanMessage,
+  SystemMessage,
   ToolMessage,
 } from '@langchain/core/messages';
 import { RecursiveCharacterTextSplitter } from '@langchain/textsplitters';
@@ -60,6 +61,7 @@ export type ChapterCompleteEvent = {
 export class LlmService {
   private readonly documentsPath: string;
   private readonly documentIndexPath: string;
+  private llm: ReturnType<typeof getLlmComponents>['llm'];
   private qnaGraph;
   private gamifiedGraphs: Map<number, any> = new Map();
   private vectorStore: PGVectorStore;
@@ -83,6 +85,7 @@ export class LlmService {
       .setup()
       .then(() => console.debug('Checkpointer set up properly'))
       .catch(() => console.debug('Error seting up checkpointer'));
+    this.llm = llm;
     this.vectorStore = vectorStore;
     this.vectorStore
       .ensureTableInDatabase(1536)
@@ -291,6 +294,38 @@ export class LlmService {
       }),
     );
     return streamObservable as Observable<Interaction>;
+  };
+
+  public invokeAutoGenerate = async (
+    threadContext: string,
+    _chatId: string,
+  ) => {
+    this.getIsReady();
+    const systemPrompt = [
+      'Eres un asistente que redacta la próxima respuesta del usuario.',
+      'Debes responder únicamente en español.',
+      'Devuelve solo el texto final que el usuario podría enviar, sin comillas, sin explicaciones y sin formato adicional.',
+      'Mantén la respuesta breve, natural y coherente con el historial.',
+    ].join(' ');
+
+    const llmResponse = await this.llm.invoke([
+      new SystemMessage(systemPrompt),
+      new HumanMessage(
+        `Historial de conversación:\n${threadContext}\n\nGenera la próxima respuesta del usuario.`,
+      ),
+    ]);
+    const content =
+      typeof llmResponse.content === 'string'
+        ? llmResponse.content
+        : JSON.stringify(llmResponse.content);
+
+    return of({
+      id: llmResponse.id,
+      name: llmResponse.name,
+      content,
+      type: llmResponse.getType(),
+      reaction: ReactionType.NONE,
+    } as Interaction);
   };
 
   public invokeGamified = async (

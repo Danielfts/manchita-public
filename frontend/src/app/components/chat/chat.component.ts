@@ -39,6 +39,7 @@ import { HumanOptionsComponent } from './human-options/human-options.component';
 })
 export class ChatComponent implements OnInit, OnDestroy {
   @ViewChild('promptInput') promptInput?: ElementRef<HTMLTextAreaElement>;
+
   chatId = input.required<string | null>();
   messages = input.required<Map<string, ParsedInteraction | HumanOptions>>();
   allowSubmit = input.required<boolean>();
@@ -61,6 +62,8 @@ export class ChatComponent implements OnInit, OnDestroy {
   >();
   promptModel = model<string>('');
   prompt = new FormControl<string>('', { nonNullable: true });
+  isGeneratingResponse = input<boolean>(false);
+  handleAutoGenerate = input<undefined | (() => Promise<void>)>(undefined);
   promptChanges = this.prompt.valueChanges.subscribe((value) => {
     this.promptModel.set(value);
   });
@@ -111,6 +114,22 @@ export class ChatComponent implements OnInit, OnDestroy {
     textarea.style.height = `${nextHeight}px`;
     textarea.style.overflowY =
       textarea.scrollHeight > maxHeight ? 'auto' : 'hidden';
+  }
+
+  canAutoGenerate(): boolean {
+    const hasMessages = this.messages().size > 0;
+    const isGameOrPro = this.mode() === 'game' || this.mode() === 'pro';
+    return (
+      isGameOrPro &&
+      hasMessages &&
+      !this.isGeneratingResponse() &&
+      !!this.handleAutoGenerate()
+    );
+  }
+
+  autoGenerate(): void {
+    const handler = this.handleAutoGenerate();
+    if (handler) void handler();
   }
 
   // Type guards

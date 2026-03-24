@@ -118,6 +118,8 @@
         [allowSubmit]="allowSubmit()"
         [handleReaction]="undefined"
         [handleComment]="undefined"
+        [handleAutoGenerate]="handleAutoGenerate"
+        [isGeneratingResponse]="autoGeneratePending()"
         [handlePromptSend]="handlePromptSend"
         [mode]="mode()"
         [(promptModel)]="promptSignal"

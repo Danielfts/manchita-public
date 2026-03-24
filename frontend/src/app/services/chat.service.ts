@@ -147,6 +147,16 @@ export class ChatService {
     return this.requestLlmInteraction(url);
   }
 
+  requestAutoGenerate(
+    gameId: string,
+    gameChatId: string,
+  ): Observable<Interaction | 'COMPLETE'> {
+    console.debug('Auto-generate response requested');
+    const accessToken = this.auth.getAccessToken()!;
+    const url = `${this.apiUrl}/games/${gameId}/chats/${gameChatId}/auto-generate?token=${accessToken}`;
+    return this.requestLlmInteraction(url);
+  }
+
   triggerPrologue(gameId: string, gameChatId: string, index?: number) {
     console.debug('Prologue requested');
     const accessToken = this.auth.getAccessToken();
