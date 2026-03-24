@@ -293,6 +293,99 @@ export class LlmService {
     return streamObservable as Observable<Interaction>;
   };
 
+  public invokeAutoGenerate = async (threadContext: string, chatId: string) => {
+    this.getIsReady();
+    const systemPrompt = `You are a helpful assistant. Based on the conversation context provided below, generate an appropriate, brief, and natural next user message. The message should be contextually relevant and ready to be sent.
+
+Conversation context:
+${threadContext}
+
+Generate only the user message text, nothing else.`;
+
+    const humanMessage = {
+      messages: [new HumanMessage({ content: systemPrompt })],
+      hasTitle: false,
+    };
+    const graph = this.qnaGraph;
+    const stream = await graph.stream(humanMessage, {
+      streamMode: ['values', 'messages'],
+      configurable: { thread_id: chatId },
+    });
+    const originalStream = new Observable((observer) => {
+      const process = async () => {
+        try {
+          for await (const step of stream) {
+            observer.next(step);
+          }
+          observer.complete();
+        } catch (error) {
+          observer.error(error);
+          console.error(error);
+        }
+      };
+      void process();
+    });
+    const streamedMessageIds = new Set<string>();
+    const streamObservable = originalStream.pipe(
+      filter((value) => {
+        const [stepType, stepData] = value as any;
+        if (stepType === 'values') {
+          const lastMessage: BaseMessage = stepData['messages'].at(-1)!;
+          if (
+            lastMessage instanceof HumanMessage &&
+            lastMessage.name === 'rewrite'
+          )
+            return false;
+          if (streamedMessageIds.has(lastMessage.id!)) return false;
+        } else if (stepType === 'messages') {
+          const [chunk, metadata] = stepData;
+          if (
+            !(
+              AIMessageChunk.isInstance(chunk) &&
+              metadata.tags.includes(RESPONSE_NODE)
+            )
+          )
+            return false;
+        }
+        return true;
+      }),
+      map((value) => {
+        const [stepType, stepData] = value as any;
+        if (stepType === 'values') {
+          const messages = stepData['messages'];
+          const lastMessage: BaseMessage = messages.at(-1)!;
+          let artifact: Document[] | undefined = undefined;
+          if (
+            lastMessage instanceof ToolMessage &&
+            lastMessage.name === 'retrieve'
+          ) {
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+            artifact = lastMessage.artifact;
+          }
+          streamedMessageIds.add(lastMessage.id || '');
+          return {
+            id: lastMessage.id,
+            name: lastMessage.name,
+            content: lastMessage.content,
+            type: lastMessage.getType(),
+            artifact,
+            reaction: ReactionType.NONE,
+          };
+        } else if (stepType === 'messages') {
+          const [chunk, metadata] = stepData;
+          return {
+            id: chunk.id,
+            name: '',
+            content: chunk.content,
+            type: 'ai-chunk',
+            reaction: ReactionType.NONE,
+          };
+        }
+      }),
+    );
+    return streamObservable as Observable<Interaction>;
+  };
+
   public invokeGamified = async (
     message: string,
     gameId: string,

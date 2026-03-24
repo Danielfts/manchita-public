@@ -36,6 +36,17 @@
           (input)="autoResizePrompt(promptInput)"
           (keydown)="onPromptKeydown($event)"
         ></textarea>
+        @if (canAutoGenerate()) {
+          <button
+            type="button"
+            class="btn btn-secondary"
+            title="Auto-generate response using AI"
+            [disabled]="isGeneratingResponse()"
+            (click)="autoGenerate()"
+          >
+            <i class="bi bi-stars"></i>
+          </button>
+        }
         <button
           type="button"
           class="btn btn-primary"

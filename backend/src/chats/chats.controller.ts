@@ -25,6 +25,8 @@ import { Response } from 'express';
 import { ReactionDto } from './dto/reaction.dto';
 import { CommentDto } from './dto/comment.dto';
 import { RenameChatDto } from './dto/rename-chat.dto';
+import { Roles } from 'src/auth/decorators/roles.decorator';
+import { UserRole } from 'src/user/entities/user.entity';
 
 @Controller('chats')
 export class ChatsController {
@@ -40,6 +42,24 @@ export class ChatsController {
   ): Promise<Observable<MessageEvent>> {
     const stream = (
       await this.chatsService.promptQnA(id, query.prompt, query.isDummy)
+    ).pipe(
+      map(
+        (data) =>
+          ({
+            data,
+          }) as MessageEvent,
+      ),
+    );
+    return concat(stream, of({ data: 'END' }));
+  }
+
+  @Sse(':id/auto-generate')
+  @Roles(UserRole.ROOT)
+  async autoGenerateResponse(
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<Observable<MessageEvent>> {
+    const stream = (
+      await this.chatsService.autoGenerateResponse(id)
     ).pipe(
       map(
         (data) =>
