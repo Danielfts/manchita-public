@@ -27,6 +27,10 @@ export interface UpdateUserDto {
   imageUrl?: string | null;
 }
 
+export interface ResetUserPasswordDto {
+  password: string;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -92,8 +96,29 @@ export class UserService {
    * @param dto - The fields to update (password excluded)
    * @returns Promise resolving to the API response with updated user
    */
-  async updateUser(id: string, dto: UpdateUserDto): Promise<ApiResponse<UserDto>> {
+  async updateUser(
+    id: string,
+    dto: UpdateUserDto,
+  ): Promise<ApiResponse<UserDto>> {
     const url = `${this.apiUrl}/user/${id}`;
+    const response = await firstValueFrom(
+      this.http.patch<ApiResponse<UserDto>>(url, dto),
+    );
+    await this.getAllUsers();
+    return response;
+  }
+
+  /**
+   * Resets a user's password via the API.
+   * @param id - The ID of the user whose password should be reset
+   * @param dto - The new password payload
+   * @returns Promise resolving to the API response with updated user
+   */
+  async resetUserPassword(
+    id: string,
+    dto: ResetUserPasswordDto,
+  ): Promise<ApiResponse<UserDto>> {
+    const url = `${this.apiUrl}/user/${id}/password`;
     const response = await firstValueFrom(
       this.http.patch<ApiResponse<UserDto>>(url, dto),
     );

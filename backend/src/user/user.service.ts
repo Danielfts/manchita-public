@@ -15,6 +15,7 @@ import {
   ProfileDto,
   RankingEntryDto,
 } from './dto/profile.dto';
+import { ResetUserPasswordDto } from './dto/reset-user-password.dto';
 import { UsersMedals } from 'src/medal/entities/users-medals.entity';
 import * as bcrypt from 'bcrypt';
 
@@ -190,6 +191,28 @@ export class UserService {
     try {
       const user = await this.userRepository.findOneByOrFail({ id });
       Object.assign(user, updateUserDto);
+      const saved = await this.userRepository.save(user);
+      const { password, ...rest } = saved;
+      return rest;
+    } catch (error) {
+      if (error instanceof EntityNotFoundError) throw new NotFoundException();
+      throw new InternalServerErrorException();
+    }
+  }
+
+  /**
+   * Resets a user's password.
+   * @param id - The user ID to update
+   * @param resetUserPasswordDto - The payload containing the new plain text password
+   * @returns The updated user without password
+   */
+  async resetPassword(
+    id: string,
+    resetUserPasswordDto: ResetUserPasswordDto,
+  ): Promise<Omit<User, 'password'>> {
+    try {
+      const user = await this.userRepository.findOneByOrFail({ id });
+      user.password = bcrypt.hashSync(resetUserPasswordDto.password, 10);
       const saved = await this.userRepository.save(user);
       const { password, ...rest } = saved;
       return rest;

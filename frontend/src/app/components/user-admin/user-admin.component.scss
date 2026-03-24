@@ -129,6 +129,20 @@
   }
 }
 
+.btn-reset {
+  background-color: #469fea;
+  color: #ffffff;
+  border: none;
+  padding: 0.25rem 0.75rem;
+  transition: background-color 0.2s;
+  font-family: "Poppins", sans-serif;
+
+  &:hover {
+    background-color: #345ba6;
+    color: #ffffff;
+  }
+}
+
 .pagination-section {
   margin-top: 1.5rem;
 

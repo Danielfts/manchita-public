@@ -5,6 +5,7 @@ import { NgClass } from '@angular/common';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { CreateUserModalComponent } from './create-user-modal/create-user-modal.component';
 import { EditUserModalComponent } from './edit-user-modal/edit-user-modal.component';
+import { ResetPasswordModalComponent } from './reset-password-modal/reset-password-modal.component';
 import { AuthService } from '../../services/auth.service';
 import { UserDto } from '../../domain';
 
@@ -22,6 +23,16 @@ export class UserAdminComponent implements OnInit {
 
   users = this.userService.users;
   currentUserRole = computed(() => this.authService.profile()?.role);
+  private readonly passwordResetAllowedRoles: Array<'ROOT' | 'ADMIN'> = [
+    'ROOT',
+  ];
+  canResetPasswords = computed(() => {
+    const role = this.currentUserRole();
+    return (
+      !!role &&
+      this.passwordResetAllowedRoles.includes(role as 'ROOT' | 'ADMIN')
+    );
+  });
 
   // Pagination state
   currentPage = signal(1);
@@ -156,6 +167,24 @@ export class UserAdminComponent implements OnInit {
       (result) => {
         if (result === 'success') {
           console.log('Usuario actualizado exitosamente');
+        }
+      },
+      () => {},
+    );
+  }
+
+  openResetPasswordModal(user: UserDto) {
+    const modalRef = this.modalService.open(ResetPasswordModalComponent, {
+      backdrop: 'static',
+      keyboard: false,
+    });
+
+    modalRef.componentInstance.user = user;
+
+    modalRef.result.then(
+      (result) => {
+        if (result === 'success') {
+          console.log('Contraseña restablecida exitosamente');
         }
       },
       () => {},
