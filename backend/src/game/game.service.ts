@@ -288,6 +288,31 @@ export class GameService {
     return responseObservable$;
   }
 
+  async autoGenerateResponse(gameChatId: string, doneBy: string) {
+    const thread = await this.gamechatRepository.findOne({
+      where: { id: gameChatId },
+      relations: { game: true },
+    });
+    if (thread === null) {
+      throw new NotFoundException();
+    }
+    if (thread.game.userId !== doneBy) {
+      throw new ForbiddenException();
+    }
+    const threadContext = this.formatThreadContext(thread.thread);
+    return (await this.llmService.invokeAutoGenerate(threadContext, gameChatId))
+      .pipe(filter((value) => value.content.trim().length > 0));
+  }
+
+  private formatThreadContext(thread: Interaction[]): string {
+    return thread
+      .map((interaction) => {
+        const role = interaction.type === 'human' ? 'Usuario' : 'Asistente';
+        return `${role}: ${interaction.content}`;
+      })
+      .join('\n\n');
+  }
+
   /**
    * Save interactions to a game chat thread
    *

@@ -37,6 +37,17 @@ export class GameController {
     return concat(stream, of({ data: 'END' }));
   }
 
+  @Sse(':gameId/chats/:chatId/auto-generate')
+  async autoGenerateResponse(
+    @Param('chatId', ParseUUIDPipe) chatId: string,
+    @RequestUserId() doneBy: string,
+  ) {
+    const stream = (
+      await this.gameService.autoGenerateResponse(chatId, doneBy)
+    ).pipe(map((data) => ({ data }) as MessageEvent));
+    return concat(stream, of({ data: 'END' }));
+  }
+
   @Sse(':gameId/chats/:chatId/prologue')
   async invokePrologue(
     @Param('chatId', ParseUUIDPipe) id: string,

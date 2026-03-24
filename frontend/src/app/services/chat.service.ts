@@ -147,10 +147,13 @@ export class ChatService {
     return this.requestLlmInteraction(url);
   }
 
-  requestAutoGenerate(chatId: string): Observable<Interaction | 'COMPLETE'> {
+  requestAutoGenerate(
+    gameId: string,
+    gameChatId: string,
+  ): Observable<Interaction | 'COMPLETE'> {
     console.debug('Auto-generate response requested');
     const accessToken = this.auth.getAccessToken()!;
-    const url = `${this.apiUrl}/chats/${chatId}/auto-generate?token=${accessToken}`;
+    const url = `${this.apiUrl}/games/${gameId}/chats/${gameChatId}/auto-generate?token=${accessToken}`;
     return this.requestLlmInteraction(url);
   }
 

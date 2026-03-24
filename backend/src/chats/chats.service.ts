@@ -38,24 +38,6 @@ export class ChatsService {
     return responseObservable;
   }
 
-  async autoGenerateResponse(chatId: string) {
-    const thread = await this.chatRepository.findOneByOrFail({ id: chatId });
-    const threadContext = this.formatThreadContext(thread.thread);
-    const responseObservable = (
-      await this.llmService.invokeAutoGenerate(threadContext, chatId)
-    ).pipe(filter((value) => value.content.trim().length > 0));
-    return responseObservable;
-  }
-
-  private formatThreadContext(thread: Interaction[]): string {
-    return thread
-      .map((interaction) => {
-        const role = interaction.type === 'human' ? 'User' : 'Assistant';
-        return `${role}: ${interaction.content}`;
-      })
-      .join('\n\n');
-  }
-
   async pushInteractions(
     chatId: string,
     interactions: Interaction[],

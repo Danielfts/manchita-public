@@ -2,12 +2,10 @@ import {
   Component,
   ElementRef,
   effect,
-  inject,
   input,
   model,
   OnDestroy,
   OnInit,
-  signal,
   ViewChild,
 } from '@angular/core';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -24,10 +22,6 @@ import {
 import { ToolBubbleComponent } from './tool-bubble/tool-bubble.component';
 import { ApiResponse } from '../../domain';
 import { HumanOptionsComponent } from './human-options/human-options.component';
-import { AuthService } from '../../services/auth.service';
-import { ChatService } from '../../services/chat.service';
-import { AppToastService } from '../../services/app-toast.service';
-import UserRole, { UserRole as UserRoleEnum } from '../../domain/user.dto';
 
 @Component({
   selector: 'app-chat',
@@ -45,10 +39,7 @@ import UserRole, { UserRole as UserRoleEnum } from '../../domain/user.dto';
 })
 export class ChatComponent implements OnInit, OnDestroy {
   @ViewChild('promptInput') promptInput?: ElementRef<HTMLTextAreaElement>;
-  private authService = inject(AuthService);
-  private chatService = inject(ChatService);
-  private toastService = inject(AppToastService);
-  
+
   chatId = input.required<string | null>();
   messages = input.required<Map<string, ParsedInteraction | HumanOptions>>();
   allowSubmit = input.required<boolean>();
@@ -71,7 +62,8 @@ export class ChatComponent implements OnInit, OnDestroy {
   >();
   promptModel = model<string>('');
   prompt = new FormControl<string>('', { nonNullable: true });
-  isGeneratingResponse = signal(false);
+  isGeneratingResponse = input<boolean>(false);
+  handleAutoGenerate = input<undefined | (() => Promise<void>)>(undefined);
   promptChanges = this.prompt.valueChanges.subscribe((value) => {
     this.promptModel.set(value);
   });
@@ -125,42 +117,19 @@ export class ChatComponent implements OnInit, OnDestroy {
   }
 
   canAutoGenerate(): boolean {
-    const profile = this.authService.profile();
-    const hasRootRole = profile?.role === UserRoleEnum.ROOT;
     const hasMessages = this.messages().size > 0;
-    return hasRootRole && hasMessages && !this.isGeneratingResponse();
+    const isGameOrPro = this.mode() === 'game' || this.mode() === 'pro';
+    return (
+      isGameOrPro &&
+      hasMessages &&
+      !this.isGeneratingResponse() &&
+      !!this.handleAutoGenerate()
+    );
   }
 
-  async autoGenerate(): Promise<void> {
-    const chatId = this.chatId();
-    if (!chatId) return;
-
-    this.isGeneratingResponse.set(true);
-    try {
-      let response: any = null;
-      const subscription = this.chatService.requestAutoGenerate(chatId).subscribe({
-        next: (value) => {
-          if (typeof value !== 'string' && value) {
-            response = value;
-          }
-        },
-        complete: () => {
-          if (response && response.content && response.type !== 'ai-chunk') {
-            this.prompt.setValue(response.content);
-          }
-          this.isGeneratingResponse.set(false);
-        },
-        error: (error) => {
-          console.error('Error generating response:', error);
-          this.toastService.show('Error', 'Failed to generate response');
-          this.isGeneratingResponse.set(false);
-        },
-      });
-    } catch (error) {
-      console.error('Error generating response:', error);
-      this.toastService.show('Error', 'Failed to generate response');
-      this.isGeneratingResponse.set(false);
-    }
+  autoGenerate(): void {
+    const handler = this.handleAutoGenerate();
+    if (handler) void handler();
   }
 
   // Type guards
