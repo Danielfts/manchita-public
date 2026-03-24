@@ -11,7 +11,7 @@ import { Repository } from 'typeorm';
 import { GameChat } from './entities/game-chat.entity';
 import { ChapterCompleteEvent, LlmService } from 'src/llm/llm.service';
 import { Chapter } from 'src/chapter/entities/chapter.entity';
-import { concatMap, filter, finalize, tap } from 'rxjs';
+import { concatMap, filter, finalize, from, of, tap } from 'rxjs';
 import { Interaction } from 'src/chats/dto/interaction';
 import { ReactionType } from 'src/chats/dto/reaction.dto';
 import { GameChapterCompletions } from './entities/game-chapter-completions';
@@ -262,6 +262,7 @@ export class GameService {
         thread.chapter.index,
         thread.game.user.givenName,
         resume,
+        thread.game.persistentState,
       )
     ).pipe(
       concatMap((value) => {
@@ -270,18 +271,29 @@ export class GameService {
           'type' in value &&
           (value as ChapterCompleteEvent).type === 'COMPLETE'
         ) {
-          const { journalData } = value as ChapterCompleteEvent;
-          return this.completeChapterAndAddMedal(
-            doneBy,
-            thread.gameId,
-            thread.chapterId!,
-            thread.chapter.index,
-            journalData,
-          ).then(() => 'COMPLETE');
-        } else return (async (v: any) => v)(value);
+          const { journalData, carryOverData } = value as ChapterCompleteEvent;
+          return from(
+            this.completeChapterAndAddMedal(
+              doneBy,
+              thread.gameId,
+              thread.chapterId!,
+              thread.chapter.index,
+              journalData,
+              carryOverData,
+            ),
+          ).pipe(concatMap(() => of('COMPLETE')));
+        } else return of(value);
       }),
       tap((value) => {
-        if (typeof value === 'object') buffer.push(value);
+        if (
+          typeof value === 'object' &&
+          value !== null &&
+          'content' in value &&
+          'reaction' in value &&
+          'name' in value
+        ) {
+          buffer.push(value as Interaction);
+        }
       }),
       finalize(() => void this.pushInteractions(gameChatId, buffer)),
     );
@@ -347,15 +359,19 @@ export class GameService {
     chaperId: string,
     chapterIndex: number,
     journalData: Record<string, unknown> | null,
+    carryOverData: Record<string, unknown> | null,
   ) {
-    const chapterCompletion = await this.addGameChapterCompletion(
+    await this.addGameChapterCompletion(
       gameId,
       chaperId,
     );
-    const addedMedal = await this.addMedalToUser(userId, chaperId);
+    await this.addMedalToUser(userId, chaperId);
     await this.awardPointsToUser(userId, gameId, chaperId);
     if (journalData) {
       await this.saveJournalEntry(gameId, chapterIndex, journalData);
+    }
+    if (carryOverData) {
+      await this.savePersistentStateEntry(gameId, carryOverData);
     }
   }
 
@@ -377,6 +393,19 @@ export class GameService {
       .createQueryBuilder()
       .update(Game)
       .set({ journal: () => `journal || '${entry}'::jsonb` })
+      .where('id = :gameId', { gameId })
+      .execute();
+  }
+
+  async savePersistentStateEntry(
+    gameId: string,
+    data: Record<string, unknown>,
+  ): Promise<void> {
+    const entry = JSON.stringify(data);
+    await this.gameRepository
+      .createQueryBuilder()
+      .update(Game)
+      .set({ persistentState: () => `persistent_state || '${entry}'::jsonb` })
       .where('id = :gameId', { gameId })
       .execute();
   }

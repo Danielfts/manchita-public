@@ -55,6 +55,7 @@ import { chapter10GraphFactory } from './graphs/gamified-graphs/ch10-graph';
 export type ChapterCompleteEvent = {
   type: 'COMPLETE';
   journalData: Record<string, unknown> | null;
+  carryOverData: Record<string, unknown> | null;
 };
 
 @Injectable()
@@ -334,6 +335,7 @@ export class LlmService {
     chapterIndex: number,
     username: string,
     resume: boolean,
+    persistentState?: Record<string, unknown>,
   ) => {
     this.getIsReady();
     const graph = this.gamifiedGraphs.get(chapterIndex);
@@ -343,6 +345,7 @@ export class LlmService {
           ? [new HumanMessage({ content: message })]
           : [],
       username,
+      ...(persistentState ?? {}),
     };
     const stream = resume
       ? await graph.stream(new Command({ resume: message }), {
@@ -416,6 +419,10 @@ export class LlmService {
             return {
               type: 'COMPLETE' as const,
               journalData: (stepData.journalData ?? null) as Record<
+                string,
+                unknown
+              > | null,
+              carryOverData: (stepData.carryOverData ?? null) as Record<
                 string,
                 unknown
               > | null,

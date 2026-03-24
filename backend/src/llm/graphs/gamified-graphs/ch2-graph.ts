@@ -106,7 +106,7 @@ export function chapter2GraphFactory(
     ]);
     const chain = prompt.pipe(llm);
     const response = await chain.invoke(
-      { nickname: state.userNickname },
+      { nickname: state.userNickname || state.username },
       { tags: [RESPONSE_NODE] },
     );
     return { messages: [response] };
@@ -374,7 +374,7 @@ export function chapter2GraphFactory(
       ends: ['askForJustification', 'congratulateUser'],
     })
     .addNode('congratulateUser', congratulateUser)
-        .addNode('extractJournalEntry', extractJournalEntry)
+    .addNode('extractJournalEntry', extractJournalEntry)
     .addNode('askReadyToContinue', askReadyToContinue)
     .addNode('awaitContinueConfirmation', awaitContinueConfirmation, {
       ends: ['reassureAndWait', 'end_node'],

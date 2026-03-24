@@ -360,7 +360,7 @@ export function chapter6GraphFactory(
       ends: ['finishChapter', 'askForStrategy'],
     })
     .addNode('finishChapter', finishChapter)
-        .addNode('extractJournalEntry', extractJournalEntry)
+    .addNode('extractJournalEntry', extractJournalEntry)
     .addNode('askReadyToContinue', askReadyToContinue)
     .addNode('awaitContinueConfirmation', awaitContinueConfirmation, {
       ends: ['reassureAndWait', 'end_node'],

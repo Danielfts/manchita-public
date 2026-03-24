@@ -429,7 +429,7 @@ export function chapter5GraphFactory(
       ends: ['finishChapter', 'askForEthicalReview'],
     })
     .addNode('finishChapter', finishChapter)
-        .addNode('extractJournalEntry', extractJournalEntry)
+    .addNode('extractJournalEntry', extractJournalEntry)
     .addNode('askReadyToContinue', askReadyToContinue)
     .addNode('awaitContinueConfirmation', awaitContinueConfirmation, {
       ends: ['reassureAndWait', 'end_node'],

@@ -518,7 +518,7 @@ export function chapter7GraphFactory(
       ends: ['formulatePremise', 'finishChapter'],
     })
     .addNode('finishChapter', finishChapter)
-        .addNode('extractJournalEntry', extractJournalEntry)
+    .addNode('extractJournalEntry', extractJournalEntry)
     .addNode('askReadyToContinue', askReadyToContinue)
     .addNode('awaitContinueConfirmation', awaitContinueConfirmation, {
       ends: ['reassureAndWait', 'end_node'],

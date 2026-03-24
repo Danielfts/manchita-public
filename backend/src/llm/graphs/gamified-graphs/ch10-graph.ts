@@ -523,7 +523,7 @@ export function chapter10GraphFactory(
       ends: ['finalEvaluationNode', 'finishChapter'],
     })
     .addNode('finishChapter', finishChapter)
-        .addNode('extractJournalEntry', extractJournalEntry)
+    .addNode('extractJournalEntry', extractJournalEntry)
     .addNode('askReadyToContinue', askReadyToContinue)
     .addNode('awaitContinueConfirmation', awaitContinueConfirmation, {
       ends: ['reassureAndWait', 'end_node'],

@@ -47,7 +47,9 @@ export function createFinalContinueConfirmationNodes(
   };
 
   const awaitContinueConfirmation = async (_state: StateType) => {
-    const userMessage = interrupt('Esperando confirmación del usuario para continuar');
+    const userMessage = interrupt(
+      'Esperando confirmación del usuario para continuar',
+    );
     const shouldContinue = await validateContinueIntent(userMessage);
     const humanMessage = new HumanMessage(userMessage);
     return new Command({

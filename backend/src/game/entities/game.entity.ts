@@ -33,4 +33,7 @@ export class Game extends BaseTimestampsEntity {
 
   @Column({ type: 'jsonb', default: {} })
   journal!: Record<string, unknown>;
+
+  @Column({ type: 'jsonb', default: {} })
+  persistentState!: Record<string, unknown>;
 }

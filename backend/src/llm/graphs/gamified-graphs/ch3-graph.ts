@@ -345,7 +345,7 @@ export function chapter3GraphFactory(
     })
     .addNode('giveFeedback', giveFeedback)
     .addNode('congratulateUser', congratulateUser)
-        .addNode('extractJournalEntry', extractJournalEntry)
+    .addNode('extractJournalEntry', extractJournalEntry)
     .addNode('askReadyToContinue', askReadyToContinue)
     .addNode('awaitContinueConfirmation', awaitContinueConfirmation, {
       ends: ['reassureAndWait', 'end_node'],

@@ -247,7 +247,13 @@ export function chapter1GraphFactory(
     state: StateType,
     config: LangGraphRunnableConfig,
   ) => {
-    config.writer!({ chapter_complete: true, journalData: state.journalData });
+    config.writer!({
+      chapter_complete: true,
+      journalData: state.journalData,
+      carryOverData: state.userNickname
+        ? { userNickname: state.userNickname }
+        : null,
+    });
     return;
   };
 
@@ -263,7 +269,7 @@ export function chapter1GraphFactory(
     })
     .addNode('end_node', end_node)
     .addNode('displayUserSkills', displayUserSkills)
-        .addNode('extractJournalEntry', extractJournalEntry)
+    .addNode('extractJournalEntry', extractJournalEntry)
     .addNode('askReadyToContinue', askReadyToContinue)
     .addNode('awaitContinueConfirmation', awaitContinueConfirmation, {
       ends: ['reassureAndWait', 'end_node'],
