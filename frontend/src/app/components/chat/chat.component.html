@@ -22,7 +22,9 @@
   </div>
   <div class="row prompt-row mw-100 mb-3">
     <div class="mb-3 p-0">
-      <label for="prompt" class="form-label">¡Preguntame algo!</label>
+      @if (mode() === "chat") {
+        <label for="prompt" class="form-label">¡Preguntame algo!</label>
+      }
       <div class="prompt-button">
         <input
           [formControl]="prompt"
