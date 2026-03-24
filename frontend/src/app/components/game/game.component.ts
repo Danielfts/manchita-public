@@ -11,6 +11,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import GameSaveDTO, { GameChatDto } from '../../domain/game-save.dto';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import Chapter from '../../domain/chapter.dto';
+import MedalDto from '../../domain/medal.dto';
 import { AuthService } from '../../services/auth.service';
 import { MedalModalService } from '../../services/medal-modal.service';
 
@@ -103,7 +104,7 @@ export class GameComponent implements OnDestroy, OnInit {
     const gameId = this.selectedGame?.id;
     if (!gameId) return;
     const currentProfileValue = this.authService.profile();
-    const [updatedGame, updatedProfileResponse] = await Promise.all([
+    const [, updatedProfileResponse] = await Promise.all([
       this._getGame(gameId),
       this.authService.requestProfile(),
     ]);
@@ -120,12 +121,20 @@ export class GameComponent implements OnDestroy, OnInit {
       // Always show the modal to congratulate on chapter completion
       if (newMedals.length > 0) {
         for (const medal of newMedals) {
-          this.medalModalService.show({ medal, pointsGained });
+          const accepted = await this.waitForChapterCompletionModal({
+            medal,
+            pointsGained,
+          });
+          if (!accepted) return;
         }
       } else {
         // Show modal even with 0 points - to congratulate on chapter completion
-        this.medalModalService.show({ pointsGained });
+        const accepted = await this.waitForChapterCompletionModal({
+          pointsGained,
+        });
+        if (!accepted) return;
       }
+      await this.goToNextChapterIfAvailable();
     }
   };
 
@@ -165,6 +174,32 @@ export class GameComponent implements OnDestroy, OnInit {
       (unlocked) => unlocked.chapterId === item.id,
     );
     return isUnlocked;
+  }
+
+  private async waitForChapterCompletionModal(options: {
+    pointsGained: number;
+    medal?: MedalDto;
+  }) {
+    const modalRef = this.medalModalService.show(options);
+    try {
+      const result = await modalRef.result;
+      return result === 'accept';
+    } catch {
+      return false;
+    }
+  }
+
+  private getNextChapterIndex() {
+    if (this.stepperIndex === null) return null;
+    const nextIndex = this.stepperIndex + 1;
+    if (nextIndex < 0 || nextIndex >= this.chapters.length) return null;
+    return nextIndex;
+  }
+
+  private async goToNextChapterIfAvailable() {
+    const nextChapterIndex = this.getNextChapterIndex();
+    if (nextChapterIndex === null) return;
+    await this.onIndexChange(nextChapterIndex);
   }
 
   private navigateToChapterChat(chapterId: string, chatId: string) {
