@@ -27,9 +27,7 @@ export function createJournalExtractorNode(
       .join('\n');
 
     const schemaDescription = Object.entries(schema.shape)
-      .map(
-        ([key, val]) => `- ${key}: ${(val as z.ZodTypeAny).description ?? ''}`,
-      )
+      .map(([key, val]) => `- ${key}: ${val.description ?? ''}`)
       .join('\n');
 
     const prompt = `

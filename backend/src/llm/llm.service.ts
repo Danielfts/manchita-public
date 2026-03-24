@@ -240,7 +240,7 @@ export class LlmService {
       filter((value) => {
         const [stepType, stepData] = value as any;
         if (stepType === 'values') {
-          const lastMessage: BaseMessage = stepData['messages'].at(-1)!;
+          const lastMessage: BaseMessage = stepData['messages'].at(-1);
           if (
             lastMessage instanceof HumanMessage &&
             lastMessage.name === 'rewrite'
@@ -263,7 +263,7 @@ export class LlmService {
         const [stepType, stepData] = value as any;
         if (stepType === 'values') {
           const messages = stepData['messages'];
-          const lastMessage: BaseMessage = messages.at(-1)!;
+          const lastMessage: BaseMessage = messages.at(-1);
           let artifact: Document[] | undefined = undefined;
           if (
             lastMessage instanceof ToolMessage &&

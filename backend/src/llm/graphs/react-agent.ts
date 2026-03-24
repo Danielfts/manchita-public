@@ -15,7 +15,7 @@ export function reactAgentFactory(
   });
   const retrieve = tool(
     async ({ query }) => {
-      const retrievedDocs = await vectorStore!.similaritySearch(query, 4);
+      const retrievedDocs = await vectorStore.similaritySearch(query, 4);
       const serialized = retrievedDocs
         .map(
           (doc) =>

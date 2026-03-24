@@ -66,7 +66,7 @@ export class GameService {
         .filter((item) => item.story === story)
         .sort((a, b) => a.index - b.index);
       const chatsToSave = [];
-      for (let ch of chapters) {
+      for (const ch of chapters) {
         const chat = this.gamechatRepository.create({
           gameId: savedGame.id,
           chapterId: ch.id,
@@ -300,8 +300,9 @@ export class GameService {
       throw new ForbiddenException();
     }
     const threadContext = this.formatThreadContext(thread.thread);
-    return (await this.llmService.invokeAutoGenerate(threadContext, gameChatId))
-      .pipe(filter((value) => value.content.trim().length > 0));
+    return (
+      await this.llmService.invokeAutoGenerate(threadContext, gameChatId)
+    ).pipe(filter((value) => value.content.trim().length > 0));
   }
 
   private formatThreadContext(thread: Interaction[]): string {
@@ -496,7 +497,7 @@ export class GameService {
 
       // Create completion entities for all chapters
       const completionsToSave = [];
-      for (let ch of chapters) {
+      for (const ch of chapters) {
         const completion = this.gameChapterUnlocksRepository.create({
           gameId: game.id,
           chapterId: ch.id,
