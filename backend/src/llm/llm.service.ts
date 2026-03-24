@@ -6,6 +6,7 @@ import {
   AIMessageChunk,
   BaseMessage,
   HumanMessage,
+  SystemMessage,
   ToolMessage,
 } from '@langchain/core/messages';
 import { RecursiveCharacterTextSplitter } from '@langchain/textsplitters';
@@ -60,6 +61,7 @@ export type ChapterCompleteEvent = {
 export class LlmService {
   private readonly documentsPath: string;
   private readonly documentIndexPath: string;
+  private llm: ReturnType<typeof getLlmComponents>['llm'];
   private qnaGraph;
   private gamifiedGraphs: Map<number, any> = new Map();
   private vectorStore: PGVectorStore;
@@ -83,6 +85,7 @@ export class LlmService {
       .setup()
       .then(() => console.debug('Checkpointer set up properly'))
       .catch(() => console.debug('Error seting up checkpointer'));
+    this.llm = llm;
     this.vectorStore = vectorStore;
     this.vectorStore
       .ensureTableInDatabase(1536)
@@ -293,97 +296,36 @@ export class LlmService {
     return streamObservable as Observable<Interaction>;
   };
 
-  public invokeAutoGenerate = async (threadContext: string, chatId: string) => {
+  public invokeAutoGenerate = async (
+    threadContext: string,
+    _chatId: string,
+  ) => {
     this.getIsReady();
-    const systemPrompt = `You are a helpful assistant. Based on the conversation context provided below, generate an appropriate, brief, and natural next user message. The message should be contextually relevant and ready to be sent.
+    const systemPrompt = [
+      'Eres un asistente que redacta la próxima respuesta del usuario.',
+      'Debes responder únicamente en español.',
+      'Devuelve solo el texto final que el usuario podría enviar, sin comillas, sin explicaciones y sin formato adicional.',
+      'Mantén la respuesta breve, natural y coherente con el historial.',
+    ].join(' ');
 
-Conversation context:
-${threadContext}
+    const llmResponse = await this.llm.invoke([
+      new SystemMessage(systemPrompt),
+      new HumanMessage(
+        `Historial de conversación:\n${threadContext}\n\nGenera la próxima respuesta del usuario.`,
+      ),
+    ]);
+    const content =
+      typeof llmResponse.content === 'string'
+        ? llmResponse.content
+        : JSON.stringify(llmResponse.content);
 
-Generate only the user message text, nothing else.`;
-
-    const humanMessage = {
-      messages: [new HumanMessage({ content: systemPrompt })],
-      hasTitle: false,
-    };
-    const graph = this.qnaGraph;
-    const stream = await graph.stream(humanMessage, {
-      streamMode: ['values', 'messages'],
-      configurable: { thread_id: chatId },
-    });
-    const originalStream = new Observable((observer) => {
-      const process = async () => {
-        try {
-          for await (const step of stream) {
-            observer.next(step);
-          }
-          observer.complete();
-        } catch (error) {
-          observer.error(error);
-          console.error(error);
-        }
-      };
-      void process();
-    });
-    const streamedMessageIds = new Set<string>();
-    const streamObservable = originalStream.pipe(
-      filter((value) => {
-        const [stepType, stepData] = value as any;
-        if (stepType === 'values') {
-          const lastMessage: BaseMessage = stepData['messages'].at(-1)!;
-          if (
-            lastMessage instanceof HumanMessage &&
-            lastMessage.name === 'rewrite'
-          )
-            return false;
-          if (streamedMessageIds.has(lastMessage.id!)) return false;
-        } else if (stepType === 'messages') {
-          const [chunk, metadata] = stepData;
-          if (
-            !(
-              AIMessageChunk.isInstance(chunk) &&
-              metadata.tags.includes(RESPONSE_NODE)
-            )
-          )
-            return false;
-        }
-        return true;
-      }),
-      map((value) => {
-        const [stepType, stepData] = value as any;
-        if (stepType === 'values') {
-          const messages = stepData['messages'];
-          const lastMessage: BaseMessage = messages.at(-1)!;
-          let artifact: Document[] | undefined = undefined;
-          if (
-            lastMessage instanceof ToolMessage &&
-            lastMessage.name === 'retrieve'
-          ) {
-            // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-            artifact = lastMessage.artifact;
-          }
-          streamedMessageIds.add(lastMessage.id || '');
-          return {
-            id: lastMessage.id,
-            name: lastMessage.name,
-            content: lastMessage.content,
-            type: lastMessage.getType(),
-            artifact,
-            reaction: ReactionType.NONE,
-          };
-        } else if (stepType === 'messages') {
-          const [chunk, metadata] = stepData;
-          return {
-            id: chunk.id,
-            name: '',
-            content: chunk.content,
-            type: 'ai-chunk',
-            reaction: ReactionType.NONE,
-          };
-        }
-      }),
-    );
-    return streamObservable as Observable<Interaction>;
+    return of({
+      id: llmResponse.id,
+      name: llmResponse.name,
+      content,
+      type: llmResponse.getType(),
+      reaction: ReactionType.NONE,
+    } as Interaction);
   };
 
   public invokeGamified = async (
