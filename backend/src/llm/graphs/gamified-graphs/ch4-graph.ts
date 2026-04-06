@@ -268,6 +268,15 @@ export function chapter4GraphFactory(
   };
 
   const askForTopicConnections = async (state: StateType) => {
+    const validConnectionsCount = state.topicConnections.length;
+    const remainingConnections = Math.max(0, 3 - validConnectionsCount);
+    const stopInstruction =
+      validConnectionsCount >= 3
+        ? `El usuario ya tiene al menos tres conexiones válidas. Ahora sí, pregúntale si desea continuar anotando relaciones o si desea parar.`
+        : `Al usuario le faltan {remainingConnections} conexiones válidas para completar tres.
+      NO le preguntes si desea parar ni si quiere detenerse todavía.
+      Debes pedirle explícitamente que complete las conexiones faltantes.`;
+
     const prompt = ChatPromptTemplate.fromMessages([
       ChapterSystemMessage,
       ...state.messages,
@@ -281,8 +290,11 @@ export function chapter4GraphFactory(
         + ¿Qué tienen en común estas ideas?
         +	¿Cuál podría ser la causa o consecuencia de una respecto a otra?
         +	¿Qué concepto las atraviesa a todas?
-      Si el usuario ya ha expresado al menos tres conexiones entre los conceptos,
-      pregúntale si desea continuar anotando relaciones o si desea parar.
+
+      Conexiones válidas actuales: {validConnectionsCount}
+      Conexiones faltantes para completar 3: {remainingConnections}
+
+      {stopInstruction}
       
       # Contexto
 
@@ -299,6 +311,9 @@ export function chapter4GraphFactory(
     const chain = prompt.pipe(llm);
     const response = await chain.invoke(
       {
+        validConnectionsCount,
+        remainingConnections,
+        stopInstruction,
         topics: state.topics.map((e) => `+ ${e}`).join('\n'),
         connections: state.topicConnections.map((e) => `+ ${e}`).join('\n'),
       },
