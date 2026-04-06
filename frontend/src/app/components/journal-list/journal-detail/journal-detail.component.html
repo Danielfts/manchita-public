@@ -184,8 +184,8 @@
 
         @if (journalEntries.length === 0) {
           <p class="empty-journal">
-            <i class="bi bi-hourglass me-2"></i>Aún no hay entradas de
-            bitácora registradas para este juego.
+            <i class="bi bi-hourglass me-2"></i>Aún no hay entradas de bitácora
+            registradas para este juego.
           </p>
         } @else {
           <div class="chapter-entries">
@@ -197,10 +197,25 @@
                 </h3>
                 <div class="row g-2 mt-1">
                   @for (field of entry.fields; track field.label) {
-                    @if (field.value) {
+                    @if (field.value.value) {
                       <div class="col-12">
                         <p class="form-label mb-1">{{ field.label }}</p>
-                        <p class="journal-field-value">{{ field.value }}</p>
+                        @if (field.value.kind === "mmd") {
+                          @if (mermaidSvgs[field.renderKey]) {
+                            <div
+                              class="journal-field-value journal-field-mermaid"
+                              [innerHTML]="mermaidSvgs[field.renderKey]"
+                            ></div>
+                          } @else {
+                            <p class="journal-field-value">
+                              Renderizando diagrama...
+                            </p>
+                          }
+                        } @else {
+                          <p class="journal-field-value">
+                            {{ field.value.value }}
+                          </p>
+                        }
                       </div>
                     }
                   }

@@ -13,6 +13,12 @@ interface CompletedGameChapter extends BaseTimestampsDto {
   chapterId: string;
 }
 
+interface JournalEntryValue {
+  kind: 'text' | 'mmd';
+  value: string | null;
+  editable: boolean;
+}
+
 interface GameSaveDTO extends BaseTimestampsDto {
   id: string;
   story: number;
@@ -21,7 +27,7 @@ interface GameSaveDTO extends BaseTimestampsDto {
   points: number;
   chats: GameChatDto[];
   completedChapters: CompletedGameChapter[];
-  journal?: Record<string, Record<string, unknown>>;
+  journal?: Record<string, Record<string, JournalEntryValue>>;
 }
 export default GameSaveDTO;
-export { GameChatDto };
+export { GameChatDto, JournalEntryValue };

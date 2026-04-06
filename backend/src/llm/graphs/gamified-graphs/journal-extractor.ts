@@ -47,7 +47,23 @@ ${conversationText}
     `.trim();
 
     const result = await structuredLlm.invoke(prompt);
+    const journalData = Object.entries(
+      result as Record<string, unknown>,
+    ).reduce(
+      (acc, [key, value]) => {
+        acc[key] = {
+          kind: key === 'conceptMap' ? 'mmd' : 'text',
+          value,
+          editable: false,
+        };
+        return acc;
+      },
+      {} as Record<
+        string,
+        { kind: 'text' | 'mmd'; value: unknown; editable: boolean }
+      >,
+    );
 
-    return { journalData: result as Record<string, unknown> };
+    return { journalData };
   };
 }

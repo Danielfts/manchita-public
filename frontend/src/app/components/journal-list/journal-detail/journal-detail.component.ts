@@ -1,13 +1,20 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
+import mermaid from 'mermaid';
 import { AuthService } from '../../../services/auth.service';
 import { GameService } from '../../../services/game.service';
+import { JournalEntryValue } from '../../../domain/game-save.dto';
 
 interface ChapterJournalEntry {
   chapter: number;
   chapterTitle: string;
-  fields: { label: string; value: string | null }[];
+  fields: {
+    label: string;
+    value: JournalEntryValue;
+    renderKey: string;
+  }[];
 }
 
 @Component({
@@ -22,11 +29,13 @@ export class JournalDetailComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly authService = inject(AuthService);
   private readonly gameService = inject(GameService);
+  private readonly sanitizer = inject(DomSanitizer);
 
   gameId = '';
   storyId = '';
   profile = this.authService.profile;
   journalEntries: ChapterJournalEntry[] = [];
+  mermaidSvgs: Record<string, SafeHtml> = {};
 
   private readonly FIELD_LABELS: Record<string, string> = {
     // Ch1
@@ -43,7 +52,7 @@ export class JournalDetailComponent implements OnInit {
     // Ch4
     keyConcepts: 'Conceptos clave',
     conceptConnections: 'Conexiones entre conceptos',
-    conceptGraph: 'Gráfico de conceptos (Mermaid)',
+    conceptMap: 'Gráfico de conceptos (Mermaid)',
     // Ch5
     strategicAlly: 'Aliado estratégico',
     allyJustification: 'Justificación de la elección',
@@ -154,14 +163,69 @@ export class JournalDetailComponent implements OnInit {
         return {
           chapter: idx,
           chapterTitle: storyTitles[idx] ?? `Capítulo ${idx}`,
-          fields: Object.entries(data).map(([key, value]) => ({
+          fields: Object.entries(data).map(([key, value], fieldIndex) => ({
             label: this.FIELD_LABELS[key] ?? key,
-            value:
-              value !== null && value !== undefined ? String(value) : null,
+            value: this.normalizeJournalValue(value),
+            renderKey: `${idx}-${fieldIndex}`,
           })),
         };
       })
       .sort((a, b) => a.chapter - b.chapter);
+
+    await this.renderMermaidEntries();
+  }
+
+  private normalizeJournalValue(rawValue: unknown): JournalEntryValue {
+    const isEnvelope =
+      typeof rawValue === 'object' &&
+      rawValue !== null &&
+      'kind' in rawValue &&
+      'value' in rawValue &&
+      'editable' in rawValue;
+
+    if (!isEnvelope) {
+      return {
+        kind: 'text',
+        value:
+          rawValue !== null && rawValue !== undefined ? String(rawValue) : null,
+        editable: false,
+      };
+    }
+
+    const raw = rawValue as JournalEntryValue;
+    const kind = raw.kind === 'mmd' ? 'mmd' : 'text';
+    const value =
+      raw.value !== null && raw.value !== undefined ? String(raw.value) : null;
+    const editable = raw.editable === true;
+    return { kind, value, editable };
+  }
+
+  private async renderMermaidEntries() {
+    this.mermaidSvgs = {};
+
+    const mmdFields = this.journalEntries.flatMap((entry) =>
+      entry.fields.filter(
+        (field) => field.value.kind === 'mmd' && !!field.value.value,
+      ),
+    );
+
+    if (mmdFields.length === 0) return;
+
+    mermaid.initialize({
+      startOnLoad: false,
+      theme: 'default',
+      securityLevel: 'loose',
+    });
+
+    for (const field of mmdFields) {
+      try {
+        const renderId = `journal-graph-${field.renderKey}-${Date.now()}`;
+        const { svg } = await mermaid.render(renderId, field.value.value!);
+        this.mermaidSvgs[field.renderKey] =
+          this.sanitizer.bypassSecurityTrustHtml(svg);
+      } catch (error) {
+        console.error('Mermaid journal render error:', error);
+      }
+    }
   }
 }
-
