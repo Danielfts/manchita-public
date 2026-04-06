@@ -47,23 +47,17 @@ export function chapter1GraphFactory(
     createFinalContinueConfirmationNodes(llm, ManchitaSystemMessage);
   const askForNickname = async (state: StateType) => {
     const systemMessage = ManchitaSystemMessage;
-    const username = state.username;
     const prompt = ChatPromptTemplate.fromMessages([
       systemMessage,
       [
         'human',
-        `Pídele cordialmente al usuario llamado {username} que comiencen con el 
+        `Pídele cordialmente al explorador que comiencen con el 
         diciéndote la manera en que prefiere que le llames. 
         No lo saludes, el usuario ya fue saludado previamente.`,
       ],
     ]);
     const chain = prompt.pipe(llm);
-    const aiResponse = await chain.invoke(
-      {
-        username,
-      },
-      { tags: [RESPONSE_NODE] },
-    );
+    const aiResponse = await chain.invoke({}, { tags: [RESPONSE_NODE] });
 
     return { messages: [aiResponse] };
   };
@@ -138,14 +132,13 @@ export function chapter1GraphFactory(
       systemMsg,
       [
         'human',
-        `Saluda cordialmente al usuario {username} cuyo apodo
+        `Saluda cordialmente al usuario que conocías como 'explorador', pero cuyo apodo
         preferido es {nickname} y expresa el gusto que te da conocerle.`,
       ],
     ]);
     const pipe = prompt.pipe(llm);
     const response = await pipe.invoke(
       {
-        username: state.username,
         nickname: state.userNickname,
       },
       { tags: [RESPONSE_NODE] },
