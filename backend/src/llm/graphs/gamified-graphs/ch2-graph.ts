@@ -70,12 +70,12 @@ export function chapter2GraphFactory(
       chapterSystemMessage,
       [
         'system',
-        'Saluda al usuario {username} y explicale el objetivo de esta etapa de la aventura',
+        'Saluda al usuario {nickname} y explicale el objetivo de esta etapa de la aventura',
       ],
     ]);
     const chain = prompt.pipe(llm);
     const response = await chain.invoke(
-      { username: state.username },
+      { nickname: state.userNickname || state.username },
       { tags: [RESPONSE_NODE] },
     );
     return { messages: [response] };
@@ -87,7 +87,10 @@ export function chapter2GraphFactory(
       ...state.messages,
       [
         'system',
-        `Pregúntale al usuario {nickname} cómo desea desarrollar su trabajo de grado. 
+        `No saludes nuevamente al usuario; ya fue saludado en este capítulo.
+        Continúa de forma natural y directa.
+
+        Pregúntale al usuario {nickname} cómo desea desarrollar su trabajo de grado. 
         Pregúntale también si desea escuchar una historia sobre otro estudiante
         que pueda ayudarle a tomar una decisión.
         
