@@ -46,11 +46,19 @@ const ch4JournalSchema = z.object({
   conceptConnections: z
     .string()
     .describe('Conexiones percibidas entre los conceptos'),
-  conceptMap: z
-    .string()
-    .describe(
-      'Gráfico en formato .mmd de los conceptos y sus relaciones (Generado por LLM)',
-    ),
+  conceptMap: z.string().describe(
+    `Mapa conceptual en formato .mmd usando Mermaid con esta cabecera exacta:
+---
+config:
+  look: handDrawn
+  theme: neutral
+---
+
+Debe ser un flowchart (no un grafo genérico).
+Debe tener exactamente un nodo por cada topic identificado.
+Debe tener exactamente un texto de enlace por cada relación identificada entre topics,
+representando cada relación como texto del link entre nodos.`,
+  ),
 });
 
 export function chapter4GraphFactory(
