@@ -30,6 +30,10 @@ export const StateAnnotation = Annotation.Root({
     reducer: (_left, right) => right,
     default: () => null,
   }),
+  strategyAggregate: Annotation<string>({
+    reducer: (_left, right) => right,
+    default: () => '',
+  }),
   topics: Annotation<string[]>({
     default: () => [],
     reducer: (a, b) => [...a, ...b],

@@ -165,7 +165,11 @@ export function chapter3GraphFactory(
       ],
       { tags: [RESPONSE_NODE] },
     );
-    return { messages: [response], setback: randomSetback };
+    return {
+      messages: [response],
+      setback: randomSetback,
+      strategyAggregate: '',
+    };
   };
 
   const askUserForStrategy = async (state: StateType) => {
@@ -193,9 +197,13 @@ export function chapter3GraphFactory(
       Retorna el valor true si consideras que la respuesta del usuario es 
       satisfactoria. Retorna false de lo contrario.
 
+      Reglas de salida:
+      - Si satisfactory = false, incluye en rejectionReason una razón breve y concreta.
+      - Si satisfactory = true, rejectionReason debe ser null.
+
       Contratiempo que se le ha presentado al usuario: {setback}
 
-      Respuesta del usuario: {userMsg}
+      Respuesta acumulada del usuario: {userMsg}
       `);
 
     const chain = prompt.pipe(
@@ -203,11 +211,18 @@ export function chapter3GraphFactory(
         z.object({
           satisfactory: z.boolean().describe(`true si la estrategia
           del usuario es satisfactoria. false de lo contrario.`),
+          rejectionReason: z
+            .string()
+            .nullable()
+            .describe(
+              `Razón breve del rechazo cuando satisfactory es false. Null cuando satisfactory es true.`,
+            ),
         }),
       ),
     );
     const response = await chain.invoke({ setback, userMsg });
-    return response.satisfactory;
+    console.debug('Strategy validator output:', response);
+    return response;
   };
 
   const shouldGiveAdvice = async (message: string) => {
@@ -266,12 +281,21 @@ export function chapter3GraphFactory(
         update: { messages: newMessages },
       });
     }
-    const satisfactory = await validateStrategy(state.setback, userMessage);
+    const aggregate = [state.strategyAggregate, userMessage]
+      .map((part) => (part ?? '').trim())
+      .filter((part) => part.length > 0)
+      .join('\n');
+    const validation = await validateStrategy(state.setback, aggregate);
+    const satisfactory = validation.satisfactory;
+    console.debug('Strategy validator decision:', {
+      satisfactory,
+      rejectionReason: validation.rejectionReason,
+    });
     const goto = satisfactory ? 'congratulateUser' : 'giveFeedback';
 
     return new Command({
       goto,
-      update: { messages: newMessages },
+      update: { messages: newMessages, strategyAggregate: aggregate },
     });
   };
 
