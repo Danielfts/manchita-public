@@ -32,7 +32,7 @@ export class GameService {
     @InjectRepository(GameChat)
     private readonly gamechatRepository: Repository<GameChat>,
     @InjectRepository(GameChapterCompletions)
-    private readonly gameChapterUnlocksRepository: Repository<GameChapterCompletions>,
+    private readonly gameChapterCompletionsRepository: Repository<GameChapterCompletions>,
     @InjectRepository(UsersMedals)
     private readonly usersMedalsRepository: Repository<UsersMedals>,
     @InjectRepository(Medal)
@@ -54,7 +54,7 @@ export class GameService {
    * @description
    * Creates a new game and initializes GameChat records for each chapter in the specified story.
    * All chapters are automatically created and linked to the game, sorted by index.
-   * No chapters are initially unlocked.
+   * No chapters are initially marked as completed.
    */
   create(createGameDto: CreateGameDto, userId: string) {
     const { name, story } = createGameDto;
@@ -76,7 +76,7 @@ export class GameService {
       const savedChats = await manager.save(chatsToSave);
       savedGame.chats = savedChats;
 
-      savedGame.unlockedChapters = [];
+      savedGame.completedChapters = [];
 
       return savedGame;
     });
@@ -141,14 +141,14 @@ export class GameService {
    * @returns {Promise<Game[]>} Array of games owned by the user, sorted by most recently updated
    *
    * @description
-   * Retrieves all games with their associated chats and unlocked chapters.
+   * Retrieves all games with their associated chats and completed chapters.
    * Chats are sorted by chapter index within each game.
    */
   async findAll(userId: string) {
     const games = await this.gameRepository.find({
       where: { userId },
       order: { updatedAt: 'DESC' },
-      relations: { chats: { chapter: true }, unlockedChapters: true },
+      relations: { chats: { chapter: true }, completedChapters: true },
     });
     for (const g of games) {
       g.chats.sort((a, b) => a.chapter.index - b.chapter.index);
@@ -429,7 +429,9 @@ export class GameService {
   ): Promise<void> {
     const [chapter, completionCount] = await Promise.all([
       this.chapterRepository.findOneOrFail({ where: { id: chapterId } }),
-      this.gameChapterUnlocksRepository.count({ where: { chapterId, gameId } }),
+      this.gameChapterCompletionsRepository.count({
+        where: { chapterId, gameId },
+      }),
     ]);
 
     // completionCount already includes the current completion, so use index = count - 1
@@ -488,11 +490,11 @@ export class GameService {
    * Uses a unique index to prevent duplicate completion records for the same game-chapter pair.
    */
   async addGameChapterCompletion(gameId: string, chapterId: string) {
-    const completion = this.gameChapterUnlocksRepository.create({
+    const completion = this.gameChapterCompletionsRepository.create({
       gameId,
       chapterId,
     });
-    return await this.gameChapterUnlocksRepository.save(completion);
+    return await this.gameChapterCompletionsRepository.save(completion);
   }
 
   /**
@@ -524,7 +526,7 @@ export class GameService {
       // Create completion entities for all chapters
       const completionsToSave = [];
       for (const ch of chapters) {
-        const completion = this.gameChapterUnlocksRepository.create({
+        const completion = this.gameChapterCompletionsRepository.create({
           gameId: game.id,
           chapterId: ch.id,
         });

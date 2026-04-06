@@ -14,11 +14,29 @@ export const gameGuard: CanActivateFn = async (route, state) => {
   if (filteredGames.length === 0) {
     return router.createUrlTree(['/', 'story', storyId, 'game', 'new']);
   }
+
+  const parseDate = (date: Date | string | null | undefined) => {
+    if (!date) return Number.NEGATIVE_INFINITY;
+    const time = new Date(date).getTime();
+    return Number.isNaN(time) ? Number.NEGATIVE_INFINITY : time;
+  };
+
+  const sortedGames = [...filteredGames].sort((a, b) => {
+    const updatedDiff = parseDate(b.updatedAt) - parseDate(a.updatedAt);
+    if (updatedDiff !== 0) return updatedDiff;
+
+    const createdDiff = parseDate(b.createdAt) - parseDate(a.createdAt);
+    if (createdDiff !== 0) return createdDiff;
+
+    return b.id.localeCompare(a.id);
+  });
+
+  const mostRecentGame = sortedGames[0] ?? filteredGames[0];
   return router.createUrlTree([
     '/',
     'story',
     storyId,
     'game',
-    filteredGames[0].id,
+    mostRecentGame.id,
   ]);
 };

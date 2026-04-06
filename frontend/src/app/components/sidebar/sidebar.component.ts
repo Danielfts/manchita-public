@@ -204,7 +204,7 @@ export class SidebarComponent implements OnInit {
       .catch(() => {});
   };
 
-  unlockGame = (gameId: string) => {
+  completeGame = (gameId: string) => {
     this.gameService.completeAllChapters(gameId);
   };
 

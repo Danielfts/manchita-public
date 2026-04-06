@@ -43,10 +43,10 @@
             <div class="game-card-body">
               <h3 class="game-name">{{ game.name || "Partida sin nombre" }}</h3>
               <span class="game-chapters">
-                {{ game.unlockedChapters.length }} capítulo{{
-                  game.unlockedChapters.length !== 1 ? "s" : ""
+                {{ game.completedChapters.length }} capítulo{{
+                  game.completedChapters.length !== 1 ? "s" : ""
                 }}
-                desbloqueado{{ game.unlockedChapters.length !== 1 ? "s" : "" }}
+                completado{{ game.completedChapters.length !== 1 ? "s" : "" }}
               </span>
               <span class="game-date">
                 {{ game.createdAt | date: "dd MMM yyyy" }}

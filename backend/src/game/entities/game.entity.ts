@@ -24,9 +24,9 @@ export class Game extends BaseTimestampsEntity {
 
   @OneToMany(
     () => GameChapterCompletions,
-    (unlockedChapter) => unlockedChapter.game,
+    (completedChapter) => completedChapter.game,
   )
-  unlockedChapters!: GameChapterCompletions[];
+  completedChapters!: GameChapterCompletions[];
 
   @Column({ type: 'integer', default: 0 })
   points!: number;

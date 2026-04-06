@@ -163,17 +163,17 @@ export class GameComponent implements OnDestroy, OnInit {
     const index = item.index;
     if (index === 1) return item.shortTitle;
     const previousChapter = this.chapters.find((ch) => ch.index === index - 1);
-    const isUnlocked = this.selectedGame?.unlockedChapters.some(
-      (unlocked) => unlocked.chapterId === previousChapter!.id,
+    const isCompleted = this.selectedGame?.completedChapters.some(
+      (completed) => completed.chapterId === previousChapter!.id,
     );
-    return isUnlocked || index === 1 ? item.shortTitle : '?';
+    return isCompleted || index === 1 ? item.shortTitle : '?';
   }
 
   getStepIsCompleted(item: Chapter) {
-    const isUnlocked = this.selectedGame?.unlockedChapters.some(
-      (unlocked) => unlocked.chapterId === item.id,
+    const isCompleted = this.selectedGame?.completedChapters.some(
+      (completed) => completed.chapterId === item.id,
     );
-    return isUnlocked;
+    return isCompleted;
   }
 
   private async waitForChapterCompletionModal(options: {
@@ -200,6 +200,83 @@ export class GameComponent implements OnDestroy, OnInit {
     const nextChapterIndex = this.getNextChapterIndex();
     if (nextChapterIndex === null) return;
     await this.onIndexChange(nextChapterIndex);
+  }
+
+  private getInitialChapterIndex() {
+    if (!this.selectedGame || this.chapters.length === 0) {
+      return 0;
+    }
+
+    const completedChapterIds = new Set(
+      this.selectedGame.completedChapters.map((item) => item.chapterId),
+    );
+    const completedChapters = this.chapters.filter((chapter) =>
+      completedChapterIds.has(chapter.id),
+    );
+
+    if (completedChapters.length === 0) {
+      return 0;
+    }
+
+    let latestCompletedChapter = completedChapters[0];
+    for (const chapter of completedChapters) {
+      if (chapter.index > latestCompletedChapter.index) {
+        latestCompletedChapter = chapter;
+      }
+    }
+
+    const nextChapter = this.chapters.find(
+      (chapter) => chapter.index === latestCompletedChapter.index + 1,
+    );
+
+    const targetChapterId = nextChapter?.id ?? latestCompletedChapter.id;
+    const targetChapterIndex = this.chapters.findIndex(
+      (chapter) => chapter.id === targetChapterId,
+    );
+
+    return targetChapterIndex >= 0 ? targetChapterIndex : 0;
+  }
+
+  private initializeChapterAndChat(selectedIndex: number) {
+    if (!this.selectedGame || this.chapters.length === 0) {
+      this.stepperIndex = null;
+      this.selectedChapter = null;
+      this.gameChapterChats = [];
+      this.selectedChatId = null;
+      return;
+    }
+
+    const safeIndex =
+      selectedIndex >= 0 && selectedIndex < this.chapters.length
+        ? selectedIndex
+        : 0;
+
+    this.stepperIndex = safeIndex;
+    this.selectedChapter = this.chapters.at(safeIndex) ?? null;
+
+    if (!this.selectedChapter) {
+      this.gameChapterChats = [];
+      this.selectedChatId = null;
+      return;
+    }
+
+    this.gameChapterChats = this.selectedGame.chats.filter(
+      (item) => item.chapterId === this.selectedChapter!.id,
+    );
+
+    const selectedChat =
+      this.gameChapterChats.length > 0
+        ? this.gameChapterChats.reduce((latest, current) =>
+            new Date(current.createdAt) > new Date(latest.createdAt)
+              ? current
+              : latest,
+          )
+        : null;
+
+    this.selectedChatId = selectedChat?.id ?? null;
+    if (this.selectedChatId !== null) {
+      this.navigateToChapterChat(this.selectedChapter.id, this.selectedChatId);
+    }
   }
 
   private navigateToChapterChat(chapterId: string, chatId: string) {
@@ -267,23 +344,7 @@ export class GameComponent implements OnDestroy, OnInit {
     const chapterPromise = this._getChapters(storyIdInt);
     await Promise.all([chapterPromise, gamePromise]);
     if (chapterId === null && chatId === null) {
-      this.stepperIndex = 0;
-      this.selectedChapter = this.chapters.at(this.stepperIndex)!;
-      this.gameChapterChats = this.selectedGame!.chats.filter(
-        (i) => i.chapterId === this.selectedChapter!.id,
-      );
-      const selectedChat = this.gameChapterChats.reduce((latest, current) =>
-        new Date(current.createdAt) > new Date(latest.createdAt)
-          ? current
-          : latest,
-      );
-      this.selectedChatId = selectedChat?.id ?? null;
-      if (this.selectedChatId !== null && this.selectedChapter) {
-        this.navigateToChapterChat(
-          this.selectedChapter.id,
-          this.selectedChatId,
-        );
-      }
+      this.initializeChapterAndChat(this.getInitialChapterIndex());
     } else {
       this.selectedChapter = this.chapters.find((i) => i.id === chapterId)!;
       this.gameChapterChats = this.selectedGame!.chats.filter(
