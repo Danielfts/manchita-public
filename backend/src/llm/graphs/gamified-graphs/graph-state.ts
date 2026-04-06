@@ -18,6 +18,18 @@ export const StateAnnotation = Annotation.Root({
     reducer: (_left, right) => right,
     default: () => '',
   }),
+  justificationAggregate: Annotation<string>({
+    reducer: (_left, right) => right,
+    default: () => '',
+  }),
+  justificationAttemptCount: Annotation<number>({
+    reducer: (_left, right) => right,
+    default: () => 0,
+  }),
+  justificationRejectionReason: Annotation<string | null>({
+    reducer: (_left, right) => right,
+    default: () => null,
+  }),
   topics: Annotation<string[]>({
     default: () => [],
     reducer: (a, b) => [...a, ...b],

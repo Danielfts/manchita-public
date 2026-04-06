@@ -45,6 +45,14 @@ export function chapter2GraphFactory(
     ch2JournalSchema,
     2,
   );
+  const MIN_JUSTIFICATION_WORDS = 100;
+
+  const countWords = (value: string) => {
+    return value
+      .trim()
+      .split(/\s+/)
+      .filter((word) => word.length > 0).length;
+  };
   const ChapterGoal = `
     Nombre del capítulo: Capítulo 2: Cruce de Senderos: Escoge tu modalidad de travesía
 
@@ -250,6 +258,11 @@ export function chapter2GraphFactory(
   };
 
   const askForJustification = async (state: StateType) => {
+    const feedbackContext = state.justificationRejectionReason
+      ? `Retroalimentación del intento anterior: ${state.justificationRejectionReason}
+
+        Continúa desde tus ideas previas: tomaré en cuenta todo lo que ya has dicho en intentos anteriores.`
+      : `Puedes construir tu respuesta en varios intentos. Tomaré en cuenta la suma de tus respuestas para evaluar tu justificación.`;
     const prompt = ChatPromptTemplate.fromMessages([
       chapterSystemMessage,
       ...state.messages,
@@ -264,9 +277,14 @@ export function chapter2GraphFactory(
         debe registrar su elección, las razones detrás de ella, sus dudas y las fortalezas
         que lo llevaron a tomar esa decisión.
 
+        Indícale de forma explícita que debe alcanzar un mínimo de 100 palabras
+        en su justificación (pueden ser acumuladas entre uno o varios intentos).
+
         Si el usuario ya intentó justificar pero su respuesta fue vaga o insuficiente,
         guíalo con preguntas más específicas para que profundice en su argumentación.
-        Sé empático pero retador — no aceptes respuestas superficiales.`,
+        Sé empático pero retador — no aceptes respuestas superficiales.
+
+        {feedbackContext}`,
       ],
     ]);
     const chain = prompt.pipe(llm);
@@ -274,6 +292,7 @@ export function chapter2GraphFactory(
       {
         nickname: state.userNickname || state.username,
         focusArea: state.focusArea,
+        feedbackContext,
       },
       { tags: [RESPONSE_NODE] },
     );
@@ -290,14 +309,18 @@ export function chapter2GraphFactory(
       El estudiante eligió la modalidad de trabajo de grado: "{focusArea}".
       Su justificación es: "{justification}"
 
-      Evalúa si la justificación es coherente y suficientemente argumentada.
+      Evalúa si la justificación es coherente y está centrada en la modalidad elegida.
       Una buena justificación debe:
       - Explicar por qué la modalidad elegida se ajusta a sus intereses o motivaciones.
       - Mencionar al menos una habilidad, recurso o condición personal que respalde la elección.
       - Mostrar reflexión genuina (no ser una respuesta genérica o de una sola línea).
 
-      Si la justificación es vaga, genérica, demasiado corta o no demuestra reflexión,
-      márcala como no coherente.
+      Reglas:
+      - No evalúes longitud: ignora si el texto es corto o largo.
+      - Marca "coherent = false" solo si la justificación es vaga, contradictoria,
+        o está fuera de tema respecto a la modalidad elegida.
+      - Si coherent = false, entrega una razón breve y concreta en rechazo.
+      - Si coherent = true, rechazo debe ser null.
     `);
 
     const chain = prompt.pipe(
@@ -306,24 +329,64 @@ export function chapter2GraphFactory(
           coherent: z
             .boolean()
             .describe(
-              'Verdadero si la justificación es coherente y suficientemente argumentada. Falso si es vaga, genérica o insuficiente.',
+              'Verdadero si la justificación es coherente y está en tema. Falso si es vaga, contradictoria u off-topic.',
+            ),
+          rejectionReason: z
+            .string()
+            .nullable()
+            .describe(
+              'Razón breve del rechazo cuando coherent es false. Debe ser null cuando coherent es true.',
             ),
         }),
       ),
     );
     const response = await chain.invoke({ focusArea, justification });
-    return response.coherent;
+    return {
+      coherent: response.coherent,
+      rejectionReason: response.coherent
+        ? null
+        : (response.rejectionReason ??
+          'La justificación no fue suficientemente coherente o se desvió del tema.'),
+    };
   };
 
   const getJustification = async (state: StateType) => {
     const userResponse: string = interrupt('Get justification from user');
     const humanMessage = new HumanMessage(userResponse);
-    const coherent = await validateJustification(state.focusArea, userResponse);
+    const aggregatedJustification = [state.justificationAggregate, userResponse]
+      .map((part) => (part ?? '').trim())
+      .filter((part) => part.length > 0)
+      .join('\n');
+    const wordCount = countWords(aggregatedJustification);
+
+    let coherent = false;
+    let rejectionReason: string | null = null;
+
+    if (wordCount < MIN_JUSTIFICATION_WORDS) {
+      rejectionReason = `Llevas ${wordCount} de ${MIN_JUSTIFICATION_WORDS} palabras acumuladas. Continúa justificando por qué esta modalidad se ajusta a tu perfil.`;
+    } else {
+      const semanticValidation = await validateJustification(
+        state.focusArea,
+        aggregatedJustification,
+      );
+      coherent = semanticValidation.coherent;
+      rejectionReason = semanticValidation.rejectionReason;
+    }
+
     const goto = coherent ? 'congratulateUser' : 'askForJustification';
+    const attemptCount = (state.justificationAttemptCount ?? 0) + 1;
+    console.debug(
+      `Justification words: ${wordCount}, attempt: ${attemptCount}, coherent: ${coherent}`,
+    );
     console.debug('Justification coherent: ' + coherent);
     return new Command({
       goto,
-      update: { messages: [humanMessage] },
+      update: {
+        messages: [humanMessage],
+        justificationAggregate: aggregatedJustification,
+        justificationAttemptCount: attemptCount,
+        justificationRejectionReason: rejectionReason,
+      },
     });
   };
 
