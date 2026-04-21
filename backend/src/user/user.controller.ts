@@ -6,7 +6,11 @@ import {
   Patch,
   Param,
   Delete,
+  UploadedFile,
+  BadRequestException,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { UserService } from './user.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
@@ -22,6 +26,18 @@ export class UserController {
   @Roles(UserRole.ROOT, UserRole.ADMIN)
   create(@Body() createUserDto: CreateUserDto) {
     return this.userService.create(createUserDto);
+  }
+
+  @Post('import/csv')
+  @Roles(UserRole.ROOT, UserRole.ADMIN)
+  @UseInterceptors(FileInterceptor('file'))
+  importUsersCsv(@UploadedFile() file?: { buffer: Buffer }) {
+    if (!file) {
+      throw new BadRequestException('CSV file is required');
+    }
+
+    const csvContent = file.buffer.toString('utf-8');
+    return this.userService.importFromCsv(csvContent);
   }
 
   @Get()

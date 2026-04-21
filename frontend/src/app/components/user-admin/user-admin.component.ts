@@ -1,4 +1,12 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  OnInit,
+  signal,
+  ViewChild,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { UserService } from '../../services/user.service';
 import { NgClass } from '@angular/common';
@@ -33,6 +41,14 @@ export class UserAdminComponent implements OnInit {
       this.passwordResetAllowedRoles.includes(role as 'ROOT' | 'ADMIN')
     );
   });
+
+  @ViewChild('csvInput') csvInput?: ElementRef<HTMLInputElement>;
+
+  isImportingCsv = signal(false);
+  importSummary = signal<
+    { createdCount: number; failedCount: number; totalRows: number } | undefined
+  >(undefined);
+  importError = signal<string | undefined>(undefined);
 
   // Pagination state
   currentPage = signal(1);
@@ -189,5 +205,64 @@ export class UserAdminComponent implements OnInit {
       },
       () => {},
     );
+  }
+
+  downloadExampleCsv() {
+    const header =
+      'ldapUsername,role,givenName,lastName,email,program,semester,password,imageUrl';
+    const sampleUser =
+      'jdoe,USER,John,Doe,john.doe@example.com,Ingenieria de Sistemas,5,SecurePass123!,https://example.com/avatar.jpg';
+    const csvContent = `${header}\n${sampleUser}\n`;
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'users-import-template.csv';
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  openCsvPicker() {
+    this.csvInput?.nativeElement.click();
+  }
+
+  async onCsvSelected(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) {
+      return;
+    }
+
+    if (!file.name.toLowerCase().endsWith('.csv')) {
+      this.importError.set('El archivo debe tener formato .csv');
+      this.importSummary.set(undefined);
+      input.value = '';
+      return;
+    }
+
+    this.isImportingCsv.set(true);
+    this.importError.set(undefined);
+    this.importSummary.set(undefined);
+
+    try {
+      const response = await this.userService.importUsersFromCsv(file);
+      if (response.data) {
+        this.importSummary.set({
+          createdCount: response.data.createdCount,
+          failedCount: response.data.failedCount,
+          totalRows: response.data.totalRows,
+        });
+      }
+    } catch (error: any) {
+      const message = Array.isArray(error?.error?.message)
+        ? error.error.message.join('; ')
+        : error?.error?.message ||
+          'Error al importar usuarios desde CSV. Intente nuevamente.';
+      this.importError.set(message);
+    } finally {
+      this.isImportingCsv.set(false);
+      input.value = '';
+    }
   }
 }

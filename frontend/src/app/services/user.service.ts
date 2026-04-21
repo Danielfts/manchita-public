@@ -31,6 +31,19 @@ export interface ResetUserPasswordDto {
   password: string;
 }
 
+export interface CsvImportFailure {
+  row: number;
+  ldapUsername?: string;
+  reason: string;
+}
+
+export interface CsvImportResult {
+  totalRows: number;
+  createdCount: number;
+  failedCount: number;
+  failures: CsvImportFailure[];
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -87,6 +100,26 @@ export class UserService {
       await this.getAllUsers();
     }
 
+    return response;
+  }
+
+  /**
+   * Imports users from a CSV file.
+   * @param file - CSV file with user rows
+   * @returns Promise resolving to import summary details
+   */
+  async importUsersFromCsv(
+    file: File,
+  ): Promise<ApiResponse<CsvImportResult>> {
+    const url = `${this.apiUrl}/user/import/csv`;
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const response = await firstValueFrom(
+      this.http.post<ApiResponse<CsvImportResult>>(url, formData),
+    );
+
+    await this.getAllUsers();
     return response;
   }
 

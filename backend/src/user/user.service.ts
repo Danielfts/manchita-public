@@ -2,6 +2,7 @@ import {
   Injectable,
   InternalServerErrorException,
   NotFoundException,
+  BadRequestException,
 } from '@nestjs/common';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
@@ -18,6 +19,21 @@ import {
 import { ResetUserPasswordDto } from './dto/reset-user-password.dto';
 import { UsersMedals } from 'src/medal/entities/users-medals.entity';
 import * as bcrypt from 'bcrypt';
+import { plainToInstance } from 'class-transformer';
+import { validateSync } from 'class-validator';
+
+type CsvImportFailure = {
+  row: number;
+  ldapUsername?: string;
+  reason: string;
+};
+
+type CsvImportResult = {
+  totalRows: number;
+  createdCount: number;
+  failedCount: number;
+  failures: CsvImportFailure[];
+};
 
 @Injectable()
 export class UserService {
@@ -51,6 +67,181 @@ export class UserService {
     // Return user without password for security
     const { password, ...userWithoutPassword } = savedUser;
     return userWithoutPassword;
+  }
+
+  async importFromCsv(csvContent: string): Promise<CsvImportResult> {
+    const rows = this.parseCsvRows(csvContent);
+
+    if (rows.length === 0) {
+      throw new BadRequestException('CSV file is empty');
+    }
+
+    const header = rows[0].map((value) => value.trim());
+    const expectedHeader = [
+      'ldapUsername',
+      'role',
+      'givenName',
+      'lastName',
+      'email',
+      'program',
+      'semester',
+      'password',
+      'imageUrl',
+    ];
+
+    const invalidHeader =
+      header.length !== expectedHeader.length ||
+      expectedHeader.some((column, index) => header[index] !== column);
+
+    if (invalidHeader) {
+      throw new BadRequestException(
+        `Invalid CSV header. Expected: ${expectedHeader.join(',')}`,
+      );
+    }
+
+    const dataRows = rows.slice(1).filter((row) => row.some((cell) => !!cell));
+    const failures: CsvImportFailure[] = [];
+    let createdCount = 0;
+
+    for (let i = 0; i < dataRows.length; i++) {
+      const row = dataRows[i];
+      const rowNumber = i + 2;
+
+      if (row.length !== expectedHeader.length) {
+        failures.push({
+          row: rowNumber,
+          reason: `Expected ${expectedHeader.length} columns, got ${row.length}`,
+        });
+        continue;
+      }
+
+      const [
+        ldapUsername,
+        role,
+        givenName,
+        lastName,
+        email,
+        program,
+        semester,
+        password,
+        imageUrl,
+      ] = row;
+
+      const dtoInput: Partial<CreateUserDto> = {
+        ldapUsername: ldapUsername?.trim(),
+        role: (role?.trim() || undefined) as UserRole | undefined,
+        givenName: givenName?.trim(),
+        lastName: lastName?.trim(),
+        email: email?.trim(),
+        program: program?.trim(),
+        semester: Number.parseInt((semester ?? '').trim(), 10),
+        password: password?.trim(),
+        imageUrl: imageUrl?.trim() ? imageUrl.trim() : null,
+      };
+
+      const dto = plainToInstance(CreateUserDto, dtoInput);
+      const validationErrors = validateSync(dto);
+
+      if (validationErrors.length > 0) {
+        failures.push({
+          row: rowNumber,
+          ldapUsername: dtoInput.ldapUsername,
+          reason: validationErrors
+            .flatMap((error) => Object.values(error.constraints ?? {}))
+            .join('; '),
+        });
+        continue;
+      }
+
+      const usernameExists = await this.userRepository.existsBy({
+        ldapUsername: dto.ldapUsername,
+      });
+      if (usernameExists) {
+        failures.push({
+          row: rowNumber,
+          ldapUsername: dto.ldapUsername,
+          reason: 'ldapUsername already exists',
+        });
+        continue;
+      }
+
+      const emailExists = await this.userRepository.existsBy({
+        email: dto.email,
+      });
+      if (emailExists) {
+        failures.push({
+          row: rowNumber,
+          ldapUsername: dto.ldapUsername,
+          reason: 'email already exists',
+        });
+        continue;
+      }
+
+      await this.create(dto);
+      createdCount++;
+    }
+
+    return {
+      totalRows: dataRows.length,
+      createdCount,
+      failedCount: failures.length,
+      failures,
+    };
+  }
+
+  private parseCsvRows(content: string): string[][] {
+    const rows: string[][] = [];
+    let currentRow: string[] = [];
+    let currentValue = '';
+    let insideQuotes = false;
+
+    for (let i = 0; i < content.length; i++) {
+      const char = content[i];
+      const next = content[i + 1];
+
+      if (char === '"') {
+        if (insideQuotes && next === '"') {
+          currentValue += '"';
+          i++;
+        } else {
+          insideQuotes = !insideQuotes;
+        }
+        continue;
+      }
+
+      if (char === ',' && !insideQuotes) {
+        currentRow.push(currentValue.trim());
+        currentValue = '';
+        continue;
+      }
+
+      if ((char === '\n' || char === '\r') && !insideQuotes) {
+        if (char === '\r' && next === '\n') {
+          i++;
+        }
+
+        currentRow.push(currentValue.trim());
+        currentValue = '';
+
+        if (currentRow.length > 1 || currentRow[0] !== '') {
+          rows.push(currentRow);
+        }
+
+        currentRow = [];
+        continue;
+      }
+
+      currentValue += char;
+    }
+
+    if (currentValue.length > 0 || currentRow.length > 0) {
+      currentRow.push(currentValue.trim());
+      if (currentRow.length > 1 || currentRow[0] !== '') {
+        rows.push(currentRow);
+      }
+    }
+
+    return rows;
   }
 
   /**
