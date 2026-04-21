@@ -2,6 +2,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const XLSX = require('xlsx');
 
 const PREFIX = '20260421';
 const GROUP_COUNT = 3;
@@ -85,6 +86,10 @@ function main() {
   const outputPath = outputArg
     ? path.resolve(process.cwd(), outputArg)
     : path.resolve(process.cwd(), 'mass-users-20260421.csv');
+  const credentialsOutputPath = path.resolve(
+    path.dirname(outputPath),
+    `${path.parse(outputPath).name}-credentials.xlsx`,
+  );
 
   const headers = [
     'ldapUsername',
@@ -108,7 +113,23 @@ function main() {
   fs.mkdirSync(path.dirname(outputPath), { recursive: true });
   fs.writeFileSync(outputPath, lines.join('\n') + '\n', 'utf8');
 
+  const credentialRows = rows.map((row) => [row.ldapUsername, row.password]);
+  const credentialSheet = XLSX.utils.aoa_to_sheet([
+    ['ldapUsername', 'password'],
+    ...credentialRows,
+  ]);
+  const credentialWorkbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(
+    credentialWorkbook,
+    credentialSheet,
+    'credentials',
+  );
+  XLSX.writeFile(credentialWorkbook, credentialsOutputPath, {
+    compression: true,
+  });
+
   console.log(`CSV generated: ${outputPath}`);
+  console.log(`XLSX generated: ${credentialsOutputPath}`);
   console.log(`Rows generated: ${rows.length}`);
 }
 
