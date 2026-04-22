@@ -7,6 +7,7 @@ import {
   OnDestroy,
   OnInit,
   ViewChild,
+  computed,
 } from '@angular/core';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import {
@@ -64,6 +65,10 @@ export class ChatComponent implements OnInit, OnDestroy {
   prompt = new FormControl<string>('', { nonNullable: true });
   isGeneratingResponse = input<boolean>(false);
   handleAutoGenerate = input<undefined | (() => Promise<void>)>(undefined);
+  wordCount = computed(() => {
+    const text = this.promptModel().trim();
+    return text === '' ? 0 : text.split(/\s+/).length;
+  });
   promptChanges = this.prompt.valueChanges.subscribe((value) => {
     this.promptModel.set(value);
   });

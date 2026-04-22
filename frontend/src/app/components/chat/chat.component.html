@@ -26,16 +26,19 @@
         <label for="prompt" class="form-label">¡Preguntame algo!</label>
       }
       <div class="prompt-button">
-        <textarea
-          #promptInput
-          [formControl]="prompt"
-          placeholder="Escribe que piensas"
-          id="prompt"
-          class="form-control prompt-input"
-          rows="1"
-          (input)="autoResizePrompt(promptInput)"
-          (keydown)="onPromptKeydown($event)"
-        ></textarea>
+        <div class="textarea-wrapper">
+          <textarea
+            #promptInput
+            [formControl]="prompt"
+            placeholder="Escribe que piensas"
+            id="prompt"
+            class="form-control prompt-input"
+            rows="1"
+            (input)="autoResizePrompt(promptInput)"
+            (keydown)="onPromptKeydown($event)"
+          ></textarea>
+          <span class="word-count">{{ wordCount() }}</span>
+        </div>
         @if (canAutoGenerate()) {
           <button
             type="button"

@@ -35,10 +35,27 @@
   align-items: flex-end;
 }
 
+.textarea-wrapper {
+  flex: 1 1 auto;
+  min-width: 0;
+  position: relative;
+}
+
 .prompt-input {
   flex: 1 1 auto;
   min-width: 0;
   overflow-x: hidden;
   overflow-wrap: anywhere;
   resize: none;
+  width: 100%;
+}
+
+.word-count {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.75rem;
+  font-size: 0.75rem;
+  color: rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+  font-weight: 500;
 }
