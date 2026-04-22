@@ -268,12 +268,19 @@ export function chapter9GraphFactory(
 
   const presentScenario = async (state: StateType) => {
     const currentScenario = simulationScenarios[state.scenarioIndex || 0];
+    const isFirstScenario = !state.messages.some(msg => 
+      (msg instanceof AIMessage || msg instanceof AIMessageChunk) && 
+      String(msg.content).includes(currentScenario.title)
+    );
+
+    // Only include chapter-specific context on the first scenario, use base system prompt for repeats
+    const systemMessage = isFirstScenario ? ChapterSystemMessage : new SystemMessage(SystemMessagePrompt);
 
     const prompt = ChatPromptTemplate.fromMessages([
-      ChapterSystemMessage,
+      systemMessage,
       [
         'system',
-        `Manchita presenta el ${state.scenarioIndex === 0 ? 'primer' : state.scenarioIndex === 1 ? 'segundo' : 'tercer'} escenario de simulación:
+        `Presenta el ${state.scenarioIndex === 0 ? 'siguiente' : state.scenarioIndex === 1 ? 'siguiente' : 'último'} desafío práctico:
         
         **${currentScenario.title}**
         
@@ -365,24 +372,30 @@ export function chapter9GraphFactory(
   };
 
   const evaluatePreparedness = async (state: StateType) => {
+    const isFirstEvaluation = !state.messages.some(msg => 
+      (msg instanceof AIMessage || msg instanceof AIMessageChunk) && 
+      String(msg.content).includes('reflexión final')
+    );
+    
+    const systemMessage = isFirstEvaluation ? ChapterSystemMessage : new SystemMessage(SystemMessagePrompt);
+
     const prompt = ChatPromptTemplate.fromMessages([
-      ChapterSystemMessage,
+      systemMessage,
       [
         'system',
-        `Manchita felicita al usuario por completar los tres escenarios de simulación.
+        `Felicita al usuario por completar los desafíos prácticos.
         
-        Escenarios completados:
+        Desafíos completados:
         1. ${simulationScenarios[0].title}
         2. ${simulationScenarios[1].title}  
         3. ${simulationScenarios[2].title}
         
         Metodología utilizada: ${state.declaredMethodology}
         
-        Ahora pide al usuario una reflexión final: ¿Cómo evalúa su preparación después de estas simulaciones?
+        Ahora pide al usuario una reflexión final: ¿Cómo evalúa su preparación después de estas pruebas?
         ¿Qué aspectos de su metodología siente que están sólidos y cuáles necesitan refuerzo?
         
-        Explica que esta autoevaluación determinará si está listo para cruzar la frontera
-        hacia el territorio real del trabajo de grado.`,
+        Explica que esta autoevaluación determinará si está listo para avanzar.`,
       ],
     ]);
     const response = await prompt.pipe(llm).invoke(
@@ -443,9 +456,9 @@ export function chapter9GraphFactory(
       ChapterSystemMessage,
       [
         'system',
-        `¡Felicita al usuario por completar exitosamente el Capítulo 9! Ha logrado:
+        `¡Felicita al usuario por su determinación y preparación! Ha logrado:
         - Declarar claramente su metodología: ${state.declaredMethodology}
-        - Enfrentar y resolver tres escenarios simulados desafiantes
+        - Enfrentar y resolver desafíos prácticos complejos
         - Demostrar adaptabilidad y solidez metodológica
         - Reflexionar críticamente sobre su preparación
         
@@ -453,11 +466,10 @@ export function chapter9GraphFactory(
         
         Manchita otorga la insignia "Ensayista maestro" (+10 Mofids conceptuales).
         
-        La zona de entrenamiento queda atrás. El usuario ha demostrado que sus herramientas
-        metodológicas están preparadas para el territorio real. La frontera se abre.
+        Felicítalo por haber superado estas pruebas. Sus herramientas metodológicas están
+        bien afiladas y listo/a para enfrentar los desafíos reales del trabajo de grado.
         
-        Termina con una reflexión inspiradora sobre estar listo para la travesía real del trabajo de grado.
-        El camino hacia el Capítulo 10 está despejado.`,
+        Termina con una reflexión inspiradora sobre estar preparado/a para el siguiente paso de su aventura.`,
       ],
     ]);
     const response = await prompt.pipe(llm).invoke(
