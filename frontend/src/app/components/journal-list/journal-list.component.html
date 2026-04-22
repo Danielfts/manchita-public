@@ -38,7 +38,13 @@
           >
             <div class="game-card-header">
               <i class="bi bi-journal-bookmark card-icon"></i>
-              <span class="game-story-badge">Historia {{ game.story }}</span>
+              @if (game.unlockedStory2At)
+                {
+                <span class="game-story-badge">Historias 1 & 2</span>
+                }
+              @else {
+              <span class="game-story-badge">Historia 1</span>
+              }
             </div>
             <div class="game-card-body">
               <h3 class="game-name">{{ game.name || "Partida sin nombre" }}</h3>

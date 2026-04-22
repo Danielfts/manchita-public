@@ -41,8 +41,11 @@ export class SidebarComponent implements OnInit {
     const storyId = parseInt(
       this.route.snapshot.paramMap.get('storyId') ?? '1',
     );
-    return [...summaries.filter((item) => item.story === storyId)];
-    // return summaries;
+    // Filter games: for Story 1, show all games; for Story 2, only show games with Story 2 unlocked
+    if (storyId === 2) {
+      return [...summaries.filter((item) => item.unlockedStory2At !== null)];
+    }
+    return summaries;
   });
   // state
   mode = signal<'chat' | 'game' | 'pro' | null>(null);
@@ -109,7 +112,7 @@ export class SidebarComponent implements OnInit {
     console.debug('Create new game param map');
     console.debug(paramMap);
     const storyId = parseInt(paramMap.get('storyId') ?? '1');
-    const { data } = await this.gameService.createGame(undefined, storyId);
+    const { data } = await this.gameService.createGame(undefined);
     this.toastService.show('Juego creado exitosamente', '');
     this.router.navigate(['story', storyId, 'game', data.id]);
   };

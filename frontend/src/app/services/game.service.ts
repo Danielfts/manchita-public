@@ -87,15 +87,15 @@ export class GameService {
   }
 
   // Create
-  private requestCreateGame(name?: string, story: number = 1) {
+  private requestCreateGame(name?: string) {
     const url = `${this.baseUrl}/games`;
     return firstValueFrom(
-      this.http.post<ApiResponse<GameSaveDTO>>(url, { name, story }),
+      this.http.post<ApiResponse<GameSaveDTO>>(url, { name }),
     );
   }
 
-  public async createGame(name?: string, story = 1) {
-    const result = await this.requestCreateGame(name, story);
+  public async createGame(name?: string) {
+    const result = await this.requestCreateGame(name);
     const { data } = result;
     const current = this.games$.getValue();
     this.games$.next([data, ...current]);

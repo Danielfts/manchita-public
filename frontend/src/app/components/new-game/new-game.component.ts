@@ -25,16 +25,18 @@ export class NewGameComponent {
     .getGames()
     .pipe(
       map(
-        (data) =>
-          data.filter((item) => item.story === this.storyIdInt).length > 0,
+        (data) => {
+          // For Story 1, show if any games exist; for Story 2, show if any games have Story 2 unlocked
+          if (this.storyIdInt === 2) {
+            return data.filter((item) => item.unlockedStory2At !== null).length > 0;
+          }
+          return data.length > 0;
+        },
       ),
     );
 
   createNewGame = async () => {
-    const { data } = await this.gameService.createGame(
-      undefined,
-      this.storyIdInt,
-    );
+    const { data } = await this.gameService.createGame(undefined);
     this.toastService.show('Juego creado exitosamente', '');
     this.router.navigate(['story', this.storyIdInt, 'game', data.id]);
   };

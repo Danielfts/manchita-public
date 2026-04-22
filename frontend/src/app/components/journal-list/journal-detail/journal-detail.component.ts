@@ -154,8 +154,9 @@ export class JournalDetailComponent implements OnInit {
     const game = response.data.find((g) => g.id === this.gameId);
     if (!game?.journal) return;
 
+    const storyIdInt = parseInt(this.storyId);
     const storyTitles =
-      this.CHAPTER_TITLES[game.story] ?? this.CHAPTER_TITLES[1];
+      this.CHAPTER_TITLES[storyIdInt] ?? this.CHAPTER_TITLES[1];
 
     this.journalEntries = Object.entries(game.journal)
       .map(([chapterIndex, data]) => {

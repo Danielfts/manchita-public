@@ -7,13 +7,14 @@ import { GameChatComponent } from './game-chat/game-chat.component';
 import { TitleCasePipe } from '@angular/common';
 import { filter, firstValueFrom, Subject } from 'rxjs';
 import { GameService } from '../../services/game.service';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import GameSaveDTO, { GameChatDto } from '../../domain/game-save.dto';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import Chapter from '../../domain/chapter.dto';
 import MedalDto from '../../domain/medal.dto';
 import { AuthService } from '../../services/auth.service';
 import { MedalModalService } from '../../services/medal-modal.service';
+import { MatButtonModule } from '@angular/material/button';
 
 @Component({
   selector: 'app-game',
@@ -24,6 +25,8 @@ import { MedalModalService } from '../../services/medal-modal.service';
     MatProgressSpinnerModule,
     GameChatComponent,
     TitleCasePipe,
+    RouterLink,
+    MatButtonModule,
   ],
   templateUrl: './game.component.html',
   styleUrl: './game.component.scss',
@@ -44,6 +47,7 @@ export class GameComponent implements OnDestroy, OnInit {
   private readonly destroy$ = new Subject<void>();
 
   selectedStoryId: string | null = null;
+  story2Unlocked: boolean = false;
 
   games: GameSaveDTO[] = [];
   selectedGame: GameSaveDTO | null = null;
@@ -307,11 +311,18 @@ export class GameComponent implements OnDestroy, OnInit {
   }
 
   private async _getChapters(storyId: number) {
-    this.chapters = (
-      await firstValueFrom(
-        this.gameService.getChapters().pipe(filter((i) => i.length > 0)),
-      )
-    ).filter((item) => item.story === storyId);
+    const allChapters = await firstValueFrom(
+      this.gameService.getChapters().pipe(filter((i) => i.length > 0)),
+    );
+    
+    // Filter chapters by story ID
+    this.chapters = allChapters.filter((item) => item.story === storyId);
+    
+    // Check if Story 2 is unlocked
+    if (storyId === 2 && this.selectedGame) {
+      this.story2Unlocked = this.selectedGame.unlockedStory2At !== null;
+    }
+    
     console.debug(storyId);
     console.debug(this.chapters);
   }

@@ -23,3 +23,43 @@
   justify-content: center;
   align-items: center;
 }
+
+.story2-lock-container {
+  display: flex;
+  flex-grow: 1;
+  justify-content: center;
+  align-items: center;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  padding: 2rem;
+
+  .lock-content {
+    background: white;
+    border-radius: 12px;
+    padding: 3rem 2rem;
+    text-align: center;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+    max-width: 500px;
+
+    .lock-icon {
+      font-size: 64px;
+      width: 64px;
+      height: 64px;
+      color: #667eea;
+      margin: 0 auto 1rem;
+    }
+
+    h2 {
+      margin: 1rem 0 0.5rem;
+      color: #333;
+      font-size: 24px;
+    }
+
+    p {
+      color: #666;
+      margin: 0.5rem 0 2rem;
+      font-size: 16px;
+      line-height: 1.5;
+    }
+  }
+}
+

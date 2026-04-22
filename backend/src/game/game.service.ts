@@ -57,13 +57,15 @@ export class GameService {
    * No chapters are initially marked as completed.
    */
   create(createGameDto: CreateGameDto, userId: string) {
-    const { name, story } = createGameDto;
+    const { name } = createGameDto;
     const result = this.gameRepository.manager.transaction(async (manager) => {
       const savedGame = await manager.save(
-        this.gameRepository.create({ name: name || undefined, userId, story }),
+        this.gameRepository.create({ name: name || undefined, userId }),
       );
+      // Load chapters 1-10 (Story 1) only on game creation
+      // Story 2 (chapters 11-20) will be unlocked when Story 1 Chapter 10 is completed
       const chapters = (await manager.find(Chapter))
-        .filter((item) => item.story === story)
+        .filter((item) => item.story === 1)
         .sort((a, b) => a.index - b.index);
       const chatsToSave = [];
       for (const ch of chapters) {
@@ -370,6 +372,11 @@ export class GameService {
     if (carryOverData) {
       await this.savePersistentStateEntry(gameId, carryOverData);
     }
+    
+    // Unlock Story 2 when Story 1 Chapter 10 is completed
+    if (chapterIndex === 10) {
+      await this.unlockStory2(gameId);
+    }
   }
 
   /**
@@ -498,6 +505,51 @@ export class GameService {
   }
 
   /**
+   * Unlock Story 2 for a game by setting the unlockedStory2At timestamp
+   *
+   * @param {string} gameId - ID of the game to unlock Story 2 for
+   * @returns {Promise<void>}
+   *
+   * @description
+   * Sets the unlockedStory2At timestamp to now and creates GameChat entries
+   * for chapters 11-20 (Story 2 chapters).
+   */
+  async unlockStory2(gameId: string): Promise<void> {
+    // Check if Story 2 is already unlocked
+    const game = await this.gameRepository.findOneOrFail({
+      where: { id: gameId },
+    });
+
+    if (game.unlockedStory2At !== null) {
+      // Story 2 already unlocked, skip
+      return;
+    }
+
+    await this.gameRepository.manager.transaction(async (manager) => {
+      // Update the game to mark Story 2 as unlocked
+      await manager.update(
+        Game,
+        { id: gameId },
+        { unlockedStory2At: new Date() },
+      );
+
+      // Load chapters 11-20 (Story 2) and create GameChat entries
+      const story2Chapters = (await manager.find(Chapter))
+        .filter((item) => item.story === 2)
+        .sort((a, b) => a.index - b.index);
+
+      const chatsToSave = story2Chapters.map((ch) =>
+        this.gamechatRepository.create({
+          gameId,
+          chapterId: ch.id,
+        }),
+      );
+
+      await manager.save(chatsToSave);
+    });
+  }
+
+  /**
    * Mark all chapters as completed for a game
    *
    * @param {string} gameId - ID of the game to complete all chapters for
@@ -518,10 +570,19 @@ export class GameService {
     });
 
     return this.gameRepository.manager.transaction(async (manager) => {
-      // Get all chapters for this game's story
-      const chapters = (await manager.find(Chapter))
-        .filter((item) => item.story === game.story)
+      // Get all chapters (both Story 1 and Story 2) that should be completed
+      // Story 1 is always available; Story 2 only if unlocked
+      let chapters = (await manager.find(Chapter))
+        .filter((item) => item.story === 1)
         .sort((a, b) => a.index - b.index);
+
+      // If Story 2 is unlocked, add Story 2 chapters
+      if (game.unlockedStory2At !== null) {
+        const story2Chapters = (await manager.find(Chapter))
+          .filter((item) => item.story === 2)
+          .sort((a, b) => a.index - b.index);
+        chapters = chapters.concat(story2Chapters);
+      }
 
       // Create completion entities for all chapters
       const completionsToSave = [];

@@ -1,5 +1,16 @@
 <div class="game-container">
-  @if (chapters.length > 0 && stepperIndex !== null && selectedGame) {
+  @if (selectedStoryId === '2' && !story2Unlocked) {
+    <div class="story2-lock-container">
+      <div class="lock-content">
+        <mat-icon class="lock-icon">lock</mat-icon>
+        <h2>Historia 2 Bloqueada</h2>
+        <p>Completa todos los capítulos de Historia 1 (Capítulo 10) para desbloquear Historia 2.</p>
+        <button mat-raised-button color="primary" routerLink="/story/1/game">
+          Ir a Historia 1
+        </button>
+      </div>
+    </div>
+  } @else if (chapters.length > 0 && stepperIndex !== null && selectedGame) {
     <mat-stepper
       labelPosition="bottom"
       [selectedIndex]="stepperIndex"
@@ -19,7 +30,7 @@
       </ng-template>
     </mat-stepper>
   }
-  @if (gameChapterChats && selectedChapter && selectedChatId) {
+  @if (gameChapterChats && selectedChapter && selectedChatId && !(selectedStoryId === '2' && !story2Unlocked)) {
     <app-game-chat
       class="banner-chat"
       [chapterChats]="gameChapterChats"
@@ -31,7 +42,7 @@
       [mode]="selectedStoryId === '2' ? 'pro' : 'game'"
       (chapterCompleted)="onChapterCompleted()"
     ></app-game-chat>
-  } @else {
+  } @else if (!(selectedStoryId === '2' && !story2Unlocked)) {
     <div class="spinner-container">
       <mat-spinner></mat-spinner>
       @if (!gameChapterChats) {

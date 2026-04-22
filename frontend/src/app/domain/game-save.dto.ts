@@ -21,10 +21,10 @@ interface JournalEntryValue {
 
 interface GameSaveDTO extends BaseTimestampsDto {
   id: string;
-  story: number;
   name: string;
   userId: string;
   points: number;
+  unlockedStory2At?: string | null;
   chats: GameChatDto[];
   completedChapters: CompletedGameChapter[];
   journal?: Record<string, Record<string, JournalEntryValue>>;
