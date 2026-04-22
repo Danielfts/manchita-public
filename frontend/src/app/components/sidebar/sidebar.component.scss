@@ -84,6 +84,22 @@
   max-width: 90%;
   overflow: hidden;
   text-overflow: ellipsis;
+
+  .lock-icon {
+    margin-left: 0.5rem;
+    font-size: 0.875rem;
+  }
+}
+
+.nav-link.disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  pointer-events: none;
+  
+  &:hover {
+    background-color: transparent !important;
+    color: white !important;
+  }
 }
 
 // Prevent ngbDropdownToggle from adding default dropdown styling

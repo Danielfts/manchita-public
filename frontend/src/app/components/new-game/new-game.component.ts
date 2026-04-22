@@ -2,7 +2,7 @@ import { Component, inject } from '@angular/core';
 import { GameService } from '../../services/game.service';
 import { AppToastService } from '../../services/app-toast.service';
 import { ActivatedRoute, Router } from '@angular/router';
-import { filter, map } from 'rxjs';
+import { map } from 'rxjs';
 import { AsyncPipe } from '@angular/common';
 
 @Component({
@@ -26,10 +26,7 @@ export class NewGameComponent {
     .pipe(
       map(
         (data) => {
-          // For Story 1, show if any games exist; for Story 2, show if any games have Story 2 unlocked
-          if (this.storyIdInt === 2) {
-            return data.filter((item) => item.unlockedStory2At !== null).length > 0;
-          }
+          // For Story 1, show if any games exist
           return data.length > 0;
         },
       ),

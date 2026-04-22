@@ -1,3 +1,25 @@
 .mascot-img {
   height: 10rem;
 }
+
+.story2-info-view {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.story2-message {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.story2-subtitle {
+  font-size: 0.95rem;
+  color: #666;
+  max-width: 250px;
+  text-align: left;
+}
+
+

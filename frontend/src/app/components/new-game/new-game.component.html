@@ -3,32 +3,46 @@
     <div class="col-auto">
       <div class="card text-center">
         <div class="card-body">
-          <div class="row align-items-center">
-            <div class="col">
-              <img
-                [src]="
-                  storyId === '1'
-                    ? 'assets/manchita-prime02.png'
-                    : 'assets/manchita-explora.png'
-                "
-                alt="manchita"
-                class="mascot-img"
-              />
+          @if (storyId === '1') {
+            <!-- Story 1: Create new game view -->
+            <div class="row align-items-center">
+              <div class="col">
+                <img
+                  [src]="'assets/manchita-prime02.png'"
+                  alt="manchita"
+                  class="mascot-img"
+                />
+              </div>
+              <div class="col-auto">
+                @if (gamesAvailable$ | async) {
+                  <p>Crea un juego</p>
+                } @else {
+                  <p>Aún no has creado ningún juego</p>
+                }
+                <button class="btn btn-primary" (click)="createNewGame()">
+                  Crear Juego
+                </button>
+                @if (gamesAvailable$ | async) {
+                  <p>O abre un juego existente</p>
+                }
+              </div>
             </div>
-            <div class="col-auto">
-              @if (gamesAvailable$ | async) {
-                <p>Crea un juego</p>
-              } @else {
-                <p>Aún no has creado ningún juego</p>
-              }
-              <button class="btn btn-primary" (click)="createNewGame()">
-                Crear Juego
-              </button>
-              @if (gamesAvailable$ | async) {
-                <p>O abre un juego existente</p>
-              }
+          } @else {
+            <!-- Story 2: Direct user to sidebar to select games -->
+            <div class="story2-info-view">
+              <div class="col">
+                <img
+                  [src]="'assets/manchita-explora.png'"
+                  alt="manchita"
+                  class="mascot-img"
+                />
+              </div>
+              <div class="col-auto">
+                <p class="story2-message">Selecciona un juego en la barra lateral</p>
+                <p class="story2-subtitle">Los juegos que ya hayas completado Historia 1 aparecerán desbloqueados</p>
+              </div>
             </div>
-          </div>
+          }
         </div>
       </div>
     </div>

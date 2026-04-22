@@ -37,15 +37,9 @@ export class SidebarComponent implements OnInit {
   chatSummaries = this.chatService.chatSummaries;
   gameSummaries = toSignal(this.gameService.getGames(), { initialValue: [] });
   filteredGameSummaries = computed(() => {
-    const summaries = this.gameSummaries();
-    const storyId = parseInt(
-      this.route.snapshot.paramMap.get('storyId') ?? '1',
-    );
-    // Filter games: for Story 1, show all games; for Story 2, only show games with Story 2 unlocked
-    if (storyId === 2) {
-      return [...summaries.filter((item) => item.unlockedStory2At !== null)];
-    }
-    return summaries;
+    // For both Story 1 and Story 2, show all games
+    // In Story 2, games without unlockedStory2At will be disabled in the template
+    return this.gameSummaries();
   });
   // state
   mode = signal<'chat' | 'game' | 'pro' | null>(null);
@@ -246,6 +240,15 @@ export class SidebarComponent implements OnInit {
     } else {
       return ['/', 'story', 2, 'game', id];
     }
+  }
+
+  isGameDisabledForStory2(game: ChatSessionDTO): boolean {
+    const mode = this.mode();
+    // In Story 2 mode ('pro'), disable games that don't have Story 2 unlocked
+    if (mode === 'pro' && 'unlockedStory2At' in game) {
+      return (game as any).unlockedStory2At === null;
+    }
+    return false;
   }
 
   logout = () => this.authService.logout();

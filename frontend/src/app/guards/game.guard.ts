@@ -9,13 +9,7 @@ export const gameGuard: CanActivateFn = async (route, state) => {
   const games = await firstValueFrom(gameService.getGames());
   const storyId = route.paramMap.get('storyId');
   
-  // Filter games: all games for Story 1, only games with Story 2 unlocked for Story 2
-  let filteredGames = games;
-  if (storyId === '2') {
-    filteredGames = games.filter((item) => item.unlockedStory2At !== null);
-  }
-  
-  if (filteredGames.length === 0) {
+  if (games.length === 0) {
     return router.createUrlTree(['/', 'story', storyId, 'game', 'new']);
   }
 
@@ -25,7 +19,7 @@ export const gameGuard: CanActivateFn = async (route, state) => {
     return Number.isNaN(time) ? Number.NEGATIVE_INFINITY : time;
   };
 
-  const sortedGames = [...filteredGames].sort((a, b) => {
+  const sortedGames = [...games].sort((a, b) => {
     const updatedDiff = parseDate(b.updatedAt) - parseDate(a.updatedAt);
     if (updatedDiff !== 0) return updatedDiff;
 
@@ -35,7 +29,13 @@ export const gameGuard: CanActivateFn = async (route, state) => {
     return b.id.localeCompare(a.id);
   });
 
-  const mostRecentGame = sortedGames[0] ?? filteredGames[0];
+  const mostRecentGame = sortedGames[0] ?? games[0];
+  
+  // For Story 2, only auto-route to game if Story 2 is unlocked
+  if (storyId === '2' && mostRecentGame.unlockedStory2At === null) {
+    return router.createUrlTree(['/', 'story', storyId, 'game', 'new']);
+  }
+
   return router.createUrlTree([
     '/',
     'story',

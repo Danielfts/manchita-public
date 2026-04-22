@@ -9,13 +9,15 @@
     />
   </div>
   <div class="sidebar-content text-white">
-    <button
-      (click)="getCreateAction()()"
-      class="btn text-white bg-transparent new-chat"
-    >
-      <i class="bi bi-pencil-square"></i> {{ newButtonLabel() }}
-    </button>
-    <hr />
+    @if (mode() !== 'pro') {
+      <button
+        (click)="getCreateAction()()"
+        class="btn text-white bg-transparent new-chat"
+      >
+        <i class="bi bi-pencil-square"></i> {{ newButtonLabel() }}
+      </button>
+      <hr />
+    }
     <div id="chats-section" class="chats-section">
       <ul class="nav nav-pills flex-column mb-auto overflow-visible">
         @for (item of navData()(); track item; let i = $index) {
@@ -29,11 +31,17 @@
             <a
               ngbDropdownAnchor
               class="nav-link text-white position-relative"
+              [class.disabled]="isGameDisabledForStory2(item)"
               routerLinkActive="active"
               [routerLink]="getNavigationRoute(item.id)"
+              [attr.aria-disabled]="isGameDisabledForStory2(item) ? 'true' : null"
+              (click)="isGameDisabledForStory2(item) && $event.preventDefault()"
             >
               <span class="chat-title">
                 {{ getFormattedChatName(item) | titlecase }}
+                @if (isGameDisabledForStory2(item)) {
+                  <i class="bi bi-lock-fill lock-icon"></i>
+                }
               </span>
               <span
                 [id]="'dropdowntrigger' + i"
