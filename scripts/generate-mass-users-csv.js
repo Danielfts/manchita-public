@@ -59,10 +59,12 @@ function csvEscape(value) {
 
 function generateRows() {
   const rows = [];
+  const halfGroup = STUDENTS_PER_GROUP / 2;
 
   for (let group = 1; group <= GROUP_COUNT; group++) {
     for (let student = 1; student <= STUDENTS_PER_GROUP; student++) {
-      const ldapUsername = `${PREFIX}_G${group}_S${student}`;
+      const condition = student <= halfGroup ? 'T' : 'C';
+      const ldapUsername = `${PREFIX}_G${group}_S${student}${condition}`;
 
       rows.push({
         ldapUsername,
