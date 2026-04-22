@@ -5,6 +5,8 @@ import { AuthService } from '../../services/auth.service';
 import { UserService } from '../../services/user.service';
 import { UserRole } from '../../domain/user.dto';
 import { RankingEntryDto } from '../../domain';
+import { NgbModal, ModalDismissReasons } from '@ng-bootstrap/ng-bootstrap';
+import { DisclaimerComponent } from '../disclaimer/disclaimer.component';
 
 @Component({
   selector: 'app-profile',
@@ -16,6 +18,7 @@ import { RankingEntryDto } from '../../domain';
 export class ProfileComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly userService = inject(UserService);
+  private readonly modalService = inject(NgbModal);
   profile = this.authService.profile;
 
   rankings = signal<(RankingEntryDto & { isCurrentUser: boolean })[]>([]);
@@ -42,6 +45,26 @@ export class ProfileComponent implements OnInit {
     if (!id) return;
     await this.userService.clearUserMedals(id);
     await this.authService.requestProfile();
+  }
+
+  openDisclaimerModal() {
+    const modalRef = this.modalService.open(DisclaimerComponent, {
+      ariaLabelledBy: 'disclaimer modal',
+      centered: true,
+      size: 'lg',
+    });
+    modalRef.result.then(
+      (result) => {
+        console.log('Disclaimer closed:', result);
+      },
+      (reason) => {
+        console.log('Disclaimer dismissed:', reason);
+      }
+    );
+  }
+
+  restoreDisclaimerVisibility() {
+    localStorage.removeItem('dont-show-modal');
   }
 
   latestMedal = computed(() => {

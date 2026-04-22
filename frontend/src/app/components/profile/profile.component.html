@@ -133,6 +133,29 @@
               </div>
             </div>
           }
+
+          <!-- Disclaimer section -->
+          <div class="insignias-card">
+            <h3 class="section-title mb-3">Aviso legal</h3>
+            <div class="d-flex gap-2">
+              <button
+                type="button"
+                class="btn btn-outline-primary"
+                (click)="openDisclaimerModal()"
+                title="Mostrar aviso legal"
+              >
+                <i class="bi bi-info-circle"></i> Ver aviso legal
+              </button>
+              <button
+                type="button"
+                class="btn btn-outline-secondary"
+                (click)="restoreDisclaimerVisibility()"
+                title="Restaurar visibilidad del aviso"
+              >
+                <i class="bi bi-arrow-counterclockwise"></i> Restaurar visibilidad
+              </button>
+            </div>
+          </div>
         </div>
 
         <!-- ── Right column: Rankings ──────────────────────────── -->

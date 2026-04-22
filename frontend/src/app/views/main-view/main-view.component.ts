@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { SidebarComponent } from '../../components/sidebar/sidebar.component';
-import { ModalDismissReasons, NgbModal } from '@ng-bootstrap/ng-bootstrap';
+import { ModalDismissReasons, NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
 import { DisclaimerComponent } from '../../components/disclaimer/disclaimer.component';
 
 @Component({
@@ -24,7 +24,7 @@ export class MainViewComponent implements OnInit {
     localStorage.getItem('dont-show-modal') !== 'true';
   closeResult: WritableSignal<string> = signal('');
 
-  // Cusom methods
+  // Custom methods
   openDisclaimerModal() {
     const modalRef = this.modalService.open(DisclaimerComponent, {
       ariaLabelledBy: 'disclaimer modal',
@@ -40,6 +40,7 @@ export class MainViewComponent implements OnInit {
       }
     );
   }
+
   private getDismissReason(reason: any): string {
     switch (reason) {
       case ModalDismissReasons.ESC:

@@ -267,9 +267,11 @@ export class SidebarComponent implements OnInit {
         this.mode.set('chat');
         break;
       case 'story':
-        if (storyId === '1') this.mode.set('game');
-        else if (storyId === '2') this.mode.set('pro');
-        else console.error('Unexpeted route configuration');
+        if (storyId === '1') {
+          this.mode.set('game');
+        } else if (storyId === '2') {
+          this.mode.set('pro');
+        } else console.error('Unexpeted route configuration');
         break;
       default:
         console.error('Unexpeted route configuration');
