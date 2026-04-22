@@ -36,4 +36,11 @@ export class Game extends BaseTimestampsEntity {
 
   @Column({ type: 'jsonb', default: {} })
   persistentState!: Record<string, unknown>;
+
+  @Column({ type: 'jsonb', default: '[]' })
+  mofidTransactions!: Array<{
+    amount: number;
+    reason: string;
+    timestamp: number;
+  }>;
 }

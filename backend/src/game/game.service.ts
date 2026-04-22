@@ -485,6 +485,50 @@ export class GameService {
   }
 
   /**
+   * Spend Mofids from a game's balance with validation
+   *
+   * @param {string} gameId - ID of the game
+   * @param {number} amount - Amount of Mofids to spend
+   * @param {string} reason - Reason for spending (e.g., "Secret Route", "Dice Re-roll")
+   * @returns {Promise<boolean>} True if spending succeeded, false if insufficient balance
+   *
+   * @description
+   * Validates that the game has sufficient Mofid balance, then:
+   * - Deducts the amount from game.points
+   * - Records the transaction in mofidTransactions array
+   * - Returns true on success, false on insufficient balance
+   */
+  async spendMofids(
+    gameId: string,
+    amount: number,
+    reason: string,
+  ): Promise<boolean> {
+    const game = await this.gameRepository.findOneOrFail({ where: { id: gameId } });
+
+    // Check balance
+    if (game.points < amount) {
+      return false;
+    }
+
+    // Deduct points
+    await this.gameRepository.decrement({ id: gameId }, 'points', amount);
+
+    // Record transaction
+    const transaction = {
+      amount,
+      reason,
+      timestamp: Date.now(),
+    };
+
+    game.mofidTransactions = game.mofidTransactions || [];
+    game.mofidTransactions.push(transaction);
+
+    await this.gameRepository.save(game);
+
+    return true;
+  }
+
+  /**
    * Mark a chapter as completed for a game
    *
    * @param {string} gameId - ID of the game

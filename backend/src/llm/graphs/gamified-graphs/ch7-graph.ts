@@ -187,6 +187,28 @@ export function chapter7GraphFactory(
     return chain.invoke({ message });
   };
 
+  const validateSpendingDecision = async (message: string, balance: number) => {
+    const prompt = ChatPromptTemplate.fromTemplate(`
+      Evalúa si el usuario desea gastar 20 Mofids para desbloquear la ruta secreta.
+      Su balance actual es: {balance} Mofids
+      
+      Respuesta del usuario: {message}
+      
+      Determina si el usuario quiere proceder con la compra. Responde con:
+      - wantsToSpend: true si expresa intención de gastar/comprar, false si rechaza
+      - confidence: 'high' si es claro, 'medium' si es ambiguo, 'low' si es muy confuso
+    `);
+    const chain = prompt.pipe(
+      llm.withStructuredOutput(
+        z.object({
+          wantsToSpend: z.boolean(),
+          confidence: z.enum(['high', 'medium', 'low']),
+        }),
+      ),
+    );
+    return chain.invoke({ message, balance });
+  };
+
   // Graph nodes
   const chapterIntro = async (state: StateType) => {
     const prompt = ChatPromptTemplate.fromMessages([
@@ -206,6 +228,96 @@ export function chapter7GraphFactory(
         { tags: [RESPONSE_NODE] },
       );
     return { messages: [response] };
+  };
+
+  const offerSecretRoute = async (state: StateType) => {
+    const balance = state.mofidBalance || 0;
+    const prompt = ChatPromptTemplate.fromMessages([
+      ChapterSystemMessage,
+      [
+        'system',
+        `El comerciante nota tu presencia y se acerca con una sonrisa misteriosa.
+        
+        Dice: "Veo que tienes en tu bitácora ${balance} Mofids acumulados. Soy comerciante de rutas, y tengo algo especial que podría interesarte.
+        
+        La mayoría de los viajeros ven cuatro rutas. Pero existe una quinta ruta secreta que no le muestro a cualquiera. Una ruta antigua, probada por caminantes que alcanzaron lugares legendarios.
+        
+        Si tienes 20 Mofids, puedo revelarte esa ruta. Te advierto: una vez que la despliegues, no puedes devolverla. Es irreversible. Pero vale cada Mofid."
+        
+        Pregunta con dramatismo: "¿Deseas desbloquear la ruta secreta por 20 Mofids?" y espera la respuesta del usuario.`,
+      ],
+    ]);
+    const response = await prompt
+      .pipe(llm)
+      .invoke(
+        { balance },
+        { tags: [RESPONSE_NODE] },
+      );
+    return { messages: [response] };
+  };
+
+  const getSecretRouteDecision = async (state: StateType) => {
+    const userMessage = interrupt('Esperando decisión sobre ruta secreta');
+    const humanMessage = new HumanMessage(userMessage);
+    const balance = state.mofidBalance || 0;
+
+    const decision = await validateSpendingDecision(userMessage, balance);
+
+    // If user wants to spend but doesn't have enough
+    if (decision.wantsToSpend && balance < 20) {
+      const shortfallResponse = await llm.invoke(
+        [
+          ChapterSystemMessage,
+          ...state.messages,
+          humanMessage,
+          new SystemMessage(
+            `El usuario quiso comprar la ruta secreta pero no tiene suficientes Mofids.
+            Tiene ${balance} pero necesita 20. Dale un mensaje empático pero directo.
+            Algo como: "Entiendo la tentación, viajero. Pero solo tienes ${balance} Mofids y la ruta cuesta 20.
+            Deberás acumular más Mofids en tu travesía antes de poder acceder a este mapa antiguo."
+            Mantén el misterio y la promesa de que podrá conseguirla después.`,
+          ),
+        ],
+        { tags: [RESPONSE_NODE] },
+      );
+
+      return new Command({
+        goto: 'askForProjectContext',
+        update: {
+          messages: [humanMessage, shortfallResponse],
+          secretRoutePurchased: false,
+        },
+      });
+    }
+
+    // If user wants to spend and has enough balance
+    if (decision.wantsToSpend && balance >= 20) {
+      return new Command({
+        goto: 'askForProjectContext',
+        update: {
+          messages: [humanMessage],
+          mofidBalance: balance - 20,
+          mofidTransactions: [
+            ...(state.mofidTransactions || []),
+            {
+              amount: 20,
+              reason: 'Ruta Secreta desbloqueada',
+              timestamp: Date.now(),
+            },
+          ],
+          secretRoutePurchased: true,
+        },
+      });
+    }
+
+    // User declined
+    return new Command({
+      goto: 'askForProjectContext',
+      update: {
+        messages: [humanMessage],
+        secretRoutePurchased: false,
+      },
+    });
   };
 
   const askForProjectContext = async (state: StateType) => {
@@ -265,16 +377,19 @@ export function chapter7GraphFactory(
   };
 
   const presentMerchantAndRoutes = async (state: StateType) => {
+    const secretRoute = 'Ruta Secreta: Un mapa antiguo que solo reveló el comerciante a los viajeros más decididos. Esta ruta integra aprendizajes de múltiples enfoques y permite una exploración más libre y personalizada del territorio.';
+    const allRoutes = state.secretRoutePurchased ? [...projectRoutes, secretRoute] : projectRoutes;
+    
     const prompt = ChatPromptTemplate.fromMessages([
       ChapterSystemMessage,
       [
         'system',
         `Ahora presenta al comerciante viajero de manera dramática. Describe su apariencia: sombrero ancho, morral con mapas desgastados.
         
-        El comerciante despliega las siguientes cuatro rutas sobre su manta:
-        ${projectRoutes.map((route, i) => `${i + 1}. ${route}`).join('\n')}
+        El comerciante despliega ${state.secretRoutePurchased ? 'cinco' : 'cuatro'} rutas sobre su manta:
+        ${allRoutes.map((route, i) => `${i + 1}. ${route}`).join('\n')}
         
-        Además, menciona misteriosamente la ruta secreta que requiere "20 Mofids acumulados" (pero no implementes lógica funcional, solo menciónalo narrativamente).
+        ${!state.secretRoutePurchased ? 'Menciona misteriosamente que existe una ruta secreta que requiere 20 Mofids acumulados.' : 'El comerciante sonríe enigmáticamente y señala especialmente el mapa antiguo que te reveló.'}
         
         Contexto del proyecto del usuario: ${state.projectContext || 'proyecto de diseño'}
         
@@ -501,6 +616,10 @@ export function chapter7GraphFactory(
   // Graph construction
   const graphBuilder = new StateGraph(StateAnnotation)
     .addNode('chapterIntro', chapterIntro)
+    .addNode('offerSecretRoute', offerSecretRoute)
+    .addNode('getSecretRouteDecision', getSecretRouteDecision, {
+      ends: ['askForProjectContext'],
+    })
     .addNode('askForProjectContext', askForProjectContext)
     .addNode('getProjectContext', getProjectContext, {
       ends: ['askForProjectContext', 'presentMerchantAndRoutes'],
@@ -526,7 +645,9 @@ export function chapter7GraphFactory(
     .addNode('reassureAndWait', reassureAndWait)
     .addNode('end_node', end_node)
     .addEdge(START, 'chapterIntro')
-    .addEdge('chapterIntro', 'askForProjectContext')
+    .addEdge('chapterIntro', 'offerSecretRoute')
+    .addEdge('offerSecretRoute', 'getSecretRouteDecision')
+    .addEdge('getSecretRouteDecision', 'askForProjectContext')
     .addEdge('askForProjectContext', 'getProjectContext')
     .addEdge('presentMerchantAndRoutes', 'getRouteChoice')
     .addEdge('randomActivity', 'getActivityResponse')

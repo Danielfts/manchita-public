@@ -46,6 +46,10 @@ export const StateAnnotation = Annotation.Root({
   projectContext: Annotation<string>(),
   selectedRoute: Annotation<string>(),
   routeJustification: Annotation<string>(),
+  secretRoutePurchased: Annotation<boolean>({
+    reducer: (_left, right) => right,
+    default: () => false,
+  }),
   currentActivity: Annotation<any>(),
   activityResponse: Annotation<string>(),
   finalPremise: Annotation<string>(),
@@ -76,6 +80,21 @@ export const StateAnnotation = Annotation.Root({
   journalData: Annotation<Record<string, unknown> | null>({
     reducer: (_left, right) => right,
     default: () => null,
+  }),
+  // Mofid currency system (available across all chapters)
+  mofidBalance: Annotation<number>({
+    reducer: (_left, right) => right,
+    default: () => 0,
+  }),
+  mofidTransactions: Annotation<
+    Array<{
+      amount: number;
+      reason: string;
+      timestamp: number;
+    }>
+  >({
+    reducer: (_left, right) => right,
+    default: () => [],
   }),
 });
 export type StateType = typeof StateAnnotation.State;
