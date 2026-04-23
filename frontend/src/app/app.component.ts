@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { RouterOutlet } from '@angular/router';
 import { ToastsComponent } from './components/toasts/toasts.component';
 import { AuthService } from './services/auth.service';
+import { ActivityTrackingService } from './services/activity-tracking.service';
 
 @Component({
   selector: 'app-root',
@@ -13,9 +14,11 @@ import { AuthService } from './services/auth.service';
 })
 export class AppComponent implements OnInit {
   readonly authService = inject(AuthService);
+  readonly activityTracking = inject(ActivityTrackingService);
   title = 'manchita-rag-front';
 
   ngOnInit(): void {
     this.authService.requestProfile();
+    this.activityTracking.init();
   }
 }
