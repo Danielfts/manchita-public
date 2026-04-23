@@ -19,6 +19,8 @@ import { UpdateGameDto } from './dto/update-game.dto';
 import { RequestUserId } from 'src/shared/decorators/request-user-id.decorator';
 import { RenameGameDto } from './dto/rename-game.dto';
 import { PromptDto } from 'src/chats/dto/prompt.dto';
+import { Roles } from 'src/auth/decorators/roles.decorator';
+import { UserRole } from 'src/user/entities/user.entity';
 import { concat, map, of } from 'rxjs';
 
 @Controller('games')
@@ -38,6 +40,7 @@ export class GameController {
   }
 
   @Sse(':gameId/chats/:chatId/auto-generate')
+  @Roles(UserRole.ROOT, UserRole.ADMIN)
   async autoGenerateResponse(
     @Param('chatId', ParseUUIDPipe) chatId: string,
     @RequestUserId() doneBy: string,

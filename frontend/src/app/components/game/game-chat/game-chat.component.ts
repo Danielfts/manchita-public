@@ -133,6 +133,7 @@ export class GameChatComponent implements OnInit, OnChanges {
   handleReaction = () => {};
   handleComment = () => {};
   handleAutoGenerate = async () => {
+    if (!this.isAdmin()) return;
     if (this.autoGeneratePending() || this.responsePending()) return;
     const chat = this.selectedGameChat();
     if (!chat) return;

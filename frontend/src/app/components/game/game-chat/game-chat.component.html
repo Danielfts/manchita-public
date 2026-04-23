@@ -118,7 +118,7 @@
         [allowSubmit]="allowSubmit()"
         [handleReaction]="undefined"
         [handleComment]="undefined"
-        [handleAutoGenerate]="handleAutoGenerate"
+        [handleAutoGenerate]="isAdmin() ? handleAutoGenerate : undefined"
         [isGeneratingResponse]="autoGeneratePending()"
         [handlePromptSend]="handlePromptSend"
         [mode]="mode()"
