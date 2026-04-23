@@ -1,0 +1,68 @@
+<div class="d-flex h-100 w-100">
+  <!-- Sidebar -->
+  <aside class="activity-sidebar d-flex flex-column align-items-center flex-shrink-0">
+    <button
+      type="button"
+      class="btn btn-back"
+      routerLink="/profile"
+      title="Volver al perfil"
+    >
+      <i class="bi bi-arrow-left"></i>
+    </button>
+  </aside>
+
+  <!-- Main content -->
+  <div class="activity-page">
+    <div class="page-header">
+      <i class="bi bi-clock-history page-icon"></i>
+      <div>
+        <h2 class="page-title">Actividad por modo</h2>
+        <p class="page-subtitle">Tiempo continuo acumulado en cada modo de uso</p>
+      </div>
+    </div>
+
+    @if (loading()) {
+      <div class="d-flex justify-content-center align-items-center" style="min-height: 40vh">
+        <div class="spinner-border" style="width: 4rem; height: 4rem; color: #469fea" role="status">
+          <span class="visually-hidden">Cargando...</span>
+        </div>
+      </div>
+    } @else {
+      <!-- Summary total -->
+      <div class="summary-card">
+        <span class="summary-label">Tiempo total registrado</span>
+        <span class="summary-value">{{ formatDuration(totalSeconds()) }}</span>
+      </div>
+
+      <!-- Mode cards -->
+      <div class="mode-grid">
+        @for (card of cards(); track card.label) {
+          <div class="mode-card">
+            <div class="mode-card-icon-wrap" [style.background-color]="card.accentColor">
+              <i class="bi {{ card.icon }} mode-card-icon"></i>
+            </div>
+            <div class="mode-card-body">
+              <span class="mode-card-label">{{ card.label }}</span>
+              <span class="mode-card-time">{{ formatDuration(card.seconds) }}</span>
+              <div class="mode-progress-bar-track">
+                <div
+                  class="mode-progress-bar-fill"
+                  [style.width.%]="percentOf(card.seconds)"
+                  [style.background-color]="card.accentColor"
+                ></div>
+              </div>
+              <span class="mode-card-pct">{{ percentOf(card.seconds) }}% del total</span>
+            </div>
+          </div>
+        }
+      </div>
+
+      @if (totalSeconds() === 0) {
+        <div class="empty-state">
+          <i class="bi bi-hourglass empty-icon"></i>
+          <p>Aún no hay actividad registrada. ¡Empieza a usar Manchita!</p>
+        </div>
+      }
+    }
+  </div>
+</div>

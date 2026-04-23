@@ -12,6 +12,7 @@ import { QnaComponent } from './components/qna/qna.component';
 import { UserAdminComponent } from './components/user-admin/user-admin.component';
 import { JournalListComponent } from './components/journal-list/journal-list.component';
 import { JournalDetailComponent } from './components/journal-list/journal-detail/journal-detail.component';
+import { ActivityLogComponent } from './components/activity-log/activity-log.component';
 
 export const routes: Routes = [
   {
@@ -31,6 +32,7 @@ export const routes: Routes = [
       { path: 'profile', component: ProfileComponent },
       { path: 'journal', component: JournalListComponent },
       { path: 'journal/:gameId', component: JournalDetailComponent },
+      { path: 'activity', component: ActivityLogComponent },
       {
         path: 'home',
         component: MainViewComponent,
