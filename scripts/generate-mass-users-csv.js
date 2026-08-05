@@ -4,8 +4,8 @@ const fs = require('fs');
 const path = require('path');
 const XLSX = require('xlsx');
 
-const PREFIX = '20260421';
-const GROUP_COUNT = 3;
+const PREFIX = '20260424';
+const GROUP_COUNT = 2;
 const STUDENTS_PER_GROUP = 20;
 const ROLE = 'USER';
 
@@ -87,7 +87,7 @@ function main() {
   const outputArg = process.argv[2];
   const outputPath = outputArg
     ? path.resolve(process.cwd(), outputArg)
-    : path.resolve(process.cwd(), 'mass-users-20260421.csv');
+    : path.resolve(process.cwd(), 'mass-users-20260424.csv');
   const credentialsOutputPath = path.resolve(
     path.dirname(outputPath),
     `${path.parse(outputPath).name}-credentials.xlsx`,
