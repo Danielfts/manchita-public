@@ -8,7 +8,7 @@ Monorepo with two apps and no shared root package.json:
 - `backend/` — NestJS 11 API (TypeORM + PostgreSQL/pgvector, LangChain/LangGraph)
 - `frontend/` — Angular 17 SPA (Bootstrap + ng-bootstrap, Angular Material, DOMPurify/marked for rendering LLM output)
 
-Run all commands from inside `backend/` or `frontend/` respectively — there is no top-level install/build script.
+Run all commands from inside `backend/` or `frontend/` respectively — there is no top-level install script. There is a top-level build: `npm run build` at the repo root builds both apps in sequence (`npm --prefix backend run build` then `npm --prefix frontend run build`); it assumes dependencies are already installed in each app.
 
 ## Commands
 
@@ -67,5 +67,4 @@ Run all commands from inside `backend/` or `frontend/` respectively — there is
 
 ## Gotchas
 
-- `frontend/angular.json` references `src/environments/environment.production.ts`, but only `environment.ts` and `environment.development.ts` exist. If a production build fails for this reason, validate locally with `npm run build -- --configuration development` instead.
 - Existing backend/frontend tests are mostly scaffold-level (`*.spec.ts` stubs). Behavior changes usually need targeted tests added near the changed module rather than relying on existing coverage.
