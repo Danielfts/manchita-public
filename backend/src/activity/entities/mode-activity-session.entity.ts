@@ -26,7 +26,7 @@ export class ModeActivitySession extends BaseTimestampsEntity {
   @Column({ type: 'bigint', name: 'total_active_seconds' })
   totalActiveSeconds!: string;
 
-  @ManyToOne(() => User)
+  @ManyToOne(() => User, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'user_id' })
   user!: User;
 }

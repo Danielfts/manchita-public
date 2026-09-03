@@ -62,7 +62,7 @@ export class UserController {
   }
 
   @Patch(':id/password')
-  @Roles(UserRole.ROOT)
+  @Roles(UserRole.ROOT, UserRole.ADMIN)
   resetPassword(
     @Param('id') id: string,
     @Body() resetUserPasswordDto: ResetUserPasswordDto,

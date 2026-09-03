@@ -32,7 +32,7 @@ export function embeddingsFactory(llmConfig: AzureOpenAIInput) {
     azureOpenAIApiKey: llmConfig.azureOpenAIApiKey,
     azureOpenAIApiEmbeddingsDeploymentName:
       llmConfig.azureOpenAIApiEmbeddingsDeploymentName,
-    azureOpenAIApiInstanceName: llmConfig.azureOpenAIApiInstanceName,
+    azureOpenAIEndpoint: llmConfig.azureOpenAIEndpoint,
     azureOpenAIApiVersion: llmConfig.azureOpenAIApiVersion,
   };
   return new AzureOpenAIEmbeddings(azureOpenAiEmbeddingsParameters);

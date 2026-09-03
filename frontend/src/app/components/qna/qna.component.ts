@@ -127,7 +127,7 @@ export class QnaComponent implements OnInit, OnDestroy {
         const parsedInteraction = { ...data, htmlContent };
         this.messages.update((current) => {
           current.set(parsedInteraction.id!, parsedInteraction);
-          return current;
+          return new Map(current);
         });
         if (data.type === 'tool' && data.name === 'title') {
           this.service.updateChatTitleInUI(this.chatId!, data.content);
