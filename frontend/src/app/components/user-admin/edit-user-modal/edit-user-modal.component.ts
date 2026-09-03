@@ -59,9 +59,11 @@ export class EditUserModalComponent implements OnInit {
       lastName: [this.user.lastName, [Validators.required]],
       email: [this.user.email, [Validators.required, Validators.email]],
       program: [this.user.program, [Validators.required]],
+      // min(0) rather than min(1): the seeded ROOT account has semester 0
+      // ("System"), and this form must stay saveable when editing it.
       semester: [
         Number(this.user.semester),
-        [Validators.required, Validators.min(1), Validators.max(20)],
+        [Validators.required, Validators.min(0), Validators.max(20)],
       ],
     });
 

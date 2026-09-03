@@ -37,9 +37,12 @@ export class CreateUserDto {
   @IsString()
   program!: string;
 
+  // Min(0) rather than Min(1): the seeded ROOT account has semester 0
+  // ("System"), and UpdateUserDto (which extends this) must accept editing
+  // that account without rejecting its own pre-existing value.
   @IsNotEmpty()
   @IsInt()
-  @Min(1)
+  @Min(0)
   semester!: number;
 
   @IsValidPassword()
