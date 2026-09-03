@@ -2,7 +2,7 @@
 /node_modules/
 scripts/node_modules/
 scripts/mass-users-*.csv
-scripts/mass-users-*.xlsx
+*.xlsx
 secrets
 document files/*
 misc/*
