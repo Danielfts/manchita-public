@@ -8,5 +8,15 @@
   },
   "devDependencies": {
     "commit-and-tag-version": "^13.1.2"
+  },
+  "commit-and-tag-version": {
+    "bumpFiles": [
+      { "filename": "package.json", "type": "json" },
+      { "filename": "package-lock.json", "type": "json" },
+      {
+        "filename": "frontend/src/environments/version.ts",
+        "updater": "version-updater.js"
+      }
+    ]
   }
 }

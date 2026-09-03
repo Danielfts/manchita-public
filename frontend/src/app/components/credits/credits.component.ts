@@ -1,5 +1,6 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { VERSION } from '../../../environments/version';
 
 @Component({
   selector: 'app-credits',
@@ -8,4 +9,6 @@ import { RouterLink } from '@angular/router';
   templateUrl: './credits.component.html',
   styleUrl: './credits.component.scss',
 })
-export class CreditsComponent {}
+export class CreditsComponent {
+  readonly version = VERSION;
+}
