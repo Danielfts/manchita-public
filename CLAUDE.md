@@ -1,0 +1,65 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Repo shape
+
+Monorepo with two apps and no shared root package.json:
+- `backend/` — NestJS 11 API (TypeORM + PostgreSQL/pgvector, LangChain/LangGraph)
+- `frontend/` — Angular 17 SPA (Bootstrap + ng-bootstrap, Angular Material, DOMPurify/marked for rendering LLM output)
+
+Run all commands from inside `backend/` or `frontend/` respectively — there is no top-level install/build script.
+
+## Commands
+
+### Backend (`backend/`)
+- Install: `npm install`
+- Dev server (watch mode): `npm run start:dev`
+- Build: `npm run build`
+- Lint (auto-fix): `npm run lint`
+- Unit tests: `npm run test`
+- Single unit test file: `npm run test -- app.controller.spec.ts`
+- E2E tests: `npm run test:e2e`
+- Single e2e test file: `npm run test:e2e -- test/app.e2e-spec.ts`
+- Local Postgres/pgvector via Docker: `backend/standalone-db.sh` (and `backend/nuke-standalone-db.sh` to reset)
+- Seed/reset SQL lives in `backend/sql/` (`populate.sql`, `populate-chapters.sql`, `populate_medals.sql`, `truncate.sql`, `nuke.sql`, `delete_user.sql`, `ddl.sql`)
+- Required env vars are validated by Joi in `backend/src/config/configuration.ts`; templates at `.env.template` (root) and `backend/.env.template`
+
+### Frontend (`frontend/`)
+- Install: `npm install`
+- Dev server: `npm start` (serves at `http://localhost:4200`)
+- Build (default): `npm run build`
+- Build (development config — useful in this repo, see gotcha below): `npm run build -- --configuration development`
+- Unit tests: `npm test`
+- Single test file: `npm test -- --watch=false --include=src/app/path/to/file.spec.ts`
+
+## Core data flow
+
+- Login is `POST /api/auth/login` (public via `@SkipJwt` in `backend/src/app.controller.ts`); frontend stores `access_token` in `localStorage` via `frontend/src/app/services/auth.service.ts`.
+- Backend boots in `backend/src/main.ts` with a global `/api` prefix, global `ValidationPipe`, CORS restricted to `ALLOWED_ORIGIN`, and a global `NotFoundFilter` that converts TypeORM `EntityNotFoundError` into 404s.
+- `backend/src/app.module.ts` wires the cross-cutting concerns as global providers: `JwtAuthGuard` + `RolesGuard` (both `APP_GUARD`), `TransformResponseInterceptor` and `ActivityLoggingInterceptor` (both `APP_INTERCEPTOR`).
+- Most API responses are wrapped as `{ message, data }` by `TransformResponseInterceptor` (`backend/src/interceptors/response.interceptor.ts`), matching `ApiResponse<T>` in `frontend/src/app/domain/api-response.dto.ts`. Frontend services generally unwrap `.data`.
+- JWT is accepted from either the `Authorization: Bearer` header or a `?token=` query param (`backend/src/auth/strategies/jwt.strategy.ts`); the query param exists specifically so SSE `EventSource` clients (which can't set headers) can authenticate. Don't remove `ExtractJwt.fromUrlQueryParameter('token')` unless frontend SSE auth is redesigned alongside it.
+- Streaming chat/game endpoints (`backend/src/chats/chats.controller.ts`, `backend/src/game/game.controller.ts`) emit SSE chunks and terminate the stream with a literal `"END"` sentinel event. The frontend SSE parser lives in `frontend/src/app/services/chat.service.ts`.
+- Frontend routing is centralized in `frontend/src/app/app.routes.ts` (auth-protected shell + game/chat/journal flows).
+
+## LLM and gamified-chapter subsystem
+
+- `LlmService` (`backend/src/llm/llm.service.ts`) is the boundary for all LLM work: RAG loading, graph selection, and invocation (`invokeQnA`, `invokeGamified`, `invokeScript`).
+- Vector store (PGVector) and the LangGraph Postgres checkpointer are constructed in `backend/src/llm/graphs/llm.ts`.
+- Each gamified chapter (ch1–ch10) is its own LangGraph flow under `backend/src/llm/graphs/gamified-graphs/`, sharing `graph-state.ts` (state annotation), `system-prompt.ts`, `journal-extractor.ts`, and `final-continue-confirmation.ts`.
+- A completed chapter graph emits `{ type: 'COMPLETE', journalData }`; `LlmService` maps this to a `COMPLETE` event, and `backend/src/game/game.service.ts` then handles chapter unlock, medal award, points, and merging `journalData` into the journal JSONB column — all before completion is surfaced to the client.
+- Frontend game UI (`game-chat.component.ts` → `game.component.ts`) handles the completion popup and chapter navigation; chapter-index changes should go through `GameComponent.onIndexChange(...)`. If you change chapter-completion behavior, update both the graph flow and this frontend handling together.
+
+## Conventions that differ from framework defaults
+
+- Use the `@RequestUserId()` decorator (`backend/src/shared/decorators/request-user-id.decorator.ts`) in controllers instead of manually reading `req.user`.
+- TypeORM column/table naming is snake_case via a custom `SnakeNamingStrategy` (`backend/src/config/database.ts`), not the default.
+- Chat and game conversation histories are persisted as JSON `thread` arrays (`backend/src/chats/entities/chat.entity.ts`, `backend/src/game/entities/game-chat.entity.ts`); transient `ai-chunk` streaming entries are filtered out before persisting.
+- Service methods generally use `findOneByOrFail`/`findOneOrFail` and rely on the global `NotFoundFilter` to turn misses into 404s, rather than manual `NotFoundException` throws.
+- `backend/src/medal/medal.module.ts` uses `imports: [Medal, UsersMedals]` directly instead of the standard `TypeOrmModule.forFeature([...])` pattern — don't copy this pattern into new modules, but don't "fix" it as a drive-by either.
+
+## Gotchas
+
+- `frontend/angular.json` references `src/environments/environment.production.ts`, but only `environment.ts` and `environment.development.ts` exist. If a production build fails for this reason, validate locally with `npm run build -- --configuration development` instead.
+- Existing backend/frontend tests are mostly scaffold-level (`*.spec.ts` stubs). Behavior changes usually need targeted tests added near the changed module rather than relying on existing coverage.
