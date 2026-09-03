@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.1.1](https://github.com/Danielfts/manchita/compare/v0.1.0...v0.1.1) (2026-09-03)
+
+### Features
+
+* add Mermaid AI skills instructions for diagram creation and editing ([de5a182](https://github.com/Danielfts/manchita/commit/de5a1827cb439922af919a2adace5f11b54e93ef))
+* display app version in credits footer ([0067a90](https://github.com/Danielfts/manchita/commit/0067a90d410bb0e67fb157316959f587458bf1bb))
 ## 0.1.0 (2026-09-03)
 
 ### Features
