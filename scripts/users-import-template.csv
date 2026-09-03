@@ -1,0 +1,2 @@
+ldapUsername,role,givenName,lastName,email,program,semester,password,imageUrl
+jdoe,USER,John,Doe,john.doe@example.com,Ingenieria de Sistemas,5,SecurePass123!,https://example.com/avatar.jpg

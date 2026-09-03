@@ -4,10 +4,11 @@ const fs = require('fs');
 const path = require('path');
 const XLSX = require('xlsx');
 
-const PREFIX = '20260424';
-const GROUP_COUNT = 2;
+const PREFIX = 'grupo4sept';
+const GROUP_COUNT = 1;
 const STUDENTS_PER_GROUP = 20;
 const ROLE = 'USER';
+const LAST_NAME = 'grupo_4_sept';
 
 const LOWER = 'abcdefghijklmnopqrstuvwxyz';
 const UPPER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -59,18 +60,16 @@ function csvEscape(value) {
 
 function generateRows() {
   const rows = [];
-  const halfGroup = STUDENTS_PER_GROUP / 2;
 
   for (let group = 1; group <= GROUP_COUNT; group++) {
     for (let student = 1; student <= STUDENTS_PER_GROUP; student++) {
-      const condition = student <= halfGroup ? 'T' : 'C';
-      const ldapUsername = `${PREFIX}_G${group}_S${student}${condition}`;
+      const ldapUsername = `${PREFIX}_${student}`;
 
       rows.push({
         ldapUsername,
         role: ROLE,
         givenName: `estudiante_${student}`,
-        lastName: `grupo_${group}`,
+        lastName: LAST_NAME,
         email: `${ldapUsername.toLowerCase()}@email.com`,
         program: 'Programa General',
         semester: 1,
