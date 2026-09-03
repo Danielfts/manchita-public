@@ -19,6 +19,7 @@ import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { CreateUserModalComponent } from './create-user-modal/create-user-modal.component';
 import { EditUserModalComponent } from './edit-user-modal/edit-user-modal.component';
 import { ResetPasswordModalComponent } from './reset-password-modal/reset-password-modal.component';
+import { RotatePasswordsModalComponent } from './rotate-passwords-modal/rotate-passwords-modal.component';
 import { AuthService } from '../../services/auth.service';
 import { UserDto } from '../../domain';
 import { UserRole } from '../../domain/user.dto';
@@ -340,6 +341,23 @@ export class UserAdminComponent implements OnInit {
           console.log('Usuario actualizado exitosamente');
         }
       },
+      () => {},
+    );
+  }
+
+  /**
+   * Opens the bulk rotation flow. Uses a static backdrop so the generated
+   * passwords cannot be lost by a stray click outside the modal.
+   */
+  openRotatePasswordsModal() {
+    const modalRef = this.modalService.open(RotatePasswordsModalComponent, {
+      size: 'xl',
+      backdrop: 'static',
+      keyboard: false,
+      scrollable: true,
+    });
+    modalRef.result.then(
+      () => {},
       () => {},
     );
   }

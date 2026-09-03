@@ -5,6 +5,8 @@ import { SelectAssistantComponent } from './views/select-assistant/select-assist
 import { CreditsComponent } from './components/credits/credits.component';
 import { ProfileComponent } from './components/profile/profile.component';
 import { authGuard } from './guards/auth.guard';
+import { roleGuard } from './guards/role.guard';
+import { UserRole } from './domain/user.dto';
 import { NewGameComponent } from './components/new-game/new-game.component';
 import { gameGuard } from './guards/game.guard';
 import { GameComponent } from './components/game/game.component';
@@ -28,7 +30,11 @@ export const routes: Routes = [
         component: CreditsComponent,
       },
       { path: 'menu', component: SelectAssistantComponent },
-      { path: 'user-admin', component: UserAdminComponent },
+      {
+        path: 'user-admin',
+        component: UserAdminComponent,
+        canActivate: [roleGuard([UserRole.ROOT, UserRole.ADMIN])],
+      },
       { path: 'profile', component: ProfileComponent },
       { path: 'journal', component: JournalListComponent },
       { path: 'journal/:gameId', component: JournalDetailComponent },

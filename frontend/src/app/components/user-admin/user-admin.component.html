@@ -37,6 +37,16 @@
         <i class="bi bi-upload"></i>
         {{ isImportingCsv() ? "Importando..." : "Importar CSV" }}
       </button>
+      @if (isAdminOrRoot()) {
+        <button
+          type="button"
+          class="btn btn-rotate-all"
+          (click)="openRotatePasswordsModal()"
+          title="Rotar las contraseñas de los estudiantes"
+        >
+          <i class="bi bi-arrow-repeat"></i> Rotar contraseñas
+        </button>
+      }
       <button
         type="button"
         class="btn btn-create"

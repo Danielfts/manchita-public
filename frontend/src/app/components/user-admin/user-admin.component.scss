@@ -118,6 +118,22 @@
   }
 }
 
+.btn-rotate-all {
+  background-color: #ffffff;
+  color: #ff6a00;
+  border: 1px solid #ff6a00;
+  padding: 0.5rem 1rem;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+  font-family: "Poppins", sans-serif;
+
+  &:hover {
+    background-color: #ff6a00;
+    color: #ffffff;
+  }
+}
+
 .search-section {
   display: flex;
   align-items: center;
