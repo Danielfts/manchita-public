@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.1.2](https://github.com/Danielfts/manchita/compare/v0.1.1...v0.1.2) (2026-09-03)
+
+### Features
+
+* add root build script and commit frontend production environment ([78f1c61](https://github.com/Danielfts/manchita/commit/78f1c615ffdcc6994274fcc136e7f9fee2623169))
+* **user-admin:** add fuzzy search, sortable headers and first/last paging ([5f55634](https://github.com/Danielfts/manchita/commit/5f5563482ac65b7627f54b1098b8e1c34cca5744))
+* **user-admin:** add mass password rotation with one-time credential export ([e9e3f37](https://github.com/Danielfts/manchita/commit/e9e3f379f1d45136b9e83223a950bca2bd21f3ae))
+* **user-admin:** let ROOT/ADMIN edit themselves, align UI with role rules ([937f516](https://github.com/Danielfts/manchita/commit/937f51685943cfa3d9e45962330f9d0f3ce3335b))
+* **user:** add bulk password rotation endpoint ([f304c7d](https://github.com/Danielfts/manchita/commit/f304c7daef41624c4645c58bc62f223e88e993c3))
+* **user:** paginate and sort users server-side, stop leaking hashes ([2e47b36](https://github.com/Danielfts/manchita/commit/2e47b36f6d485e6707d269f0bc640c55b840c56f))
+* **user:** protect the ROOT account and forbid self-deletion ([d6a16cb](https://github.com/Danielfts/manchita/commit/d6a16cbbaf1e46a9084607bfb8ac99e69e5ff88a))
+
+### Bug Fixes
+
+* **user-admin:** allow the seeded semester-0 ROOT account to be self-edited ([2ab9f6d](https://github.com/Danielfts/manchita/commit/2ab9f6d6b36b2eee91cf24613ed0575afe6bf48c))
 ## [0.1.1](https://github.com/Danielfts/manchita/compare/v0.1.0...v0.1.1) (2026-09-03)
 
 ### Features
