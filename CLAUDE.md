@@ -59,6 +59,12 @@ Run all commands from inside `backend/` or `frontend/` respectively — there is
 - Service methods generally use `findOneByOrFail`/`findOneOrFail` and rely on the global `NotFoundFilter` to turn misses into 404s, rather than manual `NotFoundException` throws.
 - `backend/src/medal/medal.module.ts` uses `imports: [Medal, UsersMedals]` directly instead of the standard `TypeOrmModule.forFeature([...])` pattern — don't copy this pattern into new modules, but don't "fix" it as a drive-by either.
 
+## Versioning
+
+- The repo has a single, repo-wide semver tracked in the root `package.json` (not per-app — `backend/package.json` and `frontend/package.json` versions are independent and not kept in sync with it). This matches how the app ships: the backend serves the built frontend as static files (`ServeStaticModule` in `backend/src/app.module.ts`), so there is one deployable artifact.
+- Releases are cut locally with `commit-and-tag-version` (a maintained fork of the now-deprecated `standard-version`) from the repo root: `npm run release`. It bumps the version in `package.json`, regenerates `CHANGELOG.md` from commits since the last tag, commits both, and creates a local git tag — then push with `git push --follow-tags origin main`.
+- Requires commit messages to follow [Conventional Commits](https://conventionalcommits.org) (`feat:`, `fix:`, `chore:`, etc.) — the changelog and version bump (major/minor/patch) are derived from them.
+
 ## Gotchas
 
 - `frontend/angular.json` references `src/environments/environment.production.ts`, but only `environment.ts` and `environment.development.ts` exist. If a production build fails for this reason, validate locally with `npm run build -- --configuration development` instead.
