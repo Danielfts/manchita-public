@@ -21,6 +21,7 @@ import { UsersMedals } from 'src/medal/entities/users-medals.entity';
 import * as bcrypt from 'bcrypt';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
+import { PASSWORD_SALT_ROUNDS } from 'src/shared';
 
 type CsvImportFailure = {
   row: number;
@@ -52,7 +53,10 @@ export class UserService {
    */
   async create(createUserDto: CreateUserDto): Promise<Omit<User, 'password'>> {
     // Hash the password
-    const hashedPassword = bcrypt.hashSync(createUserDto.password, 10);
+    const hashedPassword = await bcrypt.hash(
+      createUserDto.password,
+      PASSWORD_SALT_ROUNDS,
+    );
 
     // Create user entity with hashed password and default role
     const user = this.userRepository.create({
@@ -403,7 +407,10 @@ export class UserService {
   ): Promise<Omit<User, 'password'>> {
     try {
       const user = await this.userRepository.findOneByOrFail({ id });
-      user.password = bcrypt.hashSync(resetUserPasswordDto.password, 10);
+      user.password = await bcrypt.hash(
+        resetUserPasswordDto.password,
+        PASSWORD_SALT_ROUNDS,
+      );
       const saved = await this.userRepository.save(user);
       const { password, ...rest } = saved;
       return rest;

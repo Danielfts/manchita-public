@@ -5,6 +5,7 @@ import { Repository } from 'typeorm';
 import * as bcrypt from 'bcrypt';
 import { ConfigService } from '@nestjs/config';
 import { IConfiguration } from './config/configuration';
+import { PASSWORD_SALT_ROUNDS } from './shared';
 
 @Injectable()
 export class AppService implements OnApplicationBootstrap {
@@ -26,7 +27,7 @@ export class AppService implements OnApplicationBootstrap {
       const password = this.config.get('bootstrap', {
         infer: true,
       })!.rootPassword;
-      const hashedPassword = bcrypt.hashSync(password, 10);
+      const hashedPassword = await bcrypt.hash(password, PASSWORD_SALT_ROUNDS);
       const rootUser = this.userRepository.create({
         ldapUsername: 'root',
         givenName: 'Root',
