@@ -9,12 +9,14 @@ import {
   UploadedFile,
   BadRequestException,
   UseInterceptors,
+  Query,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { UserService } from './user.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { ResetUserPasswordDto } from './dto/reset-user-password.dto';
+import { FindUsersQueryDto } from './dto/find-users-query.dto';
 import { Roles } from 'src/auth/decorators/roles.decorator';
 import { UserRole } from './entities/user.entity';
 
@@ -41,8 +43,9 @@ export class UserController {
   }
 
   @Get()
-  findAll() {
-    return this.userService.findAll();
+  @Roles(UserRole.ROOT, UserRole.ADMIN)
+  findAll(@Query() query: FindUsersQueryDto) {
+    return this.userService.findAll(query);
   }
 
   @Get('ranking')

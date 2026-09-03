@@ -4,6 +4,7 @@ import UserDto from './user.dto';
 import MedalDto from './medal.dto';
 import ChatChunkDto from './chat-chunk.dto';
 import RankingEntryDto from './ranking-entry.dto';
+import { PaginatedResult } from './paginated-result.dto';
 
 export {
   ChatSessionDTO,
@@ -12,4 +13,5 @@ export {
   MedalDto,
   ChatChunkDto,
   RankingEntryDto,
+  PaginatedResult,
 };

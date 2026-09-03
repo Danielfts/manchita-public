@@ -1,8 +1,34 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
 import { environment } from '../../environments/environment';
-import { ApiResponse, RankingEntryDto, UserDto } from '../domain';
+import {
+  ApiResponse,
+  PaginatedResult,
+  RankingEntryDto,
+  UserDto,
+} from '../domain';
 import { firstValueFrom } from 'rxjs';
+
+/** Columns the backend allows sorting users by. */
+export type UserSortField =
+  | 'ldapUsername'
+  | 'role'
+  | 'givenName'
+  | 'lastName'
+  | 'email'
+  | 'program'
+  | 'semester'
+  | 'createdAt'
+  | 'updatedAt';
+
+export type SortOrder = 'ASC' | 'DESC';
+
+export interface FindUsersQuery {
+  sortBy?: UserSortField;
+  sortOrder?: SortOrder;
+  page?: number;
+  limit?: number;
+}
 
 export interface CreateUserDto {
   ldapUsername: string;
@@ -59,25 +85,55 @@ export class UserService {
    */
   users = this._users.asReadonly();
 
+  private _total = signal(0);
+
+  /** Total number of users on the server, as reported by the last query. */
+  total = this._total.asReadonly();
+
+  /**
+   * The last query used. Replayed by the automatic refresh that follows every
+   * mutation, so that editing or deleting a user does not silently reset the
+   * sort the operator chose.
+   */
+  private lastQuery: FindUsersQuery = {};
+
   constructor() {}
 
   /**
-   * Requests all users from the API.
-   * @returns Observable of API response containing user array
+   * Requests users from the API.
+   * @param query - Pagination and sorting parameters
+   * @returns Observable of API response containing a page of users
    */
-  private requestAllUsers() {
+  private requestAllUsers(query: FindUsersQuery) {
     const url = `${this.apiUrl}/user`;
-    return this.http.get<ApiResponse<UserDto[]>>(url);
+    let params = new HttpParams();
+    if (query.sortBy) params = params.set('sortBy', query.sortBy);
+    if (query.sortOrder) params = params.set('sortOrder', query.sortOrder);
+    if (query.page) params = params.set('page', query.page);
+    if (query.limit) params = params.set('limit', query.limit);
+    return this.http.get<ApiResponse<PaginatedResult<UserDto>>>(url, {
+      params,
+    });
   }
 
   /**
-   * Fetches all users from the API and updates the users signal.
-   * @returns Promise resolving to the API response with users
+   * Fetches users from the API and updates the users signal.
+   *
+   * `limit` is deliberately left unset, so the backend returns every row and
+   * the admin table pages client-side. Sorting already happens server-side,
+   * which makes moving to true lazy loading a frontend-only change later.
+   *
+   * @param query - Pagination and sorting parameters; omit to replay the last
+   * @returns Promise resolving to the API response with a page of users
    */
-  async getAllUsers(): Promise<ApiResponse<UserDto[]>> {
-    const response = await firstValueFrom(this.requestAllUsers());
+  async getAllUsers(
+    query?: FindUsersQuery,
+  ): Promise<ApiResponse<PaginatedResult<UserDto>>> {
+    if (query) this.lastQuery = query;
+    const response = await firstValueFrom(this.requestAllUsers(this.lastQuery));
     if (response.data) {
-      this._users.set(response.data);
+      this._users.set(response.data.items);
+      this._total.set(response.data.total);
     }
     return response;
   }

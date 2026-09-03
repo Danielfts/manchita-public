@@ -21,7 +21,16 @@ import { UsersMedals } from 'src/medal/entities/users-medals.entity';
 import * as bcrypt from 'bcrypt';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
-import { PASSWORD_SALT_ROUNDS } from 'src/shared';
+import {
+  buildPaginatedResult,
+  PaginatedResult,
+  PASSWORD_SALT_ROUNDS,
+} from 'src/shared';
+import { FindUsersQueryDto } from './dto/find-users-query.dto';
+import {
+  PublicUser,
+  USER_PUBLIC_SELECT,
+} from './user.constants';
 
 type CsvImportFailure = {
   row: number;
@@ -249,11 +258,32 @@ export class UserService {
   }
 
   /**
-   * Retrieves all users from the database.
-   * @returns Promise<User[]> - Array of all users without relations
+   * Retrieves a paginated, sorted page of users, without their password hashes.
+   *
+   * Omitting `limit` returns every row (the current frontend loads the whole
+   * table and pages client-side); the result then describes itself as a single
+   * full page. `id` is applied as a secondary sort so page boundaries stay
+   * deterministic when the primary sort column has ties.
+   *
+   * No relations are loaded here on purpose — adding any would make `take`
+   * multiply rows across the join, and this would need a query builder instead.
+   *
+   * @param query - Pagination and sorting parameters
+   * @returns Promise<PaginatedResult<PublicUser>> - One page of users
    */
-  async findAll(): Promise<User[]> {
-    return await this.userRepository.find();
+  async findAll(
+    query: FindUsersQueryDto,
+  ): Promise<PaginatedResult<PublicUser>> {
+    const { page, limit, sortBy, sortOrder } = query;
+
+    const [rows, total] = await this.userRepository.findAndCount({
+      select: USER_PUBLIC_SELECT,
+      order: { [sortBy]: sortOrder, id: 'ASC' },
+      skip: limit ? (page - 1) * limit : undefined,
+      take: limit,
+    });
+
+    return buildPaginatedResult(rows as PublicUser[], total, page, limit);
   }
 
   /**
