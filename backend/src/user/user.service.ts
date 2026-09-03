@@ -1,8 +1,8 @@
 import {
   Injectable,
-  InternalServerErrorException,
   NotFoundException,
   BadRequestException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
@@ -27,10 +27,7 @@ import {
   PASSWORD_SALT_ROUNDS,
 } from 'src/shared';
 import { FindUsersQueryDto } from './dto/find-users-query.dto';
-import {
-  PublicUser,
-  USER_PUBLIC_SELECT,
-} from './user.constants';
+import { PublicUser, USER_PUBLIC_SELECT } from './user.constants';
 
 type CsvImportFailure = {
   row: number;
@@ -404,69 +401,116 @@ export class UserService {
 
   /**
    * Updates a user's information.
+   *
+   * Editing yourself is allowed and expected (it is how ROOT/ADMIN maintain
+   * their own account); only changing your *own* role is refused, so an admin
+   * cannot lock themselves out by self-demoting.
+   *
    * @param id - The user ID to update
    * @param updateUserDto - The data transfer object containing updated user information
+   * @param actorId - The ID of the user performing the update
    * @returns The updated user
-   * @todo This method is not yet implemented
+   * @throws ForbiddenException - If the change violates a role protection rule
    */
   async update(
     id: string,
     updateUserDto: UpdateUserDto,
+    actorId: string,
   ): Promise<Omit<User, 'password'>> {
-    try {
-      const user = await this.userRepository.findOneByOrFail({ id });
-      Object.assign(user, updateUserDto);
-      const saved = await this.userRepository.save(user);
-      const { password, ...rest } = saved;
-      return rest;
-    } catch (error) {
-      if (error instanceof EntityNotFoundError) throw new NotFoundException();
-      throw new InternalServerErrorException();
+    const user = await this.userRepository.findOneByOrFail({ id });
+    const roleChanged =
+      updateUserDto.role !== undefined && updateUserDto.role !== user.role;
+
+    if (roleChanged && id === actorId) {
+      throw new ForbiddenException('You cannot change your own role');
     }
+    if (user.role === UserRole.ROOT) {
+      await this.assertActorMayManageRoot(actorId);
+      if (roleChanged) {
+        throw new ForbiddenException('The ROOT role cannot be reassigned');
+      }
+    }
+
+    Object.assign(user, updateUserDto);
+    const saved = await this.userRepository.save(user);
+    const { password, ...rest } = saved;
+    return rest;
   }
 
   /**
    * Resets a user's password.
    * @param id - The user ID to update
    * @param resetUserPasswordDto - The payload containing the new plain text password
+   * @param actorId - The ID of the user performing the reset
    * @returns The updated user without password
+   * @throws ForbiddenException - If a non-ROOT actor targets the ROOT account
    */
   async resetPassword(
     id: string,
     resetUserPasswordDto: ResetUserPasswordDto,
+    actorId: string,
   ): Promise<Omit<User, 'password'>> {
-    try {
-      const user = await this.userRepository.findOneByOrFail({ id });
-      user.password = await bcrypt.hash(
-        resetUserPasswordDto.password,
-        PASSWORD_SALT_ROUNDS,
+    const user = await this.userRepository.findOneByOrFail({ id });
+
+    if (user.role === UserRole.ROOT) {
+      await this.assertActorMayManageRoot(actorId);
+    }
+
+    user.password = await bcrypt.hash(
+      resetUserPasswordDto.password,
+      PASSWORD_SALT_ROUNDS,
+    );
+    const saved = await this.userRepository.save(user);
+    const { password, ...rest } = saved;
+    return rest;
+  }
+
+  /**
+   * Guards the ROOT account against modification by non-ROOT actors.
+   *
+   * Without this, an ADMIN could reset the ROOT password and then log in as
+   * root — a straightforward privilege escalation. The actor's role is read
+   * from the database rather than the JWT, because the token carries a
+   * snapshot of the role that stays stale until it expires.
+   *
+   * @param actorId - The ID of the user performing the operation
+   * @throws ForbiddenException - If the actor is not the ROOT user
+   */
+  private async assertActorMayManageRoot(actorId: string): Promise<void> {
+    const actor = await this.userRepository.findOne({
+      where: { id: actorId },
+      select: { id: true, role: true },
+    });
+    if (actor?.role !== UserRole.ROOT) {
+      throw new ForbiddenException(
+        'Only the ROOT user can modify the ROOT account',
       );
-      const saved = await this.userRepository.save(user);
-      const { password, ...rest } = saved;
-      return rest;
-    } catch (error) {
-      if (error instanceof EntityNotFoundError) throw new NotFoundException();
-      throw new InternalServerErrorException();
     }
   }
 
   /**
    * Removes a user from the database.
+   *
+   * Deleting is a hard delete: related chats, games, sessions and medals are
+   * removed by the ON DELETE CASCADE constraints on their owning sides.
+   *
    * @param id - The user ID to remove
+   * @param actorId - The ID of the user performing the deletion
    * @returns Promise<void> - Resolves when the user is successfully removed
-   * @throws NotFoundException - If the user with the given ID is not found
-   * @throws InternalServerErrorException - If an error occurs during removal
+   * @throws ForbiddenException - If deleting yourself or the ROOT account
    */
-  async remove(id: string): Promise<void> {
-    try {
-      const user = await this.userRepository.findOneByOrFail({ id });
-      this.userRepository.remove(user);
-    } catch (error) {
-      if (error instanceof EntityNotFoundError) {
-        throw new NotFoundException();
-      }
-      throw new InternalServerErrorException();
+  async remove(id: string, actorId: string): Promise<void> {
+    if (id === actorId) {
+      throw new ForbiddenException('You cannot delete your own account');
     }
+
+    const user = await this.userRepository.findOneByOrFail({ id });
+
+    if (user.role === UserRole.ROOT) {
+      throw new ForbiddenException('The ROOT user cannot be deleted');
+    }
+
+    await this.userRepository.remove(user);
   }
 
   /**

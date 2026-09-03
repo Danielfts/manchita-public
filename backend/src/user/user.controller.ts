@@ -17,6 +17,7 @@ import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { ResetUserPasswordDto } from './dto/reset-user-password.dto';
 import { FindUsersQueryDto } from './dto/find-users-query.dto';
+import { RequestUserId } from 'src/shared/decorators/request-user-id.decorator';
 import { Roles } from 'src/auth/decorators/roles.decorator';
 import { UserRole } from './entities/user.entity';
 
@@ -60,8 +61,12 @@ export class UserController {
 
   @Patch(':id')
   @Roles(UserRole.ROOT, UserRole.ADMIN)
-  update(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto) {
-    return this.userService.update(id, updateUserDto);
+  update(
+    @Param('id') id: string,
+    @Body() updateUserDto: UpdateUserDto,
+    @RequestUserId() actorId: string,
+  ) {
+    return this.userService.update(id, updateUserDto, actorId);
   }
 
   @Patch(':id/password')
@@ -69,14 +74,15 @@ export class UserController {
   resetPassword(
     @Param('id') id: string,
     @Body() resetUserPasswordDto: ResetUserPasswordDto,
+    @RequestUserId() actorId: string,
   ) {
-    return this.userService.resetPassword(id, resetUserPasswordDto);
+    return this.userService.resetPassword(id, resetUserPasswordDto, actorId);
   }
 
   @Delete(':id')
   @Roles(UserRole.ROOT, UserRole.ADMIN)
-  remove(@Param('id') id: string) {
-    return this.userService.remove(id);
+  remove(@Param('id') id: string, @RequestUserId() actorId: string) {
+    return this.userService.remove(id, actorId);
   }
 
   @Delete(':id/medals')
