@@ -16,6 +16,7 @@ import { EditUserModalComponent } from './edit-user-modal/edit-user-modal.compon
 import { ResetPasswordModalComponent } from './reset-password-modal/reset-password-modal.component';
 import { AuthService } from '../../services/auth.service';
 import { UserDto } from '../../domain';
+import { downloadCsv, toCsv } from '../../utils/csv.util';
 
 @Component({
   selector: 'app-user-admin',
@@ -208,19 +209,33 @@ export class UserAdminComponent implements OnInit {
   }
 
   downloadExampleCsv() {
-    const header =
-      'ldapUsername,role,givenName,lastName,email,program,semester,password,imageUrl';
-    const sampleUser =
-      'jdoe,USER,John,Doe,john.doe@example.com,Ingenieria de Sistemas,5,SecurePass123!,https://example.com/avatar.jpg';
-    const csvContent = `${header}\n${sampleUser}\n`;
-
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'users-import-template.csv';
-    link.click();
-    URL.revokeObjectURL(url);
+    const csvContent = toCsv(
+      [
+        'ldapUsername',
+        'role',
+        'givenName',
+        'lastName',
+        'email',
+        'program',
+        'semester',
+        'password',
+        'imageUrl',
+      ],
+      [
+        [
+          'jdoe',
+          'USER',
+          'John',
+          'Doe',
+          'john.doe@example.com',
+          'Ingenieria de Sistemas',
+          5,
+          'SecurePass123!',
+          'https://example.com/avatar.jpg',
+        ],
+      ],
+    );
+    downloadCsv('users-import-template.csv', csvContent);
   }
 
   openCsvPicker() {

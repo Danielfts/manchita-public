@@ -8,6 +8,11 @@ import {
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
 import { CreateUserDto, UserService } from '../../../services/user.service';
 import { CommonModule } from '@angular/common';
+import {
+  generateStrongPassword,
+  PASSWORD_MIN_LENGTH,
+  PASSWORD_PATTERN,
+} from '../../../utils/password.util';
 
 @Component({
   selector: 'app-create-user-modal',
@@ -47,10 +52,8 @@ export class CreateUserModalComponent {
         '',
         [
           Validators.required,
-          Validators.minLength(8),
-          Validators.pattern(
-            /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#])[A-Za-z\d@$!%*?&#]{8,}$/,
-          ),
+          Validators.minLength(PASSWORD_MIN_LENGTH),
+          Validators.pattern(PASSWORD_PATTERN),
         ],
       ],
       imageUrl: [''],
@@ -87,27 +90,7 @@ export class CreateUserModalComponent {
   }
 
   generatePassword() {
-    const lower = 'abcdefghijklmnopqrstuvwxyz';
-    const upper = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-    const digits = '0123456789';
-    const special = '@$!%*?&#';
-    const all = lower + upper + digits + special;
-
-    const getRandom = (chars: string) =>
-      chars[Math.floor(Math.random() * chars.length)];
-
-    const required = [
-      getRandom(lower),
-      getRandom(upper),
-      getRandom(digits),
-      getRandom(special),
-    ];
-    const extra = Array.from({ length: 8 }, () => getRandom(all));
-    const password = [...required, ...extra]
-      .sort(() => Math.random() - 0.5)
-      .join('');
-
-    this.createUserForm.get('password')!.setValue(password);
+    this.createUserForm.get('password')!.setValue(generateStrongPassword());
     this.showPassword = true;
   }
 
