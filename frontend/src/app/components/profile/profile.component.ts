@@ -7,6 +7,8 @@ import { UserRole } from '../../domain/user.dto';
 import { RankingEntryDto } from '../../domain';
 import { NgbModal, ModalDismissReasons } from '@ng-bootstrap/ng-bootstrap';
 import { DisclaimerComponent } from '../disclaimer/disclaimer.component';
+import { EditUserModalComponent } from '../user-admin/edit-user-modal/edit-user-modal.component';
+import { ResetPasswordModalComponent } from '../user-admin/reset-password-modal/reset-password-modal.component';
 
 @Component({
   selector: 'app-profile',
@@ -45,6 +47,44 @@ export class ProfileComponent implements OnInit {
     if (!id) return;
     await this.userService.clearUserMedals(id);
     await this.authService.requestProfile();
+  }
+
+  /**
+   * Opens the shared edit modal against the signed-in user's own account.
+   * Available to ROOT/ADMIN only; regular users keep a read-only profile.
+   */
+  openEditProfileModal() {
+    const profile = this.profile();
+    if (!profile) return;
+    const modalRef = this.modalService.open(EditUserModalComponent, {
+      size: 'lg',
+      backdrop: 'static',
+      keyboard: false,
+    });
+    modalRef.componentInstance.user = profile;
+    modalRef.result.then(
+      async (result) => {
+        if (result === 'success') await this.authService.requestProfile();
+      },
+      () => {},
+    );
+  }
+
+  /** Opens the shared reset-password modal against your own account. */
+  openChangePasswordModal() {
+    const profile = this.profile();
+    if (!profile) return;
+    const modalRef = this.modalService.open(ResetPasswordModalComponent, {
+      backdrop: 'static',
+      keyboard: false,
+    });
+    modalRef.componentInstance.user = profile;
+    modalRef.result.then(
+      async (result) => {
+        if (result === 'success') await this.authService.requestProfile();
+      },
+      () => {},
+    );
   }
 
   openDisclaimerModal() {

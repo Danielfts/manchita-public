@@ -69,6 +69,28 @@
             </div>
           </div>
 
+          <!-- Account actions (ROOT/ADMIN only) -->
+          @if (isAdminOrRoot()) {
+            <div class="account-actions d-flex flex-wrap gap-2">
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-primary"
+                (click)="openEditProfileModal()"
+                title="Editar mis datos"
+              >
+                <i class="bi bi-pencil"></i> Editar perfil
+              </button>
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-primary"
+                (click)="openChangePasswordModal()"
+                title="Cambiar mi contraseña"
+              >
+                <i class="bi bi-key"></i> Cambiar contraseña
+              </button>
+            </div>
+          }
+
           <!-- Bitácoras card -->
           <div
             class="bitacoras-card d-flex align-items-center gap-3 p-3"

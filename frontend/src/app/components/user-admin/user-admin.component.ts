@@ -21,6 +21,7 @@ import { EditUserModalComponent } from './edit-user-modal/edit-user-modal.compon
 import { ResetPasswordModalComponent } from './reset-password-modal/reset-password-modal.component';
 import { AuthService } from '../../services/auth.service';
 import { UserDto } from '../../domain';
+import { UserRole } from '../../domain/user.dto';
 import { downloadCsv, toCsv } from '../../utils/csv.util';
 
 /** Fields the search bar matches against. */
@@ -57,16 +58,42 @@ export class UserAdminComponent implements OnInit {
 
   users = this.userService.users;
   currentUserRole = computed(() => this.authService.profile()?.role);
-  private readonly passwordResetAllowedRoles: Array<'ROOT' | 'ADMIN'> = [
-    'ROOT',
-  ];
-  canResetPasswords = computed(() => {
+  currentUserId = computed(() => this.authService.profile()?.id);
+
+  /** Whether the signed-in user may manage other accounts at all. */
+  isAdminOrRoot = computed(() => {
     const role = this.currentUserRole();
-    return (
-      !!role &&
-      this.passwordResetAllowedRoles.includes(role as 'ROOT' | 'ADMIN')
-    );
+    return role === UserRole.ROOT || role === UserRole.ADMIN;
   });
+
+  canResetPasswords = this.isAdminOrRoot;
+
+  /**
+   * The ROOT account is only manageable by ROOT itself; the backend enforces
+   * this, and mirroring it here keeps buttons from offering guaranteed 403s.
+   */
+  private canManage(user: UserDto): boolean {
+    if (!this.isAdminOrRoot()) return false;
+    if (user.role === UserRole.ROOT) {
+      return this.currentUserRole() === UserRole.ROOT;
+    }
+    return true;
+  }
+
+  canEditUser(user: UserDto): boolean {
+    return this.canManage(user);
+  }
+
+  canResetUserPassword(user: UserDto): boolean {
+    return this.canManage(user);
+  }
+
+  /** Nobody may delete themselves, and the ROOT account is never deletable. */
+  canDeleteUser(user: UserDto): boolean {
+    if (!this.isAdminOrRoot()) return false;
+    if (user.role === UserRole.ROOT) return false;
+    return user.id !== this.currentUserId();
+  }
 
   @ViewChild('csvInput') csvInput?: ElementRef<HTMLInputElement>;
 

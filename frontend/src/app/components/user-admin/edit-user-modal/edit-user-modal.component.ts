@@ -8,7 +8,8 @@ import {
 import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
 import { UpdateUserDto, UserService } from '../../../services/user.service';
 import { CommonModule } from '@angular/common';
-import UserDto from '../../../domain/user.dto';
+import UserDto, { UserRole } from '../../../domain/user.dto';
+import { AuthService } from '../../../services/auth.service';
 
 @Component({
   selector: 'app-edit-user-modal',
@@ -21,6 +22,7 @@ export class EditUserModalComponent implements OnInit {
   readonly activeModal = inject(NgbActiveModal);
   private readonly fb = inject(FormBuilder);
   private readonly userService = inject(UserService);
+  private readonly authService = inject(AuthService);
 
   user!: UserDto;
 
@@ -28,18 +30,31 @@ export class EditUserModalComponent implements OnInit {
   isSubmitting = false;
   errorMessage = '';
 
+  /**
+   * Whether the role field can be changed.
+   *
+   * The backend refuses to reassign the ROOT role or to let anyone change
+   * their own role, and the role options here only cover USER/ADMIN — so
+   * submitting a ROOT user's role at all would fail validation. In both cases
+   * the control is hidden and the field is left out of the payload.
+   */
+  isRoleEditable = false;
+
   roles = [
     { value: 'USER', label: 'Usuario' },
     { value: 'ADMIN', label: 'Administrador' },
   ];
 
   ngOnInit() {
+    const isSelf = this.authService.profile()?.id === this.user.id;
+    const isRootTarget = this.user.role === UserRole.ROOT;
+    this.isRoleEditable = !isSelf && !isRootTarget;
+
     this.editUserForm = this.fb.group({
       ldapUsername: [
         this.user.ldapUsername,
         [Validators.required, Validators.minLength(3)],
       ],
-      role: [this.user.role],
       givenName: [this.user.givenName, [Validators.required]],
       lastName: [this.user.lastName, [Validators.required]],
       email: [this.user.email, [Validators.required, Validators.email]],
@@ -49,6 +64,10 @@ export class EditUserModalComponent implements OnInit {
         [Validators.required, Validators.min(1), Validators.max(20)],
       ],
     });
+
+    if (this.isRoleEditable) {
+      this.editUserForm.addControl('role', this.fb.control(this.user.role));
+    }
   }
 
   get f() {

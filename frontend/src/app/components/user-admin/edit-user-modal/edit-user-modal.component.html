@@ -53,11 +53,24 @@
       <!-- Role -->
       <div class="col-md-6 mb-3">
         <label for="role" class="form-label">Rol</label>
-        <select class="form-select" id="role" formControlName="role">
-          @for (role of roles; track role.value) {
-            <option [value]="role.value">{{ role.label }}</option>
-          }
-        </select>
+        @if (isRoleEditable) {
+          <select class="form-select" id="role" formControlName="role">
+            @for (role of roles; track role.value) {
+              <option [value]="role.value">{{ role.label }}</option>
+            }
+          </select>
+        } @else {
+          <input
+            type="text"
+            class="form-control"
+            id="role"
+            [value]="user.role"
+            disabled
+          />
+          <small class="form-text text-muted">
+            No puede cambiar su propio rol ni el rol del usuario ROOT.
+          </small>
+        }
       </div>
 
       <!-- First Name -->
