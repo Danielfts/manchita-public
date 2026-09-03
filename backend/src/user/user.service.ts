@@ -3,12 +3,13 @@ import {
   NotFoundException,
   BadRequestException,
   ForbiddenException,
+  ConflictException,
 } from '@nestjs/common';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { User, UserRole } from './entities/user.entity';
-import { EntityNotFoundError, Repository } from 'typeorm';
+import { EntityNotFoundError, In, Repository } from 'typeorm';
 import { Medal } from 'src/medal/entities/medal.entity';
 import {
   AqcuiredMedalDto,
@@ -23,10 +24,12 @@ import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import {
   buildPaginatedResult,
+  mapWithConcurrency,
   PaginatedResult,
   PASSWORD_SALT_ROUNDS,
 } from 'src/shared';
 import { FindUsersQueryDto } from './dto/find-users-query.dto';
+import { RotateUserPasswordsDto } from './dto/rotate-user-passwords.dto';
 import { PublicUser, USER_PUBLIC_SELECT } from './user.constants';
 
 type CsvImportFailure = {
@@ -40,6 +43,19 @@ type CsvImportResult = {
   createdCount: number;
   failedCount: number;
   failures: CsvImportFailure[];
+};
+
+type RotatePasswordsResult = {
+  requested: number;
+  rotated: number;
+  /**
+   * Identifying fields of the rotated accounts, so the caller can build a
+   * credential handout by joining against the passwords it generated.
+   * The passwords themselves are deliberately never echoed back.
+   */
+  users: Array<
+    Pick<User, 'id' | 'ldapUsername' | 'givenName' | 'lastName' | 'email'>
+  >;
 };
 
 @Injectable()
@@ -463,6 +479,91 @@ export class UserService {
     const saved = await this.userRepository.save(user);
     const { password, ...rest } = saved;
     return rest;
+  }
+
+  /**
+   * Rotates the passwords of many users at once.
+   *
+   * Only accounts with the USER role may be rotated. That is enforced here
+   * rather than trusting the caller's selection, and re-asserted in the UPDATE
+   * predicate so a role change racing this request cannot slip through.
+   *
+   * The whole batch is applied in a single transaction: the caller is about to
+   * hand out a credential list built from the passwords it sent, so a partial
+   * apply would mean silently handing out passwords that do not work.
+   *
+   * @param dto - The user/password pairs to apply
+   * @returns A summary plus the identifying fields of the rotated accounts
+   * @throws BadRequestException - If the payload repeats a user
+   * @throws NotFoundException - If any user id does not exist
+   * @throws ForbiddenException - If any target is not a USER-role account
+   */
+  async rotatePasswords(
+    dto: RotateUserPasswordsDto,
+  ): Promise<RotatePasswordsResult> {
+    const ids = dto.items.map((item) => item.userId);
+    if (new Set(ids).size !== ids.length) {
+      throw new BadRequestException('Duplicate userId entries in payload');
+    }
+
+    const targets = await this.userRepository.find({
+      where: { id: In(ids) },
+      select: {
+        id: true,
+        role: true,
+        ldapUsername: true,
+        givenName: true,
+        lastName: true,
+        email: true,
+      },
+    });
+
+    if (targets.length !== ids.length) {
+      const found = new Set(targets.map((target) => target.id));
+      throw new NotFoundException(
+        `Unknown user ids: ${ids.filter((id) => !found.has(id)).join(', ')}`,
+      );
+    }
+
+    const protectedTargets = targets.filter(
+      (target) => target.role !== UserRole.USER,
+    );
+    if (protectedTargets.length > 0) {
+      throw new ForbiddenException(
+        `Only users with the USER role can be rotated. Rejected: ${protectedTargets
+          .map((target) => target.ldapUsername)
+          .join(', ')}`,
+      );
+    }
+
+    // Hashing happens before the transaction opens: bcrypt is deliberately
+    // slow, and holding a pooled connection and row locks for the duration
+    // would be far more expensive than the writes themselves.
+    const hashed = await mapWithConcurrency(dto.items, 4, async (item) => ({
+      id: item.userId,
+      password: await bcrypt.hash(item.password, PASSWORD_SALT_ROUNDS),
+    }));
+
+    await this.userRepository.manager.transaction(async (manager) => {
+      for (const entry of hashed) {
+        const result = await manager.update(
+          User,
+          { id: entry.id, role: UserRole.USER },
+          { password: entry.password },
+        );
+        if (result.affected !== 1) {
+          throw new ConflictException(
+            `User ${entry.id} changed while rotating; no passwords were modified`,
+          );
+        }
+      }
+    });
+
+    return {
+      requested: dto.items.length,
+      rotated: hashed.length,
+      users: targets.map(({ role: _role, ...rest }) => rest),
+    };
   }
 
   /**

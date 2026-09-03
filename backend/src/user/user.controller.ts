@@ -18,6 +18,7 @@ import { UpdateUserDto } from './dto/update-user.dto';
 import { ResetUserPasswordDto } from './dto/reset-user-password.dto';
 import { FindUsersQueryDto } from './dto/find-users-query.dto';
 import { RequestUserId } from 'src/shared/decorators/request-user-id.decorator';
+import { RotateUserPasswordsDto } from './dto/rotate-user-passwords.dto';
 import { Roles } from 'src/auth/decorators/roles.decorator';
 import { UserRole } from './entities/user.entity';
 
@@ -41,6 +42,16 @@ export class UserController {
 
     const csvContent = file.buffer.toString('utf-8');
     return this.userService.importFromCsv(csvContent);
+  }
+
+  /**
+   * Bulk password rotation. Declared before the `:id` routes so the static
+   * path can never be shadowed by a parameterised one.
+   */
+  @Post('passwords/rotate')
+  @Roles(UserRole.ROOT, UserRole.ADMIN)
+  rotatePasswords(@Body() rotateUserPasswordsDto: RotateUserPasswordsDto) {
+    return this.userService.rotatePasswords(rotateUserPasswordsDto);
   }
 
   @Get()
