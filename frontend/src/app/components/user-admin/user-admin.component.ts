@@ -8,7 +8,12 @@ import {
   ViewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { UserService } from '../../services/user.service';
+import Fuse from 'fuse.js';
+import {
+  SortOrder,
+  UserService,
+  UserSortField,
+} from '../../services/user.service';
 import { NgClass } from '@angular/common';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { CreateUserModalComponent } from './create-user-modal/create-user-modal.component';
@@ -17,6 +22,26 @@ import { ResetPasswordModalComponent } from './reset-password-modal/reset-passwo
 import { AuthService } from '../../services/auth.service';
 import { UserDto } from '../../domain';
 import { downloadCsv, toCsv } from '../../utils/csv.util';
+
+/** Fields the search bar matches against. */
+const SEARCH_KEYS = [
+  'ldapUsername',
+  'givenName',
+  'lastName',
+  'email',
+  'program',
+];
+
+/**
+ * Lowercases and strips diacritics, so "bermudez" matches "Bermúdez".
+ * Applied to both the indexed values and the query.
+ */
+function normalizeForSearch(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase();
+}
 
 @Component({
   selector: 'app-user-admin',
@@ -51,32 +76,88 @@ export class UserAdminComponent implements OnInit {
   >(undefined);
   importError = signal<string | undefined>(undefined);
 
+  /** Table columns, in display order, that can be sorted on the server. */
+  readonly sortableColumns: Array<{ field: UserSortField; label: string }> = [
+    { field: 'ldapUsername', label: 'Usuario LDAP' },
+    { field: 'givenName', label: 'Nombre' },
+    { field: 'lastName', label: 'Apellido' },
+    { field: 'email', label: 'Email' },
+    { field: 'program', label: 'Programa' },
+    { field: 'semester', label: 'Semestre' },
+    { field: 'role', label: 'Rol' },
+  ];
+
+  // Search state. Filtering runs client-side over the eagerly-loaded list.
+  searchTerm = signal('');
+
+  // Sorting state. Sorting runs server-side; changing it refetches.
+  sortBy = signal<UserSortField>('createdAt');
+  sortOrder = signal<SortOrder>('ASC');
+
   // Pagination state
   currentPage = signal(1);
   itemsPerPage = 10;
 
-  // Computed pagination values
-  totalUsers = computed(() => this.users().length);
+  /**
+   * The Fuse index, rebuilt only when the underlying user list changes rather
+   * than on every keystroke.
+   *
+   * `getFn` strips diacritics so that searching "bermudez" finds "Bermúdez";
+   * Fuse does not fold accents on its own, and the data here is Spanish.
+   */
+  private readonly fuse = computed(
+    () =>
+      new Fuse(this.users(), {
+        keys: SEARCH_KEYS,
+        threshold: 0.35,
+        ignoreLocation: true,
+        getFn: (obj, path) => {
+          const key = Array.isArray(path) ? path[0] : path;
+          const value = (obj as unknown as Record<string, unknown>)[key];
+          return typeof value === 'string' ? normalizeForSearch(value) : '';
+        },
+      }),
+  );
+
+  filteredUsers = computed(() => {
+    const term = this.searchTerm().trim();
+    if (!term) return this.users();
+    return this.fuse()
+      .search(normalizeForSearch(term))
+      .map((result) => result.item);
+  });
+
+  // Computed pagination values, derived from the filtered list
+  totalUsers = computed(() => this.filteredUsers().length);
   totalPages = computed(() => Math.ceil(this.totalUsers() / this.itemsPerPage));
 
+  /**
+   * The current page, clamped into range. Deleting the last user on a page or
+   * narrowing the search would otherwise strand the view on an empty page.
+   */
+  readonly safePageNumber = computed(() =>
+    Math.min(this.currentPage(), Math.max(this.totalPages(), 1)),
+  );
+
   paginatedUsers = computed(() => {
-    const start = (this.currentPage() - 1) * this.itemsPerPage;
-    const end = start + this.itemsPerPage;
-    return this.users().slice(start, end);
+    const start = (this.safePageNumber() - 1) * this.itemsPerPage;
+    return this.filteredUsers().slice(start, start + this.itemsPerPage);
   });
 
   displayRange = computed(() => {
-    const start = (this.currentPage() - 1) * this.itemsPerPage + 1;
-    const end = Math.min(
-      this.currentPage() * this.itemsPerPage,
-      this.totalUsers(),
-    );
+    if (this.totalUsers() === 0) return { start: 0, end: 0 };
+    const start = (this.safePageNumber() - 1) * this.itemsPerPage + 1;
+    const end = Math.min(this.safePageNumber() * this.itemsPerPage, this.totalUsers());
     return { start, end };
   });
 
+  /** True when the pager is already showing the first/last page. */
+  isFirstPage = computed(() => this.safePageNumber() <= 1);
+  isLastPage = computed(() => this.safePageNumber() >= this.totalPages());
+
   pageNumbers = computed(() => {
     const total = this.totalPages();
-    const current = this.currentPage();
+    const current = this.safePageNumber();
     const pages: number[] = [];
 
     // Show max 5 page numbers
@@ -99,7 +180,45 @@ export class UserAdminComponent implements OnInit {
   });
 
   async ngOnInit() {
-    await this.userService.getAllUsers();
+    await this.loadUsers();
+  }
+
+  /** Fetches users with the current server-side sort applied. */
+  private async loadUsers() {
+    await this.userService.getAllUsers({
+      sortBy: this.sortBy(),
+      sortOrder: this.sortOrder(),
+    });
+  }
+
+  onSearchInput(value: string) {
+    this.searchTerm.set(value);
+    this.currentPage.set(1);
+  }
+
+  clearSearch() {
+    this.onSearchInput('');
+  }
+
+  /**
+   * Sorts by `field`, toggling direction when it is already the active column.
+   * Sorting happens on the server, so this refetches.
+   */
+  async sortByField(field: UserSortField) {
+    if (this.sortBy() === field) {
+      this.sortOrder.update((order) => (order === 'ASC' ? 'DESC' : 'ASC'));
+    } else {
+      this.sortBy.set(field);
+      this.sortOrder.set('ASC');
+    }
+    this.currentPage.set(1);
+    await this.loadUsers();
+  }
+
+  /** Bootstrap icon reflecting this column's sort state. */
+  sortIcon(field: UserSortField): string {
+    if (this.sortBy() !== field) return 'bi-arrow-down-up';
+    return this.sortOrder() === 'ASC' ? 'bi-sort-down-alt' : 'bi-sort-down';
   }
 
   goToPage(page: number) {
@@ -108,15 +227,23 @@ export class UserAdminComponent implements OnInit {
     }
   }
 
+  firstPage() {
+    this.currentPage.set(1);
+  }
+
+  lastPage() {
+    this.currentPage.set(Math.max(this.totalPages(), 1));
+  }
+
   nextPage() {
-    if (this.currentPage() < this.totalPages()) {
-      this.currentPage.update((page) => page + 1);
+    if (!this.isLastPage()) {
+      this.currentPage.set(this.safePageNumber() + 1);
     }
   }
 
   previousPage() {
-    if (this.currentPage() > 1) {
-      this.currentPage.update((page) => page - 1);
+    if (!this.isFirstPage()) {
+      this.currentPage.set(this.safePageNumber() - 1);
     }
   }
 

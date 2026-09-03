@@ -59,18 +59,60 @@
     <div class="alert alert-danger mb-3" role="alert">{{ importError() }}</div>
   }
 
+  <div class="search-section">
+    <div class="input-group search-input-group">
+      <span class="input-group-text"><i class="bi bi-search"></i></span>
+      <input
+        type="search"
+        class="form-control"
+        placeholder="Buscar por usuario, nombre, apellido, email o programa..."
+        aria-label="Buscar usuarios"
+        [value]="searchTerm()"
+        (input)="onSearchInput($any($event.target).value)"
+      />
+      @if (searchTerm()) {
+        <button
+          type="button"
+          class="btn btn-outline-secondary"
+          title="Limpiar búsqueda"
+          (click)="clearSearch()"
+        >
+          <i class="bi bi-x-lg"></i>
+        </button>
+      }
+    </div>
+    @if (searchTerm()) {
+      <small class="text-muted search-results-count">
+        {{ totalUsers() }} resultado(s)
+      </small>
+    }
+  </div>
+
   <div class="table-container">
     <div class="table-responsive">
       <table class="table table-hover">
         <thead>
           <tr>
-            <th scope="col">Usuario LDAP</th>
-            <th scope="col">Nombre</th>
-            <th scope="col">Apellido</th>
-            <th scope="col">Email</th>
-            <th scope="col">Programa</th>
-            <th scope="col">Semestre</th>
-            <th scope="col">Rol</th>
+            @for (column of sortableColumns; track column.field) {
+              <th scope="col">
+                <button
+                  type="button"
+                  class="sort-header"
+                  [class.active]="sortBy() === column.field"
+                  [attr.aria-sort]="
+                    sortBy() === column.field
+                      ? sortOrder() === 'ASC'
+                        ? 'ascending'
+                        : 'descending'
+                      : 'none'
+                  "
+                  (click)="sortByField(column.field)"
+                >
+                  {{ column.label }}
+                  <i class="bi" [ngClass]="sortIcon(column.field)"></i>
+                </button>
+              </th>
+            }
             <th scope="col" class="text-center">Acciones</th>
           </tr>
         </thead>
@@ -134,37 +176,66 @@
   <div class="pagination-section">
     <nav aria-label="Paginación de usuarios">
       <ul class="pagination justify-content-center">
-        <li class="page-item" [class.disabled]="currentPage() === 1">
+        <li class="page-item" [class.disabled]="isFirstPage()">
+          <a
+            class="page-link"
+            href="javascript:void(0)"
+            title="Primera página"
+            aria-label="Primera página"
+            (click)="firstPage()"
+            [attr.tabindex]="isFirstPage() ? -1 : null"
+            [attr.aria-disabled]="isFirstPage()"
+          >
+            <i class="bi bi-chevron-double-left"></i>
+          </a>
+        </li>
+        <li class="page-item" [class.disabled]="isFirstPage()">
           <a
             class="page-link"
             href="javascript:void(0)"
             (click)="previousPage()"
-            [attr.tabindex]="currentPage() === 1 ? -1 : null"
-            [attr.aria-disabled]="currentPage() === 1"
+            [attr.tabindex]="isFirstPage() ? -1 : null"
+            [attr.aria-disabled]="isFirstPage()"
           >
             <i class="bi bi-chevron-left"></i> Anterior
           </a>
         </li>
         @for (pageNum of pageNumbers(); track pageNum) {
-          <li class="page-item" [class.active]="currentPage() === pageNum">
+          <li class="page-item" [class.active]="safePageNumber() === pageNum">
             <a
               class="page-link"
               href="javascript:void(0)"
+              [attr.aria-current]="
+                safePageNumber() === pageNum ? 'page' : null
+              "
               (click)="goToPage(pageNum)"
             >
               {{ pageNum }}
             </a>
           </li>
         }
-        <li class="page-item" [class.disabled]="currentPage() === totalPages()">
+        <li class="page-item" [class.disabled]="isLastPage()">
           <a
             class="page-link"
             href="javascript:void(0)"
             (click)="nextPage()"
-            [attr.tabindex]="currentPage() === totalPages() ? -1 : null"
-            [attr.aria-disabled]="currentPage() === totalPages()"
+            [attr.tabindex]="isLastPage() ? -1 : null"
+            [attr.aria-disabled]="isLastPage()"
           >
             Siguiente <i class="bi bi-chevron-right"></i>
+          </a>
+        </li>
+        <li class="page-item" [class.disabled]="isLastPage()">
+          <a
+            class="page-link"
+            href="javascript:void(0)"
+            title="Última página"
+            aria-label="Última página"
+            (click)="lastPage()"
+            [attr.tabindex]="isLastPage() ? -1 : null"
+            [attr.aria-disabled]="isLastPage()"
+          >
+            <i class="bi bi-chevron-double-right"></i>
           </a>
         </li>
       </ul>

@@ -118,12 +118,75 @@
   }
 }
 
+.search-section {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+
+  .search-input-group {
+    max-width: 32rem;
+    font-family: "Poppins", sans-serif;
+
+    .input-group-text {
+      background-color: #ffffff;
+      border-right: none;
+      color: #345ba6;
+    }
+
+    .form-control {
+      border-left: none;
+      box-shadow: none;
+
+      &:focus {
+        border-color: #469fea;
+      }
+    }
+  }
+
+  .search-results-count {
+    font-family: "Poppins", sans-serif;
+    white-space: nowrap;
+  }
+}
+
 .table-container {
   background-color: #ffffff;
   border-radius: 0.5rem;
   box-shadow: 0 2px 4px rgba(51, 51, 51, 0.12);
   margin-bottom: 2rem;
   overflow: hidden;
+}
+
+.sort-header {
+  background: none;
+  border: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+  white-space: nowrap;
+
+  i {
+    font-size: 0.8rem;
+    opacity: 0.55;
+    transition: opacity 0.2s;
+  }
+
+  &:hover i,
+  &.active i {
+    opacity: 1;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #ade6ff;
+    outline-offset: 2px;
+  }
 }
 
 .table {
@@ -185,6 +248,20 @@
 
   &:hover {
     background-color: #345ba6;
+    color: #ffffff;
+  }
+}
+
+.btn-edit {
+  background-color: #ff6a00;
+  color: #ffffff;
+  border: none;
+  padding: 0.25rem 0.75rem;
+  transition: background-color 0.2s;
+  font-family: "Poppins", sans-serif;
+
+  &:hover {
+    background-color: #e05e00;
     color: #ffffff;
   }
 }
