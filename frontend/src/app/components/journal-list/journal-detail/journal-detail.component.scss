@@ -231,6 +231,20 @@ textarea.form-control {
   background-color: #ffffff;
 }
 
+// Raw diagram source, shown only when Mermaid could not draw it.
+.journal-field-code {
+  font-family:
+    ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 0.8rem;
+  overflow-x: auto;
+}
+
+.journal-field-note {
+  font-size: 0.8rem;
+  color: #8a6d3b;
+  margin: 0 0 0.35rem;
+}
+
 // ── Admin view banner ─────────────────────────────────────────
 // Shown only when a ROOT/ADMIN account is reading somebody else's journal,
 // so the header data below is never mistaken for the reader's own.

@@ -40,6 +40,9 @@ export class GraphModalComponent implements AfterViewInit {
         startOnLoad: false,
         theme: 'default',
         securityLevel: 'loose',
+        // Keeps a failed parse from leaving Mermaid's own "Syntax error" SVG
+        // orphaned in <body>; the raw markup fallback below covers the user.
+        suppressErrorRendering: true,
       });
       const { svg } = await mermaid.render('chapter-graph', code);
       this.mermaidContainer.nativeElement.innerHTML = svg;

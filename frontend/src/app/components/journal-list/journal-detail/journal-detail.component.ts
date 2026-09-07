@@ -44,7 +44,16 @@ export class JournalDetailComponent implements OnInit {
   storyId = '';
   profile = this.authService.profile;
   journalEntries: ChapterJournalEntry[] = [];
+  /** Rendered SVG per `renderKey`, for the fields that drew successfully. */
   mermaidSvgs: Record<string, SafeHtml> = {};
+  /**
+   * `renderKey`s whose diagram could not be drawn. The template falls back to
+   * showing the raw markup for these, instead of spinning on "Renderizando…"
+   * forever.
+   */
+  mermaidErrors: Record<string, boolean> = {};
+  /** Keeps Mermaid's DOM ids unique across renders within the page's lifetime. */
+  private renderNonce = 0;
 
   /**
    * True when an admin is reading someone else's journal, which the route
@@ -60,6 +69,23 @@ export class JournalDetailComponent implements OnInit {
   gameLabel = signal<string | undefined>(undefined);
   loading = signal(true);
   loadError = signal<string | undefined>(undefined);
+
+  /**
+   * Journal keys the backend extracts as Mermaid markup (see
+   * `journal-extractor.ts`). Journals written before the value envelope was
+   * introduced store bare strings with no `kind`, so the key is what tells us
+   * a diagram is a diagram for that older data.
+   */
+  private readonly MERMAID_FIELD_KEYS = new Set(['conceptMap']);
+
+  /**
+   * Matches the line that opens a Mermaid document. Deliberately strict — prose
+   * can easily start with a word like "graph", and misreading an answer as a
+   * diagram is worse than leaving an unrecognised one as text, since the field
+   * key already covers the diagram this app actually generates.
+   */
+  private readonly MERMAID_HEADER_RE =
+    /^(?:(?:graph|flowchart)\s+(?:TB|TD|BT|RL|LR)\b|(?:sequenceDiagram|classDiagram(?:-v2)?|stateDiagram(?:-v2)?|erDiagram|journey|gantt|pie|mindmap|timeline|quadrantChart|requirementDiagram|gitGraph|C4Context|kanban|(?:sankey|xychart|block|packet|architecture|radar|treemap)-beta)\s*[:;]?\s*$)/;
 
   private readonly FIELD_LABELS: Record<string, string> = {
     // Ch1
@@ -234,7 +260,7 @@ export class JournalDetailComponent implements OnInit {
           chapterTitle: storyTitles[idx] ?? `Capítulo ${idx}`,
           fields: Object.entries(data).map(([key, value], fieldIndex) => ({
             label: this.FIELD_LABELS[key] ?? key,
-            value: this.normalizeJournalValue(value),
+            value: this.normalizeJournalValue(key, value),
             renderKey: `${idx}-${fieldIndex}`,
           })),
         };
@@ -244,37 +270,88 @@ export class JournalDetailComponent implements OnInit {
     await this.renderMermaidEntries();
   }
 
-  private normalizeJournalValue(rawValue: unknown): JournalEntryValue {
+  /**
+   * Turns a stored journal value into the `{ kind, value, editable }` shape the
+   * template expects.
+   *
+   * Two storage generations have to be understood here: current entries are
+   * written as that envelope, while entries written before it exist as bare
+   * strings. For the older ones the envelope's `kind` is missing, so the field
+   * key and the markup itself are what identify a diagram — without that, a
+   * concept map from an older game renders as raw Mermaid source.
+   */
+  private normalizeJournalValue(
+    key: string,
+    rawValue: unknown,
+  ): JournalEntryValue {
     const isEnvelope =
-      typeof rawValue === 'object' &&
-      rawValue !== null &&
-      'kind' in rawValue &&
-      'value' in rawValue &&
-      'editable' in rawValue;
+      typeof rawValue === 'object' && rawValue !== null && 'kind' in rawValue;
 
-    if (!isEnvelope) {
-      return {
-        kind: 'text',
-        value:
-          rawValue !== null && rawValue !== undefined ? String(rawValue) : null,
-        editable: false,
-      };
-    }
+    const raw = isEnvelope
+      ? (rawValue as Partial<JournalEntryValue>)
+      : { kind: undefined, value: rawValue, editable: false };
 
-    const raw = rawValue as JournalEntryValue;
-    const kind = raw.kind === 'mmd' ? 'mmd' : 'text';
     const value =
       raw.value !== null && raw.value !== undefined ? String(raw.value) : null;
-    const editable = raw.editable === true;
-    return { kind, value, editable };
+    const kind: JournalEntryValue['kind'] =
+      raw.kind === 'mmd' || this.isMermaidField(key, value) ? 'mmd' : 'text';
+
+    return { kind, value, editable: raw.editable === true };
+  }
+
+  /** Whether an entry with no usable `kind` should still be drawn as a diagram. */
+  private isMermaidField(key: string, value: string | null): boolean {
+    if (!value?.trim()) return false;
+    return (
+      this.MERMAID_FIELD_KEYS.has(key) ||
+      this.MERMAID_HEADER_RE.test(this.firstDiagramLine(value))
+    );
+  }
+
+  /**
+   * First meaningful line of a Mermaid document: the part that names the
+   * diagram type, once a fenced code block, a YAML frontmatter block and any
+   * `%%` directives/comments have been skipped.
+   */
+  private firstDiagramLine(code: string): string {
+    const lines = this.stripCodeFence(code).split('\n');
+    let i = 0;
+
+    // Frontmatter, e.g. the `config: look: handDrawn` header the ch4 prompt asks for.
+    while (i < lines.length && !lines[i].trim()) i++;
+    if (lines[i]?.trim() === '---') {
+      i++;
+      while (i < lines.length && lines[i].trim() !== '---') i++;
+      i++;
+    }
+
+    while (i < lines.length) {
+      const line = lines[i].trim();
+      if (line && !line.startsWith('%%')) return line;
+      i++;
+    }
+    return '';
+  }
+
+  /**
+   * Unwraps a ```mermaid fenced block. The markup is LLM-generated, so it
+   * sometimes arrives fenced even though the schema asks for bare source, and
+   * Mermaid cannot parse the fences.
+   */
+  private stripCodeFence(code: string): string {
+    const fenced = code
+      .trim()
+      .match(/^```(?:mermaid|mmd)?[ \t]*\r?\n([\s\S]*?)\r?\n?```$/i);
+    return (fenced ? fenced[1] : code).trim();
   }
 
   private async renderMermaidEntries() {
     this.mermaidSvgs = {};
+    this.mermaidErrors = {};
 
     const mmdFields = this.journalEntries.flatMap((entry) =>
       entry.fields.filter(
-        (field) => field.value.kind === 'mmd' && !!field.value.value,
+        (field) => field.value.kind === 'mmd' && !!field.value.value?.trim(),
       ),
     );
 
@@ -283,17 +360,26 @@ export class JournalDetailComponent implements OnInit {
     mermaid.initialize({
       startOnLoad: false,
       theme: 'default',
-      securityLevel: 'loose',
+      // Journal markup is derived from student-authored text, so labels are
+      // sanitized and click bindings are refused rather than trusted.
+      securityLevel: 'strict',
+      // Without this, a diagram that fails to parse leaves Mermaid's own
+      // "Syntax error" SVG orphaned in <body> instead of being cleaned up.
+      suppressErrorRendering: true,
     });
 
     for (const field of mmdFields) {
+      const renderId = `journal-graph-${field.renderKey.replace(/[^a-zA-Z0-9-]/g, '-')}-${this.renderNonce++}`;
       try {
-        const renderId = `journal-graph-${field.renderKey}-${Date.now()}`;
-        const { svg } = await mermaid.render(renderId, field.value.value!);
+        const { svg } = await mermaid.render(
+          renderId,
+          this.stripCodeFence(field.value.value!),
+        );
         this.mermaidSvgs[field.renderKey] =
           this.sanitizer.bypassSecurityTrustHtml(svg);
       } catch (error) {
         console.error('Mermaid journal render error:', error);
+        this.mermaidErrors[field.renderKey] = true;
       }
     }
   }

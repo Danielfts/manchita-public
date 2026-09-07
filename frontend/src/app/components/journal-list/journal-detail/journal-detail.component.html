@@ -228,6 +228,15 @@
                               class="journal-field-value journal-field-mermaid"
                               [innerHTML]="mermaidSvgs[field.renderKey]"
                             ></div>
+                          } @else if (mermaidErrors[field.renderKey]) {
+                            <p class="journal-field-note">
+                              <i class="bi bi-exclamation-triangle me-1"></i>
+                              No se pudo dibujar este diagrama. Se muestra el
+                              código original.
+                            </p>
+                            <pre
+                              class="journal-field-value journal-field-code"
+                              >{{ field.value.value }}</pre>
                           } @else {
                             <p class="journal-field-value">
                               Renderizando diagrama...
