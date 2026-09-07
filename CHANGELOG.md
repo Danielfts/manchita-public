@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.1.3](https://github.com/Danielfts/manchita/compare/v0.1.2...v0.1.3) (2026-09-07)
+
+### Features
+
+* **journals:** let admins browse and read student journals ([17c4602](https://github.com/Danielfts/manchita/commit/17c4602358f74a15ee1a51ae548bb47dcb488132))
+
+### Bug Fixes
+
+* **login:** show specific error messages for login failures ([e5de350](https://github.com/Danielfts/manchita/commit/e5de3502547e9eb1d86da3903142cab1ab8186d7))
 ## [0.1.2](https://github.com/Danielfts/manchita/compare/v0.1.1...v0.1.2) (2026-09-03)
 
 ### Features

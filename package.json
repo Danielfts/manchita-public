@@ -1,6 +1,6 @@
 {
   "name": "manchita",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "private": true,
   "description": "Repo-wide semver tracking for the manchita monorepo (backend + frontend). Not a workspace root — each app is installed/built independently.",
   "scripts": {
