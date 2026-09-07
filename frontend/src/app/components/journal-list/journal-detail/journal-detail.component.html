@@ -6,19 +6,21 @@
     <button
       type="button"
       class="btn btn-back"
-      routerLink="/journal"
-      title="Volver a bitácoras"
+      [routerLink]="backLink"
+      [title]="adminView ? 'Volver a las bitácoras' : 'Volver a bitácoras'"
     >
       <i class="bi bi-arrow-left"></i>
     </button>
-    <button
-      type="button"
-      class="btn btn-back"
-      [routerLink]="['/story', storyId, 'game', gameId]"
-      title="Ir al juego"
-    >
-      <i class="bi bi-controller"></i>
-    </button>
+    @if (!adminView) {
+      <button
+        type="button"
+        class="btn btn-back"
+        [routerLink]="['/story', storyId, 'game', gameId]"
+        title="Ir al juego"
+      >
+        <i class="bi bi-controller"></i>
+      </button>
+    }
   </aside>
 
   <!-- Main content -->
@@ -30,6 +32,22 @@
       Sistema Grafiguía — Programa de Diseño Gráfico, Instituto Departamental de
       Bellas Artes
     </p>
+
+    @if (adminView && ownerLabel()) {
+      <div class="owner-banner">
+        <i class="bi bi-eye-fill"></i>
+        <span
+          >Consultando la bitácora de <strong>{{ ownerLabel() }}</strong>
+          @if (gameLabel()) {
+            — partida <strong>{{ gameLabel() }}</strong>
+          }
+        </span>
+      </div>
+    }
+
+    @if (loadError()) {
+      <div class="alert alert-danger" role="alert">{{ loadError() }}</div>
+    }
 
     <form [formGroup]="journalForm" class="journal-form">
       <!-- ── Datos del Estudiante ──────────────────────────── -->
@@ -182,7 +200,11 @@
           <i class="bi bi-list-check me-2"></i>Registros de Avance por Capítulos
         </h2>
 
-        @if (journalEntries.length === 0) {
+        @if (loading()) {
+          <p class="empty-journal">
+            <i class="bi bi-hourglass-split me-2"></i>Cargando bitácora…
+          </p>
+        } @else if (journalEntries.length === 0) {
           <p class="empty-journal">
             <i class="bi bi-hourglass me-2"></i>Aún no hay entradas de bitácora
             registradas para este juego.

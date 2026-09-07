@@ -19,6 +19,7 @@ import { UpdateGameDto } from './dto/update-game.dto';
 import { RequestUserId } from 'src/shared/decorators/request-user-id.decorator';
 import { RenameGameDto } from './dto/rename-game.dto';
 import { PromptDto } from 'src/chats/dto/prompt.dto';
+import { FindJournalsQueryDto } from './dto/find-journals-query.dto';
 import { Roles } from 'src/auth/decorators/roles.decorator';
 import { UserRole } from 'src/user/entities/user.entity';
 import { concat, map, of } from 'rxjs';
@@ -99,6 +100,31 @@ export class GameController {
   async findAll(@RequestUserId() doneBy: string) {
     const result = await this.gameService.findAll(doneBy);
     return result;
+  }
+
+  /**
+   * Cross-user journal browser. Declared before the `:id`/`:gameId` routes so
+   * the static path can never be shadowed by a parameterised one.
+   *
+   * The `@Roles` guard keeps out plain users; which journals an admin actually
+   * sees is decided in the service from the role stored in the database.
+   */
+  @Get('journals')
+  @Roles(UserRole.ROOT, UserRole.ADMIN)
+  findJournals(
+    @Query() query: FindJournalsQueryDto,
+    @RequestUserId() doneBy: string,
+  ) {
+    return this.gameService.findJournalsForActor(query, doneBy);
+  }
+
+  @Get('journals/:gameId')
+  @Roles(UserRole.ROOT, UserRole.ADMIN)
+  findJournal(
+    @Param('gameId', ParseUUIDPipe) gameId: string,
+    @RequestUserId() doneBy: string,
+  ) {
+    return this.gameService.findJournalForActor(gameId, doneBy);
   }
 
   @Get(':gameId/chapters/:chapterId/chats')

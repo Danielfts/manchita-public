@@ -1,0 +1,256 @@
+:host {
+  display: block;
+  height: 100%;
+  overflow-y: auto;
+  font-family: "Poppins", sans-serif;
+}
+
+.journals-container {
+  padding: 2rem;
+  background-color: #f2f2f2;
+  min-height: 100%;
+}
+
+.header-section {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2rem;
+  padding-bottom: 1rem;
+  border-bottom: 3px solid #345ba6;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.page-title {
+  color: #345ba6;
+  font-weight: 700;
+  margin: 0;
+  font-size: 1.75rem;
+
+  i {
+    margin-right: 0.5rem;
+  }
+}
+
+.btn-back {
+  background-color: transparent;
+  color: #469fea;
+  border: 2px solid #469fea;
+  font-weight: 500;
+  padding: 0.5rem 0.75rem;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+
+  &:hover {
+    background-color: #469fea;
+    color: #ffffff;
+  }
+
+  i {
+    font-size: 1.25rem;
+  }
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.filter-switch {
+  background-color: #ffffff;
+  border: 1px solid #bdbdbd;
+  border-radius: 2rem;
+  padding: 0.4rem 1rem 0.4rem 2.75rem;
+  margin: 0;
+
+  .form-check-input {
+    cursor: pointer;
+
+    &:checked {
+      background-color: #345ba6;
+      border-color: #345ba6;
+    }
+
+    &:focus {
+      box-shadow: 0 0 0 0.2rem rgba(70, 159, 234, 0.35);
+    }
+  }
+
+  .form-check-label {
+    cursor: pointer;
+    font-weight: 600;
+    color: #345ba6;
+    white-space: nowrap;
+  }
+}
+
+.search-section {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+
+  .search-input-group {
+    max-width: 32rem;
+
+    .input-group-text {
+      background-color: #ffffff;
+      border-right: none;
+      color: #345ba6;
+    }
+
+    .form-control {
+      border-left: none;
+      box-shadow: none;
+
+      &:focus {
+        border-color: #469fea;
+      }
+    }
+  }
+
+  .search-results-count {
+    white-space: nowrap;
+  }
+}
+
+.table-container {
+  background-color: #ffffff;
+  border-radius: 0.5rem;
+  box-shadow: 0 2px 4px rgba(51, 51, 51, 0.12);
+  margin-bottom: 2rem;
+  overflow: hidden;
+}
+
+.sort-header {
+  background: none;
+  border: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+  white-space: nowrap;
+
+  i {
+    font-size: 0.8rem;
+    opacity: 0.55;
+    transition: opacity 0.2s;
+  }
+
+  &:hover i,
+  &.active i {
+    opacity: 1;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #ade6ff;
+    outline-offset: 2px;
+  }
+}
+
+.table {
+  margin-bottom: 0;
+
+  thead {
+    background-color: #345ba6;
+    color: #ffffff;
+
+    th {
+      border: none;
+      padding: 0.85rem 0.75rem;
+      font-weight: 700;
+      font-size: 0.85rem;
+      letter-spacing: 0.02em;
+    }
+  }
+
+  tbody {
+    tr {
+      transition: background-color 0.2s;
+
+      &:hover {
+        background-color: #ade6ff !important;
+      }
+
+      td {
+        padding: 0.85rem 0.75rem;
+        vertical-align: middle;
+        color: #1d1d1d;
+        font-size: 0.9rem;
+      }
+    }
+  }
+}
+
+.badge {
+  padding: 0.35rem 0.65rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+// Entry count: filled when the student has written something, muted when not.
+.entry-badge {
+  background-color: #ff6a00;
+  color: #ffffff;
+  min-width: 2rem;
+
+  &.empty {
+    background-color: #e0e0e0;
+    color: #828282;
+  }
+}
+
+.btn-view {
+  background-color: #345ba6;
+  color: #ffffff;
+  border: none;
+  padding: 0.25rem 0.75rem;
+  transition: background-color 0.2s;
+
+  &:hover {
+    background-color: #469fea;
+    color: #ffffff;
+  }
+}
+
+.pagination-section {
+  margin-top: 1.5rem;
+
+  .pagination {
+    .page-link {
+      color: #469fea;
+      border-color: #bdbdbd;
+      font-size: 0.9rem;
+
+      &:hover {
+        background-color: #ade6ff;
+        border-color: #469fea;
+        color: #345ba6;
+      }
+    }
+
+    .page-item.active .page-link {
+      background-color: #345ba6;
+      border-color: #345ba6;
+      color: #ffffff;
+    }
+
+    .page-item.disabled .page-link {
+      color: #828282;
+      border-color: #bdbdbd;
+    }
+  }
+
+  .pagination-info {
+    font-size: 0.85rem;
+  }
+}

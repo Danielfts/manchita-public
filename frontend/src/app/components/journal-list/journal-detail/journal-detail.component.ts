@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
@@ -6,6 +6,15 @@ import mermaid from 'mermaid';
 import { AuthService } from '../../../services/auth.service';
 import { GameService } from '../../../services/game.service';
 import { JournalEntryValue } from '../../../domain/game-save.dto';
+
+/** The identifying fields the journal header is filled in from. */
+interface JournalStudent {
+  givenName: string;
+  lastName: string;
+  ldapUsername: string;
+  semester: number | string;
+  program: string;
+}
 
 interface ChapterJournalEntry {
   chapter: number;
@@ -36,6 +45,21 @@ export class JournalDetailComponent implements OnInit {
   profile = this.authService.profile;
   journalEntries: ChapterJournalEntry[] = [];
   mermaidSvgs: Record<string, SafeHtml> = {};
+
+  /**
+   * True when an admin is reading someone else's journal, which the route
+   * declares via `data.adminView`. It swaps the data source for the
+   * rank-checked admin endpoint and drops the "open the game" shortcut, since
+   * an admin cannot play another student's game.
+   */
+  adminView = false;
+  /** Where the back button goes; depends on how the page was reached. */
+  backLink = '/journal';
+  /** "Name (username)" of the journal's owner, shown only in admin view. */
+  ownerLabel = signal<string | undefined>(undefined);
+  gameLabel = signal<string | undefined>(undefined);
+  loading = signal(true);
+  loadError = signal<string | undefined>(undefined);
 
   private readonly FIELD_LABELS: Record<string, string> = {
     // Ch1
@@ -134,12 +158,18 @@ export class JournalDetailComponent implements OnInit {
   ngOnInit() {
     this.gameId = this.route.snapshot.params['gameId'] ?? '';
     this.storyId = this.route.snapshot.queryParams['storyId'] ?? '1';
-    this.populateFromProfile();
-    void this.loadJournalEntries();
+    this.adminView = this.route.snapshot.data['adminView'] === true;
+    this.backLink = this.adminView ? '/user-admin/journals' : '/journal';
+
+    if (this.adminView) {
+      void this.loadOtherUserJournal();
+    } else {
+      this.populateStudentFields(this.profile());
+      void this.loadOwnJournal();
+    }
   }
 
-  private populateFromProfile() {
-    const user = this.profile();
+  private populateStudentFields(user: JournalStudent | null | undefined) {
     if (!user) return;
 
     this.journalForm.patchValue({
@@ -149,16 +179,54 @@ export class JournalDetailComponent implements OnInit {
     });
   }
 
-  private async loadJournalEntries() {
-    const response = await this.gameService.requestGames();
-    const game = response.data.find((g) => g.id === this.gameId);
-    if (!game?.journal) return;
+  private async loadOwnJournal() {
+    try {
+      const response = await this.gameService.requestGames();
+      const game = response.data.find((g) => g.id === this.gameId);
+      this.gameLabel.set(game?.name ?? undefined);
+      await this.buildJournalEntries(game?.journal);
+    } catch (error) {
+      console.error('Error al cargar la bitácora:', error);
+      this.loadError.set('No se pudo cargar la bitácora.');
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  /**
+   * Loads a journal that belongs to somebody else, through the rank-checked
+   * admin endpoint. The student header is filled from the owner returned by
+   * the API rather than from the signed-in profile.
+   */
+  private async loadOtherUserJournal() {
+    try {
+      const detail = await this.gameService.getUserJournal(this.gameId);
+      this.populateStudentFields(detail.owner);
+      this.ownerLabel.set(
+        `${detail.owner.givenName} ${detail.owner.lastName} (${detail.owner.ldapUsername})`,
+      );
+      this.gameLabel.set(detail.gameName ?? undefined);
+      await this.buildJournalEntries(detail.journal);
+    } catch (error) {
+      console.error('Error al cargar la bitácora:', error);
+      this.loadError.set(
+        'No se pudo cargar esta bitácora. Puede que ya no exista o que no tengas permiso para verla.',
+      );
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  private async buildJournalEntries(
+    journal: Record<string, Record<string, JournalEntryValue>> | undefined,
+  ) {
+    if (!journal) return;
 
     const storyIdInt = parseInt(this.storyId);
     const storyTitles =
       this.CHAPTER_TITLES[storyIdInt] ?? this.CHAPTER_TITLES[1];
 
-    this.journalEntries = Object.entries(game.journal)
+    this.journalEntries = Object.entries(journal)
       .map(([chapterIndex, data]) => {
         const idx = Number(chapterIndex);
         return {

@@ -5,6 +5,12 @@ import MedalDto from './medal.dto';
 import ChatChunkDto from './chat-chunk.dto';
 import RankingEntryDto from './ranking-entry.dto';
 import { PaginatedResult } from './paginated-result.dto';
+import {
+  FindJournalsQuery,
+  JournalSortField,
+  UserJournalDetailDto,
+  UserJournalSummaryDto,
+} from './user-journal.dto';
 
 export {
   ChatSessionDTO,
@@ -14,4 +20,8 @@ export {
   ChatChunkDto,
   RankingEntryDto,
   PaginatedResult,
+  FindJournalsQuery,
+  JournalSortField,
+  UserJournalDetailDto,
+  UserJournalSummaryDto,
 };

@@ -7,7 +7,7 @@ import { CreateGameDto } from './dto/create-game.dto';
 import { UpdateGameDto } from './dto/update-game.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Game } from './entities/game.entity';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { GameChat } from './entities/game-chat.entity';
 import { ChapterCompleteEvent, LlmService } from 'src/llm/llm.service';
 import { Chapter } from 'src/chapter/entities/chapter.entity';
@@ -17,7 +17,16 @@ import { ReactionType } from 'src/chats/dto/reaction.dto';
 import { GameChapterCompletions } from './entities/game-chapter-completions';
 import { UsersMedals } from 'src/medal/entities/users-medals.entity';
 import { Medal } from 'src/medal/entities/medal.entity';
-import { User } from 'src/user/entities/user.entity';
+import { User, UserRole } from 'src/user/entities/user.entity';
+import { buildPaginatedResult, PaginatedResult } from 'src/shared';
+import {
+  FindJournalsQueryDto,
+  JOURNAL_SORT_EXPRESSIONS,
+} from './dto/find-journals-query.dto';
+import {
+  JournalDetailDto,
+  JournalSummaryDto,
+} from './dto/journal-overview.dto';
 
 /**
  * GameService
@@ -159,6 +168,194 @@ export class GameService {
   }
 
   /**
+   * Roles whose journals `actorRole` is allowed to read.
+   *
+   * The rule is strictly-lower rank: ROOT sees ADMIN and USER, ADMIN sees only
+   * USER, and nobody sees their own rank (an admin reading another admin's
+   * journal is peer surveillance, not supervision — root can do it instead).
+   */
+  private visibleJournalRoles(actorRole: UserRole): UserRole[] {
+    switch (actorRole) {
+      case UserRole.ROOT:
+        return [UserRole.ADMIN, UserRole.USER];
+      case UserRole.ADMIN:
+        return [UserRole.USER];
+      default:
+        return [];
+    }
+  }
+
+  /**
+   * Resolves the acting user's role from the database.
+   *
+   * Read from the database rather than the JWT on purpose: the token carries a
+   * snapshot of the role that stays stale until it expires, so a demoted admin
+   * would keep reading student journals for the life of their token.
+   *
+   * @param actorId - The ID of the user performing the request
+   * @returns The roles whose journals the actor may read
+   * @throws ForbiddenException - If the actor may not read anyone's journal
+   */
+  private async resolveVisibleJournalRoles(
+    actorId: string,
+  ): Promise<UserRole[]> {
+    const actor = await this.userRepository.findOne({
+      where: { id: actorId },
+      select: { id: true, role: true },
+    });
+    const roles = actor ? this.visibleJournalRoles(actor.role) : [];
+    if (roles.length === 0) {
+      throw new ForbiddenException(
+        'You are not allowed to read other users’ journals',
+      );
+    }
+    return roles;
+  }
+
+  /**
+   * Counts the chapter entries stored in a game's `journal` JSONB column.
+   *
+   * Guarded by `jsonb_typeof` because `jsonb_object_keys` raises on a non-object
+   * value; the column defaults to `{}` but nothing at the database level forces
+   * it to stay an object.
+   */
+  private static readonly ENTRY_COUNT_SQL = `CASE WHEN jsonb_typeof(game.journal) = 'object' THEN (SELECT COUNT(*)::int FROM jsonb_object_keys(game.journal)) ELSE 0 END`;
+
+  private static readonly COMPLETED_COUNT_SQL = `(SELECT COUNT(*)::int FROM game_chapter_completions gcc WHERE gcc.game_id = game.id AND gcc.deleted_at IS NULL)`;
+
+  /**
+   * Lists the journals of every user the actor outranks, one row per game.
+   *
+   * Sorting happens in SQL over an allow-listed set of columns (including the
+   * two computed counts) so that paging stays consistent; `id` is the
+   * tie-breaker so page boundaries are deterministic. Omitting `limit` returns
+   * every row, matching how the user admin table loads.
+   *
+   * @param query - Pagination, sorting and filtering parameters
+   * @param actorId - The ID of the user performing the request
+   * @returns One page of journal summaries
+   * @throws ForbiddenException - If the actor outranks nobody
+   */
+  async findJournalsForActor(
+    query: FindJournalsQueryDto,
+    actorId: string,
+  ): Promise<PaginatedResult<JournalSummaryDto>> {
+    const { page, limit, sortBy, sortOrder, onlyWithEntries, userId } = query;
+    const visibleRoles = await this.resolveVisibleJournalRoles(actorId);
+
+    const base = this.gameRepository
+      .createQueryBuilder('game')
+      .innerJoin('game.user', 'owner')
+      .where('owner.role IN (:...visibleRoles)', { visibleRoles });
+
+    if (userId) {
+      base.andWhere('owner.id = :userId', { userId });
+    }
+    if (onlyWithEntries) {
+      base.andWhere(`${GameService.ENTRY_COUNT_SQL} > 0`);
+    }
+
+    const total = await base.clone().getCount();
+
+    const rows = await base
+      .select([
+        'game.id AS game_id',
+        'game.name AS game_name',
+        'game.points AS points',
+        'game.unlocked_story2_at AS unlocked_story2_at',
+        'game.created_at AS created_at',
+        'game.updated_at AS updated_at',
+        'owner.id AS user_id',
+        'owner.ldap_username AS ldap_username',
+        'owner.given_name AS given_name',
+        'owner.last_name AS last_name',
+        'owner.email AS email',
+        'owner.program AS program',
+        'owner.semester AS semester',
+        'owner.role AS role',
+      ])
+      .addSelect(GameService.ENTRY_COUNT_SQL, 'entry_count')
+      .addSelect(GameService.COMPLETED_COUNT_SQL, 'completed_chapter_count')
+      .orderBy(JOURNAL_SORT_EXPRESSIONS[sortBy], sortOrder)
+      .addOrderBy('game.id', 'ASC')
+      .limit(limit)
+      .offset(limit ? (page - 1) * limit : undefined)
+      .getRawMany<Record<string, unknown>>();
+
+    const items = rows.map(
+      (row): JournalSummaryDto => ({
+        gameId: row.game_id as string,
+        gameName: row.game_name as string | null,
+        points: Number(row.points),
+        entryCount: Number(row.entry_count),
+        completedChapterCount: Number(row.completed_chapter_count),
+        unlockedStory2At: row.unlocked_story2_at as Date | null,
+        createdAt: row.created_at as Date,
+        updatedAt: row.updated_at as Date,
+        userId: row.user_id as string,
+        ldapUsername: row.ldap_username as string,
+        givenName: row.given_name as string,
+        lastName: row.last_name as string,
+        email: row.email as string,
+        program: row.program as string,
+        semester: Number(row.semester),
+        role: row.role as UserRole,
+      }),
+    );
+
+    return buildPaginatedResult(items, total, page, limit);
+  }
+
+  /**
+   * Reads one journal belonging to a user the actor outranks.
+   *
+   * The rank check is part of the lookup rather than a follow-up assertion, so
+   * a journal the actor may not read is indistinguishable from one that does
+   * not exist — the global `NotFoundFilter` turns the miss into a 404.
+   *
+   * @param gameId - ID of the game whose journal is requested
+   * @param actorId - The ID of the user performing the request
+   * @returns The journal plus its owner's identifying fields
+   * @throws ForbiddenException - If the actor outranks nobody
+   * @throws EntityNotFoundError - If no such game belongs to a visible user
+   */
+  async findJournalForActor(
+    gameId: string,
+    actorId: string,
+  ): Promise<JournalDetailDto> {
+    const visibleRoles = await this.resolveVisibleJournalRoles(actorId);
+
+    const game = await this.gameRepository.findOneOrFail({
+      where: { id: gameId, user: { role: In(visibleRoles) } },
+      relations: { user: true, completedChapters: true },
+    });
+
+    const journal = game.journal ?? {};
+
+    return {
+      gameId: game.id,
+      gameName: game.name,
+      points: game.points,
+      entryCount: Object.keys(journal).length,
+      completedChapterCount: game.completedChapters?.length ?? 0,
+      unlockedStory2At: game.unlockedStory2At,
+      createdAt: game.createdAt,
+      updatedAt: game.updatedAt,
+      journal,
+      owner: {
+        id: game.user.id,
+        ldapUsername: game.user.ldapUsername,
+        givenName: game.user.givenName,
+        lastName: game.user.lastName,
+        email: game.user.email,
+        program: game.user.program,
+        semester: game.user.semester,
+        role: game.user.role,
+      },
+    };
+  }
+
+  /**
    * Retrieve a single game by ID
    *
    * @param {number} id - ID of the game
@@ -294,7 +491,7 @@ export class GameService {
           'reaction' in value &&
           'name' in value
         ) {
-          buffer.push(value as Interaction);
+          buffer.push(value);
         }
       }),
       finalize(() => void this.pushInteractions(gameChatId, buffer)),
@@ -372,7 +569,7 @@ export class GameService {
     if (carryOverData) {
       await this.savePersistentStateEntry(gameId, carryOverData);
     }
-    
+
     // Unlock Story 2 when Story 1 Chapter 10 is completed
     if (chapterIndex === 10) {
       await this.unlockStory2(gameId);
@@ -503,7 +700,9 @@ export class GameService {
     amount: number,
     reason: string,
   ): Promise<boolean> {
-    const game = await this.gameRepository.findOneOrFail({ where: { id: gameId } });
+    const game = await this.gameRepository.findOneOrFail({
+      where: { id: gameId },
+    });
 
     // Check balance
     if (game.points < amount) {

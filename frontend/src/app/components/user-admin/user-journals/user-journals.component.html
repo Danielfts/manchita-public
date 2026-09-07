@@ -1,0 +1,249 @@
+<div class="journals-container">
+  <div class="header-section">
+    <div class="d-flex align-items-center gap-3">
+      <button
+        type="button"
+        class="btn btn-back"
+        routerLink="/user-admin"
+        title="Volver a usuarios"
+      >
+        <i class="bi bi-arrow-left"></i>
+      </button>
+      <h2 class="page-title mb-0">
+        <i class="bi bi-journal-bookmark-fill"></i> Bitácoras de Estudiantes
+      </h2>
+    </div>
+    <div class="header-actions">
+      <div class="form-check form-switch filter-switch">
+        <input
+          id="onlyWithEntries"
+          class="form-check-input"
+          type="checkbox"
+          role="switch"
+          [checked]="onlyWithEntries()"
+          (change)="toggleOnlyWithEntries($any($event.target).checked)"
+        />
+        <label class="form-check-label" for="onlyWithEntries">
+          Solo con bitácoras
+        </label>
+      </div>
+    </div>
+  </div>
+
+  @if (userIdFilter()) {
+    <div class="alert alert-info d-flex align-items-center gap-2 mb-3">
+      <i class="bi bi-funnel-fill"></i>
+      @if (filteredUserLabel()) {
+        <span>Mostrando solo las bitácoras de {{ filteredUserLabel() }}.</span>
+      } @else {
+        <span>Mostrando solo las bitácoras del usuario seleccionado.</span>
+      }
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-primary ms-auto"
+        (click)="clearUserFilter()"
+      >
+        Ver todas
+      </button>
+    </div>
+  }
+
+  @if (loadError()) {
+    <div class="alert alert-danger mb-3" role="alert">{{ loadError() }}</div>
+  }
+
+  <div class="search-section">
+    <div class="input-group search-input-group">
+      <span class="input-group-text"><i class="bi bi-search"></i></span>
+      <input
+        type="search"
+        class="form-control"
+        placeholder="Buscar por usuario, nombre, apellido, email, programa o partida..."
+        aria-label="Buscar bitácoras"
+        [value]="searchTerm()"
+        (input)="onSearchInput($any($event.target).value)"
+      />
+      @if (searchTerm()) {
+        <button
+          type="button"
+          class="btn btn-outline-secondary"
+          title="Limpiar búsqueda"
+          (click)="clearSearch()"
+        >
+          <i class="bi bi-x-lg"></i>
+        </button>
+      }
+    </div>
+    <small class="text-muted search-results-count">
+      {{ totalJournals() }} bitácora(s)
+    </small>
+  </div>
+
+  <div class="table-container">
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead>
+          <tr>
+            @for (column of sortableColumns; track column.field) {
+              <th scope="col" [class.text-center]="column.align === 'center'">
+                <button
+                  type="button"
+                  class="sort-header"
+                  [class.active]="sortBy() === column.field"
+                  [attr.aria-sort]="
+                    sortBy() === column.field
+                      ? sortOrder() === 'ASC'
+                        ? 'ascending'
+                        : 'descending'
+                      : 'none'
+                  "
+                  (click)="sortByField(column.field)"
+                >
+                  {{ column.label }}
+                  <i class="bi" [ngClass]="sortIcon(column.field)"></i>
+                </button>
+              </th>
+            }
+            <th scope="col" class="text-center">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (loading()) {
+            <tr>
+              <td [attr.colspan]="sortableColumns.length + 1" class="text-center text-muted py-4">
+                <i class="bi bi-hourglass-split me-2"></i>Cargando bitácoras…
+              </td>
+            </tr>
+          } @else {
+            @for (journal of paginatedJournals(); track journal.gameId) {
+              <tr>
+                <td>{{ journal.ldapUsername }}</td>
+                <td>{{ journal.givenName }}</td>
+                <td>{{ journal.lastName }}</td>
+                <td>{{ journal.program }}</td>
+                <td class="text-center">{{ journal.semester }}</td>
+                <td class="text-center">
+                  <span class="badge" [ngClass]="getRoleBadgeClass(journal.role)">
+                    {{ journal.role }}
+                  </span>
+                </td>
+                <td>{{ journal.gameName || "Partida sin nombre" }}</td>
+                <td class="text-center">
+                  <span
+                    class="badge entry-badge"
+                    [class.empty]="journal.entryCount === 0"
+                  >
+                    {{ journal.entryCount }}
+                  </span>
+                </td>
+                <td class="text-center">{{ journal.completedChapterCount }}</td>
+                <td class="text-center">{{ journal.points }}</td>
+                <td class="text-nowrap">
+                  {{ journal.createdAt | date: "dd/MM/yy HH:mm" }}
+                </td>
+                <td class="text-nowrap">
+                  {{ journal.updatedAt | date: "dd/MM/yy HH:mm" }}
+                </td>
+                <td class="text-center">
+                  <a
+                    class="btn btn-sm btn-view"
+                    [routerLink]="['/user-admin/journals', journal.gameId]"
+                    title="Ver bitácora"
+                  >
+                    <i class="bi bi-journal-text"></i>
+                  </a>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td
+                  [attr.colspan]="sortableColumns.length + 1"
+                  class="text-center text-muted py-4"
+                >
+                  No hay bitácoras para mostrar.
+                  @if (onlyWithEntries()) {
+                    Desactiva "Solo con bitácoras" para ver también las partidas
+                    sin registros.
+                  }
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="pagination-section">
+    <nav aria-label="Paginación de bitácoras">
+      <ul class="pagination justify-content-center">
+        <li class="page-item" [class.disabled]="isFirstPage()">
+          <a
+            class="page-link"
+            href="javascript:void(0)"
+            title="Primera página"
+            aria-label="Primera página"
+            (click)="firstPage()"
+            [attr.tabindex]="isFirstPage() ? -1 : null"
+            [attr.aria-disabled]="isFirstPage()"
+          >
+            <i class="bi bi-chevron-double-left"></i>
+          </a>
+        </li>
+        <li class="page-item" [class.disabled]="isFirstPage()">
+          <a
+            class="page-link"
+            href="javascript:void(0)"
+            (click)="previousPage()"
+            [attr.tabindex]="isFirstPage() ? -1 : null"
+            [attr.aria-disabled]="isFirstPage()"
+          >
+            <i class="bi bi-chevron-left"></i> Anterior
+          </a>
+        </li>
+        @for (pageNum of pageNumbers(); track pageNum) {
+          <li class="page-item" [class.active]="safePageNumber() === pageNum">
+            <a
+              class="page-link"
+              href="javascript:void(0)"
+              [attr.aria-current]="safePageNumber() === pageNum ? 'page' : null"
+              (click)="goToPage(pageNum)"
+            >
+              {{ pageNum }}
+            </a>
+          </li>
+        }
+        <li class="page-item" [class.disabled]="isLastPage()">
+          <a
+            class="page-link"
+            href="javascript:void(0)"
+            (click)="nextPage()"
+            [attr.tabindex]="isLastPage() ? -1 : null"
+            [attr.aria-disabled]="isLastPage()"
+          >
+            Siguiente <i class="bi bi-chevron-right"></i>
+          </a>
+        </li>
+        <li class="page-item" [class.disabled]="isLastPage()">
+          <a
+            class="page-link"
+            href="javascript:void(0)"
+            title="Última página"
+            aria-label="Última página"
+            (click)="lastPage()"
+            [attr.tabindex]="isLastPage() ? -1 : null"
+            [attr.aria-disabled]="isLastPage()"
+          >
+            <i class="bi bi-chevron-double-right"></i>
+          </a>
+        </li>
+      </ul>
+    </nav>
+    @if (totalJournals() > 0) {
+      <p class="pagination-info text-center text-muted mb-0">
+        Mostrando {{ displayRange().start }}–{{ displayRange().end }} de
+        {{ totalJournals() }}
+      </p>
+    }
+  </div>
+</div>

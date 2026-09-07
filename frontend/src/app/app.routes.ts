@@ -13,6 +13,7 @@ import { GameComponent } from './components/game/game.component';
 import { QnaComponent } from './components/qna/qna.component';
 import { UserAdminComponent } from './components/user-admin/user-admin.component';
 import { JournalListComponent } from './components/journal-list/journal-list.component';
+import { UserJournalsComponent } from './components/user-admin/user-journals/user-journals.component';
 import { JournalDetailComponent } from './components/journal-list/journal-detail/journal-detail.component';
 import { ActivityLogComponent } from './components/activity-log/activity-log.component';
 
@@ -33,6 +34,19 @@ export const routes: Routes = [
       {
         path: 'user-admin',
         component: UserAdminComponent,
+        canActivate: [roleGuard([UserRole.ROOT, UserRole.ADMIN])],
+      },
+      // Cross-user journal browser. Declared after 'user-admin' but matched
+      // ahead of it by segment count; the backend re-checks the rank rules.
+      {
+        path: 'user-admin/journals',
+        component: UserJournalsComponent,
+        canActivate: [roleGuard([UserRole.ROOT, UserRole.ADMIN])],
+      },
+      {
+        path: 'user-admin/journals/:gameId',
+        component: JournalDetailComponent,
+        data: { adminView: true },
         canActivate: [roleGuard([UserRole.ROOT, UserRole.ADMIN])],
       },
       { path: 'profile', component: ProfileComponent },

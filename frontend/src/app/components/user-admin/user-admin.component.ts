@@ -89,6 +89,18 @@ export class UserAdminComponent implements OnInit {
     return this.canManage(user);
   }
 
+  /**
+   * Whether the signed-in account outranks `user` and may therefore read their
+   * journals. Mirrors the strictly-lower-rank rule the backend enforces, so the
+   * shortcut is not offered where it would only return an empty list.
+   */
+  canViewJournals(user: UserDto): boolean {
+    const role = this.currentUserRole();
+    if (role === UserRole.ROOT) return user.role !== UserRole.ROOT;
+    if (role === UserRole.ADMIN) return user.role === UserRole.USER;
+    return false;
+  }
+
   /** Nobody may delete themselves, and the ROOT account is never deletable. */
   canDeleteUser(user: UserDto): boolean {
     if (!this.isAdminOrRoot()) return false;

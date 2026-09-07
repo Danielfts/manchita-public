@@ -318,3 +318,36 @@
   font-weight: 600;
   font-family: "Poppins", sans-serif;
 }
+
+.btn-journals {
+  background-color: #ffffff;
+  color: #469fea;
+  border: 2px solid #469fea;
+  font-weight: 600;
+  font-family: "Poppins", sans-serif;
+  display: inline-flex;
+  align-items: center;
+
+  &:hover {
+    background-color: #469fea;
+    color: #ffffff;
+  }
+
+  i {
+    margin-right: 0.5rem;
+  }
+}
+
+.btn-journal {
+  background-color: #345ba6;
+  color: #ffffff;
+  border: none;
+  padding: 0.25rem 0.75rem;
+  transition: background-color 0.2s;
+  font-family: "Poppins", sans-serif;
+
+  &:hover {
+    background-color: #469fea;
+    color: #ffffff;
+  }
+}

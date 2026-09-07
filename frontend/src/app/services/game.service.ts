@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import {
   BehaviorSubject,
@@ -8,7 +8,13 @@ import {
 } from 'rxjs';
 import Chapter from '../domain/chapter.dto';
 import { environment } from '../../environments/environment';
-import { ApiResponse } from '../domain';
+import {
+  ApiResponse,
+  FindJournalsQuery,
+  PaginatedResult,
+  UserJournalDetailDto,
+  UserJournalSummaryDto,
+} from '../domain';
 import GameSaveDTO, { GameChatDto } from '../domain/game-save.dto';
 
 @Injectable({
@@ -154,6 +160,46 @@ export class GameService {
 
   public async completeAllChapters(gameId: string) {
     return await this.requestCompleteAllChapters(gameId);
+  }
+
+  // Journals of other users (ROOT/ADMIN only)
+
+  /**
+   * Lists the journals of every user the signed-in account outranks.
+   *
+   * `limit` is deliberately left unset by the journal browser, so the backend
+   * returns every visible row and the table searches and pages client-side —
+   * the same trade-off the user admin table makes. Sorting stays server-side,
+   * which is what makes the computed columns (entry and chapter counts)
+   * sortable at all.
+   */
+  public async getUserJournals(
+    query: FindJournalsQuery = {},
+  ): Promise<PaginatedResult<UserJournalSummaryDto>> {
+    const url = `${this.baseUrl}/games/journals`;
+    let params = new HttpParams();
+    if (query.sortBy) params = params.set('sortBy', query.sortBy);
+    if (query.sortOrder) params = params.set('sortOrder', query.sortOrder);
+    if (query.page) params = params.set('page', query.page);
+    if (query.limit) params = params.set('limit', query.limit);
+    if (query.onlyWithEntries) params = params.set('onlyWithEntries', true);
+    if (query.userId) params = params.set('userId', query.userId);
+
+    const response = await firstValueFrom(
+      this.http.get<ApiResponse<PaginatedResult<UserJournalSummaryDto>>>(url, {
+        params,
+      }),
+    );
+    return response.data;
+  }
+
+  /** Reads one journal belonging to a user the signed-in account outranks. */
+  public async getUserJournal(gameId: string) {
+    const url = `${this.baseUrl}/games/journals/${gameId}`;
+    const response = await firstValueFrom(
+      this.http.get<ApiResponse<UserJournalDetailDto>>(url),
+    );
+    return response.data;
   }
 
   // Chapter Graph
