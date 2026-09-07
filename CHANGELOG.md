@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.1.4](https://github.com/Danielfts/manchita/compare/v0.1.3...v0.1.4) (2026-09-07)
+
+### Bug Fixes
+
+* **journal-detail:** render legacy and malformed concept maps ([50848fc](https://github.com/Danielfts/manchita/commit/50848fc2c3159ac35873885a776caad743d647dc))
 ## [0.1.3](https://github.com/Danielfts/manchita/compare/v0.1.2...v0.1.3) (2026-09-07)
 
 ### Features
