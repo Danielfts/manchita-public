@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.1.5](https://github.com/Danielfts/manchita/compare/v0.1.4...v0.1.5) (2026-09-14)
+
+### Features
+
+* **admin:** browse AI conversations and export journals and conversations to Excel ([381b4c3](https://github.com/Danielfts/manchita/commit/381b4c31a71671d70f06813d83a8321c5a658ff7))
 ## [0.1.4](https://github.com/Danielfts/manchita/compare/v0.1.3...v0.1.4) (2026-09-07)
 
 ### Bug Fixes
