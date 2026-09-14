@@ -27,6 +27,20 @@
           Solo con bitácoras
         </label>
       </div>
+      <button
+        type="button"
+        class="btn btn-download"
+        [disabled]="isBulkDownloading()"
+        (click)="downloadAll()"
+        title="Descarga un archivo de Excel con todas las bitácoras que tienen entradas"
+      >
+        @if (isBulkDownloading()) {
+          <span class="spinner-border spinner-border-sm"></span> Generando…
+        } @else {
+          <i class="bi bi-file-earmark-excel"></i>
+          {{ userIdFilter() ? "Descargar las de este usuario" : "Descargar todas" }}
+        }
+      </button>
     </div>
   </div>
 
@@ -144,14 +158,36 @@
                 <td class="text-nowrap">
                   {{ journal.updatedAt | date: "dd/MM/yy HH:mm" }}
                 </td>
-                <td class="text-center">
+                <td class="text-center text-nowrap">
                   <a
-                    class="btn btn-sm btn-view"
+                    class="btn btn-sm btn-view me-1"
                     [routerLink]="['/user-admin/journals', journal.gameId]"
                     title="Ver bitácora"
                   >
                     <i class="bi bi-journal-text"></i>
                   </a>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-row-download"
+                    [disabled]="
+                      journal.entryCount === 0 ||
+                      reportService.isPending(reportKey.journal(journal.gameId))
+                    "
+                    (click)="reportService.downloadJournal(journal.gameId)"
+                    [title]="
+                      journal.entryCount === 0
+                        ? 'Esta bitácora aún no tiene entradas'
+                        : 'Descargar bitácora en Excel'
+                    "
+                  >
+                    @if (
+                      reportService.isPending(reportKey.journal(journal.gameId))
+                    ) {
+                      <span class="spinner-border spinner-border-sm"></span>
+                    } @else {
+                      <i class="bi bi-file-earmark-excel"></i>
+                    }
+                  </button>
                 </td>
               </tr>
             } @empty {

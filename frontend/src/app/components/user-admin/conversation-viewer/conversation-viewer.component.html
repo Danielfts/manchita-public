@@ -1,0 +1,344 @@
+<div class="viewer">
+  <!-- Sidebar: mirrors the student's own chat/game sidebar -->
+  <aside class="viewer-sidebar text-white">
+    <div class="sidebar-header">
+      <a
+        class="btn btn-sidebar-icon"
+        [routerLink]="['/user-admin/conversations']"
+        [queryParams]="backQueryParams()"
+        title="Volver a las conversaciones"
+      >
+        <i class="bi bi-arrow-left"></i>
+      </a>
+      <div class="mode-label">
+        @if (kind === "qna") {
+          <img src="assets/manchita-buttons/responde.png" alt="" />
+          <span>Manchita Responde</span>
+        } @else {
+          <img src="assets/manchita-buttons/guia.png" alt="" />
+          <span>Juego</span>
+        }
+      </div>
+    </div>
+
+    @if (owner(); as owner) {
+      <div class="owner-card">
+        <p class="owner-caption"><i class="bi bi-eye-fill"></i> Consultando a</p>
+        <p class="owner-name">{{ owner.givenName }} {{ owner.lastName }}</p>
+        <p class="owner-meta">{{ owner.ldapUsername }}</p>
+        <p class="owner-meta">
+          {{ owner.program }} · Semestre {{ owner.semester }}
+        </p>
+      </div>
+      <a
+        class="btn btn-sidebar-switch"
+        [routerLink]="['/user-admin/conversations']"
+        [queryParams]="{
+          tab: kind === 'qna' ? 'game' : 'qna',
+          userId: owner.id,
+        }"
+      >
+        @if (kind === "qna") {
+          <i class="bi bi-controller"></i> Ver sus juegos
+        } @else {
+          <i class="bi bi-chat-dots"></i> Ver sus chats de preguntas
+        }
+      </a>
+    }
+
+    <hr />
+    <p class="list-caption">{{ kind === "qna" ? "Chats" : "Juegos" }}</p>
+    <ul class="nav nav-pills flex-column sidebar-list">
+      @if (kind === "qna") {
+        @for (item of chatSummaries(); track item.chatId) {
+          <li class="nav-item">
+            <a
+              class="nav-link text-white"
+              routerLinkActive="active"
+              [routerLink]="['/user-admin/conversations/chats', item.chatId]"
+            >
+              <span class="item-title">
+                {{
+                  item.chatName ||
+                    "Nuevo Chat - " + (item.createdAt | date: "MMM d" : undefined : "es-ES")
+                }}
+              </span>
+              <span
+                class="item-count"
+                [class.empty]="item.messageCount === 0"
+                title="Mensajes"
+                >{{ item.messageCount }}</span
+              >
+            </a>
+          </li>
+        } @empty {
+          <li class="list-empty">Sin chats</li>
+        }
+      } @else {
+        @for (item of gameSummaries(); track item.gameId) {
+          <li class="nav-item">
+            <a
+              class="nav-link text-white"
+              routerLinkActive="active"
+              [routerLink]="['/user-admin/conversations/games', item.gameId]"
+            >
+              <span class="item-title">
+                {{
+                  item.gameName ||
+                    "Juego - " + (item.createdAt | date: "MMM d" : undefined : "es-ES")
+                }}
+              </span>
+              <span
+                class="item-count"
+                [class.empty]="item.messageCount === 0"
+                title="Mensajes"
+                >{{ item.messageCount }}</span
+              >
+            </a>
+          </li>
+        } @empty {
+          <li class="list-empty">Sin juegos</li>
+        }
+      }
+    </ul>
+
+    @if (owner(); as owner) {
+      <button
+        type="button"
+        class="btn btn-sidebar-download"
+        [disabled]="reportService.isPending(reportKey.conversations(owner.id))"
+        (click)="reportService.downloadConversations(owner.id)"
+        title="Descarga en Excel todas las conversaciones con mensajes de este estudiante: chats de preguntas y juego"
+      >
+        @if (reportService.isPending(reportKey.conversations(owner.id))) {
+          <span class="spinner-border spinner-border-sm"></span> Generando…
+        } @else {
+          <i class="bi bi-file-earmark-excel"></i> Descargar todo del estudiante
+        }
+      </button>
+    }
+  </aside>
+
+  <!-- Content -->
+  <section class="viewer-content">
+    @if (loading() && !chat() && !game()) {
+      <div class="state">
+        <div class="spinner-border text-primary" role="status"></div>
+        <p>Cargando conversación…</p>
+      </div>
+    } @else if (loadError() && !chat() && !game()) {
+      <div class="state">
+        <div class="alert alert-danger" role="alert">{{ loadError() }}</div>
+      </div>
+    } @else if (kind === "qna") {
+      @if (chat(); as chat) {
+        <header class="qna-header">
+          <div class="qna-title">
+            <h1>{{ chat.chatName || "Conversación sin título" }}</h1>
+            <p>
+              {{ chat.messageCount }} mensaje(s) · iniciada
+              {{ chat.createdAt | date: "dd/MM/yy HH:mm" }} · última actividad
+              {{ chat.updatedAt | date: "dd/MM/yy HH:mm" }}
+            </p>
+          </div>
+          <span class="read-only-badge"
+            ><i class="bi bi-eye"></i> Solo lectura</span
+          >
+          <button
+            type="button"
+            class="btn btn-download"
+            [disabled]="reportService.isPending(reportKey.chat(chat.chatId))"
+            (click)="reportService.downloadChat(chat.chatId)"
+          >
+            @if (reportService.isPending(reportKey.chat(chat.chatId))) {
+              <span class="spinner-border spinner-border-sm"></span> Generando…
+            } @else {
+              <i class="bi bi-file-earmark-excel"></i> Descargar Excel
+            }
+          </button>
+        </header>
+        <div class="thread-area" [class.dimmed]="loading()">
+          <app-conversation-thread
+            [thread]="chat.thread"
+            mode="chat"
+            [showFeedback]="true"
+          ></app-conversation-thread>
+        </div>
+      }
+    } @else {
+      @if (game(); as game) {
+        @if (selection(); as selection) {
+          <div class="story-bar">
+            <nav class="story-tabs" aria-label="Historias">
+              @for (item of stories; track item.story) {
+                <button
+                  type="button"
+                  class="story-tab"
+                  [class.active]="selection.story === item.story"
+                  [disabled]="!isStoryAvailable(item.story)"
+                  [title]="
+                    isStoryAvailable(item.story)
+                      ? ''
+                      : 'El estudiante aún no ha desbloqueado esta historia'
+                  "
+                  (click)="selectStory(item.story)"
+                >
+                  <img [src]="item.image" alt="" />
+                  {{ item.name }}
+                  @if (!isStoryAvailable(item.story)) {
+                    <i class="bi bi-lock-fill"></i>
+                  }
+                </button>
+              }
+            </nav>
+            <div class="game-meta">
+              <strong>{{ game.gameName || "Partida sin nombre" }}</strong>
+              <span
+                ><i class="bi bi-star-fill"></i> {{ game.points }} Mofids</span
+              >
+              <span
+                >{{ game.completedChapterIds.length }} capítulo(s)
+                completado(s)</span
+              >
+              <span class="read-only-badge"
+                ><i class="bi bi-eye"></i> Solo lectura</span
+              >
+            </div>
+            <button
+              type="button"
+              class="btn btn-download"
+              [disabled]="reportService.isPending(reportKey.game(game.gameId))"
+              (click)="reportService.downloadGame(game.gameId)"
+              title="Descarga en Excel todos los intentos con mensajes de esta partida"
+            >
+              @if (reportService.isPending(reportKey.game(game.gameId))) {
+                <span class="spinner-border spinner-border-sm"></span>
+                Generando…
+              } @else {
+                <i class="bi bi-file-earmark-excel"></i> Descargar partida
+              }
+            </button>
+          </div>
+
+          <!-- Re-created per story so the stepper never keeps a stale index. -->
+          @for (story of [selection.story]; track story) {
+            <mat-stepper
+              labelPosition="bottom"
+              [linear]="false"
+              [selectedIndex]="selectedStepIndex()"
+              (selectionChange)="onStepChange($event.selectedIndex)"
+            >
+              @for (chapter of storyChapters(); track chapter.id) {
+                <mat-step
+                  [label]="chapter.shortTitle | titlecase"
+                  [completed]="isChapterCompleted(chapter)"
+                ></mat-step>
+              }
+              <ng-template matStepperIcon="edit">
+                <mat-icon>location_on</mat-icon>
+              </ng-template>
+            </mat-stepper>
+          }
+
+          @if (selection.chapter; as chapter) {
+            <div class="chapter-header">
+              <div class="chapter-title">
+                <h1>
+                  Capítulo {{ chapter.index }}: {{ chapter.title | titlecase }}
+                </h1>
+                @if (chapter.subtitle) {
+                  <h2>- {{ chapter.subtitle | titlecase }}</h2>
+                }
+                @if (isChapterCompleted(chapter)) {
+                  <span class="completed-badge"
+                    ><i class="bi bi-check-circle-fill"></i> Completado</span
+                  >
+                }
+              </div>
+              <div class="chapter-actions">
+                @if (selection.attempts.length > 0) {
+                  <div ngbDropdown placement="bottom-end">
+                    <button
+                      type="button"
+                      ngbDropdownToggle
+                      class="btn btn-secondary"
+                    >
+                      Intento {{ selection.attempt?.number }} de
+                      {{ selection.attempts.length }}
+                    </button>
+                    <div ngbDropdownMenu>
+                      @for (attempt of selection.attempts; track attempt.id) {
+                        <button
+                          type="button"
+                          ngbDropdownItem
+                          [class.active]="attempt.id === selection.attempt?.id"
+                          (click)="selectAttempt(attempt.id)"
+                        >
+                          Intento {{ attempt.number }} ·
+                          {{ attempt.messageCount }} mensaje(s)
+                        </button>
+                      }
+                    </div>
+                  </div>
+                }
+                @if (selection.attempt; as attempt) {
+                  <button
+                    type="button"
+                    class="btn btn-light"
+                    [disabled]="
+                      reportService.isPending(reportKey.gameChat(attempt.id))
+                    "
+                    (click)="
+                      reportService.downloadGameChat(game.gameId, attempt.id)
+                    "
+                    title="Descarga en Excel la conversación de este intento"
+                  >
+                    @if (reportService.isPending(reportKey.gameChat(attempt.id))) {
+                      <span class="spinner-border spinner-border-sm"></span>
+                    } @else {
+                      <i class="bi bi-file-earmark-excel"></i>
+                    }
+                    Descargar intento
+                  </button>
+                }
+              </div>
+            </div>
+
+            <div class="chapter-body">
+              <div class="chapter-banner">
+                <img
+                  [src]="
+                    'assets/landscapes/' + (chapter.image || 'landscape01.png')
+                  "
+                  alt="Paisaje del capítulo"
+                />
+              </div>
+              <div class="thread-area" [class.dimmed]="threadLoading()">
+                @if (loadError()) {
+                  <div class="alert alert-danger m-3" role="alert">
+                    {{ loadError() }}
+                  </div>
+                }
+                @if (!selection.attempt) {
+                  <p class="thread-empty">
+                    <i class="bi bi-hourglass me-2"></i>El estudiante aún no ha
+                    iniciado este capítulo.
+                  </p>
+                } @else if (attemptThread()) {
+                  <app-conversation-thread
+                    [thread]="attemptThread()!.thread"
+                    [mode]="selection.story === 2 ? 'pro' : 'game'"
+                  ></app-conversation-thread>
+                } @else if (threadLoading()) {
+                  <p class="thread-empty">
+                    <i class="bi bi-hourglass-split me-2"></i>Cargando intento…
+                  </p>
+                }
+              </div>
+            </div>
+          }
+        }
+      }
+    }
+  </section>
+</div>

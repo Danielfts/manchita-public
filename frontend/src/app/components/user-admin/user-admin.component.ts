@@ -91,10 +91,11 @@ export class UserAdminComponent implements OnInit {
 
   /**
    * Whether the signed-in account outranks `user` and may therefore read their
-   * journals. Mirrors the strictly-lower-rank rule the backend enforces, so the
-   * shortcut is not offered where it would only return an empty list.
+   * journals and AI conversations. Mirrors the strictly-lower-rank rule the
+   * backend enforces, so the shortcuts are not offered where they would only
+   * return an empty list.
    */
-  canViewJournals(user: UserDto): boolean {
+  canSupervise(user: UserDto): boolean {
     const role = this.currentUserRole();
     if (role === UserRole.ROOT) return user.role !== UserRole.ROOT;
     if (role === UserRole.ADMIN) return user.role === UserRole.USER;

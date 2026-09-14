@@ -10,6 +10,7 @@ import { GameChapterCompletions } from './entities/game-chapter-completions';
 import { UsersMedals } from 'src/medal/entities/users-medals.entity';
 import { Medal } from 'src/medal/entities/medal.entity';
 import { Chapter } from 'src/chapter/entities/chapter.entity';
+import { SupervisionService } from 'src/user/supervision.service';
 
 @Module({
   imports: [
@@ -24,6 +25,6 @@ import { Chapter } from 'src/chapter/entities/chapter.entity';
     ]),
   ],
   controllers: [GameController],
-  providers: [GameService, LlmService],
+  providers: [GameService, LlmService, SupervisionService],
 })
 export class GameModule {}

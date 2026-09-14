@@ -30,6 +30,7 @@ import { GameModule } from './game/game.module';
 import { RolesGuard } from './auth/guards/roles/roles.guard';
 import { UsersMedals } from './medal/entities/users-medals.entity';
 import { ActivityModule } from './activity/activity.module';
+import { ReportsModule } from './reports/reports.module';
 
 @Module({
   imports: [
@@ -74,6 +75,7 @@ import { ActivityModule } from './activity/activity.module';
     ChapterModule,
     GameModule,
     ActivityModule,
+    ReportsModule,
   ],
   controllers: [AppController],
   providers: [

@@ -6,6 +6,7 @@ import mermaid from 'mermaid';
 import { AuthService } from '../../../services/auth.service';
 import { GameService } from '../../../services/game.service';
 import { JournalEntryValue } from '../../../domain/game-save.dto';
+import { reportKey, ReportService } from '../../../services/report.service';
 
 /** The identifying fields the journal header is filled in from. */
 interface JournalStudent {
@@ -39,6 +40,8 @@ export class JournalDetailComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly gameService = inject(GameService);
   private readonly sanitizer = inject(DomSanitizer);
+  readonly reportService = inject(ReportService);
+  readonly reportKey = reportKey;
 
   gameId = '';
   storyId = '';

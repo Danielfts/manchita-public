@@ -11,8 +11,26 @@ import {
   UserJournalDetailDto,
   UserJournalSummaryDto,
 } from './user-journal.dto';
+import {
+  ChatConversationDetailDto,
+  ChatConversationSummaryDto,
+  ContentOwnerDto,
+  FindConversationsQuery,
+  GameChatConversationDto,
+  GameConversationAttemptDto,
+  GameConversationDetailDto,
+  GameConversationSummaryDto,
+} from './user-conversation.dto';
 
 export {
+  ChatConversationDetailDto,
+  ChatConversationSummaryDto,
+  ContentOwnerDto,
+  FindConversationsQuery,
+  GameChatConversationDto,
+  GameConversationAttemptDto,
+  GameConversationDetailDto,
+  GameConversationSummaryDto,
   ChatSessionDTO,
   ApiResponse,
   UserDto,

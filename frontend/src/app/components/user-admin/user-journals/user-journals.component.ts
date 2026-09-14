@@ -6,6 +6,7 @@ import { GameService } from '../../../services/game.service';
 import { JournalSortField, UserJournalSummaryDto } from '../../../domain';
 import { UserRole } from '../../../domain/user.dto';
 import { SortOrder, UserService } from '../../../services/user.service';
+import { reportKey, ReportService } from '../../../services/report.service';
 
 /** Fields the search bar matches against. */
 const SEARCH_KEYS = [
@@ -47,6 +48,8 @@ export class UserJournalsComponent implements OnInit {
   private readonly userService = inject(UserService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  readonly reportService = inject(ReportService);
+  readonly reportKey = reportKey;
 
   journals = signal<UserJournalSummaryDto[]>([]);
   loading = signal(true);
@@ -228,6 +231,21 @@ export class UserJournalsComponent implements OnInit {
     } finally {
       this.loading.set(false);
     }
+  }
+
+  isBulkDownloading(): boolean {
+    return this.reportService.isPending(
+      reportKey.journals(this.userIdFilter()),
+    );
+  }
+
+  /**
+   * Every journal with entries for the current scope (one student, or all).
+   * The "Solo con bitácoras" switch does not apply: empty journals have
+   * nothing to export.
+   */
+  downloadAll() {
+    void this.reportService.downloadJournals(this.userIdFilter());
   }
 
   onSearchInput(value: string) {

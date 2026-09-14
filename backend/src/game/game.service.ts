@@ -17,8 +17,25 @@ import { ReactionType } from 'src/chats/dto/reaction.dto';
 import { GameChapterCompletions } from './entities/game-chapter-completions';
 import { UsersMedals } from 'src/medal/entities/users-medals.entity';
 import { Medal } from 'src/medal/entities/medal.entity';
-import { User, UserRole } from 'src/user/entities/user.entity';
+import { UserRole } from 'src/user/entities/user.entity';
 import { buildPaginatedResult, PaginatedResult } from 'src/shared';
+import { SupervisionService } from 'src/user/supervision.service';
+import { toContentOwner } from 'src/user/dto/content-owner.dto';
+import {
+  countVisibleMessages,
+  visibleMessageCountSql,
+} from 'src/chats/thread.utils';
+import { FindConversationsQueryDto } from 'src/chats/dto/find-conversations-query.dto';
+import { journalEntryCountSql } from './journal-sql';
+import {
+  gameConversationFromRaw,
+  gameConversationQuery,
+} from './conversation-query';
+import {
+  GameChatConversationDto,
+  GameConversationDetailDto,
+  GameConversationSummaryDto,
+} from './dto/game-conversation-overview.dto';
 import {
   FindJournalsQueryDto,
   JOURNAL_SORT_EXPRESSIONS,
@@ -46,11 +63,10 @@ export class GameService {
     private readonly usersMedalsRepository: Repository<UsersMedals>,
     @InjectRepository(Medal)
     private readonly medalRepository: Repository<Medal>,
-    @InjectRepository(User)
-    private readonly userRepository: Repository<User>,
     @InjectRepository(Chapter)
     private readonly chapterRepository: Repository<Chapter>,
     private readonly llmService: LlmService,
+    private readonly supervision: SupervisionService,
   ) {}
 
   /**
@@ -167,59 +183,8 @@ export class GameService {
     return games;
   }
 
-  /**
-   * Roles whose journals `actorRole` is allowed to read.
-   *
-   * The rule is strictly-lower rank: ROOT sees ADMIN and USER, ADMIN sees only
-   * USER, and nobody sees their own rank (an admin reading another admin's
-   * journal is peer surveillance, not supervision — root can do it instead).
-   */
-  private visibleJournalRoles(actorRole: UserRole): UserRole[] {
-    switch (actorRole) {
-      case UserRole.ROOT:
-        return [UserRole.ADMIN, UserRole.USER];
-      case UserRole.ADMIN:
-        return [UserRole.USER];
-      default:
-        return [];
-    }
-  }
-
-  /**
-   * Resolves the acting user's role from the database.
-   *
-   * Read from the database rather than the JWT on purpose: the token carries a
-   * snapshot of the role that stays stale until it expires, so a demoted admin
-   * would keep reading student journals for the life of their token.
-   *
-   * @param actorId - The ID of the user performing the request
-   * @returns The roles whose journals the actor may read
-   * @throws ForbiddenException - If the actor may not read anyone's journal
-   */
-  private async resolveVisibleJournalRoles(
-    actorId: string,
-  ): Promise<UserRole[]> {
-    const actor = await this.userRepository.findOne({
-      where: { id: actorId },
-      select: { id: true, role: true },
-    });
-    const roles = actor ? this.visibleJournalRoles(actor.role) : [];
-    if (roles.length === 0) {
-      throw new ForbiddenException(
-        'You are not allowed to read other users’ journals',
-      );
-    }
-    return roles;
-  }
-
-  /**
-   * Counts the chapter entries stored in a game's `journal` JSONB column.
-   *
-   * Guarded by `jsonb_typeof` because `jsonb_object_keys` raises on a non-object
-   * value; the column defaults to `{}` but nothing at the database level forces
-   * it to stay an object.
-   */
-  private static readonly ENTRY_COUNT_SQL = `CASE WHEN jsonb_typeof(game.journal) = 'object' THEN (SELECT COUNT(*)::int FROM jsonb_object_keys(game.journal)) ELSE 0 END`;
+  /** Chapter entries in the journal of the game aliased as `game`. */
+  private static readonly ENTRY_COUNT_SQL = journalEntryCountSql('game');
 
   private static readonly COMPLETED_COUNT_SQL = `(SELECT COUNT(*)::int FROM game_chapter_completions gcc WHERE gcc.game_id = game.id AND gcc.deleted_at IS NULL)`;
 
@@ -241,7 +206,7 @@ export class GameService {
     actorId: string,
   ): Promise<PaginatedResult<JournalSummaryDto>> {
     const { page, limit, sortBy, sortOrder, onlyWithEntries, userId } = query;
-    const visibleRoles = await this.resolveVisibleJournalRoles(actorId);
+    const visibleRoles = await this.supervision.resolveSupervisedRoles(actorId);
 
     const base = this.gameRepository
       .createQueryBuilder('game')
@@ -323,7 +288,7 @@ export class GameService {
     gameId: string,
     actorId: string,
   ): Promise<JournalDetailDto> {
-    const visibleRoles = await this.resolveVisibleJournalRoles(actorId);
+    const visibleRoles = await this.supervision.resolveSupervisedRoles(actorId);
 
     const game = await this.gameRepository.findOneOrFail({
       where: { id: gameId, user: { role: In(visibleRoles) } },
@@ -352,6 +317,111 @@ export class GameService {
         semester: game.user.semester,
         role: game.user.role,
       },
+    };
+  }
+
+  /**
+   * Lists the games of every user the actor outranks, with their conversation
+   * counts, most recently played first. Every visible row is returned; the
+   * browser searches, sorts and pages client-side.
+   *
+   * @param query - Owner and "only with messages" filters
+   * @param actorId - The ID of the user performing the request
+   * @throws ForbiddenException - If the actor outranks nobody
+   */
+  async findGameConversationsForActor(
+    query: FindConversationsQueryDto,
+    actorId: string,
+  ): Promise<GameConversationSummaryDto[]> {
+    const roles = await this.supervision.resolveSupervisedRoles(actorId);
+    const rows = await gameConversationQuery(this.gameRepository, roles, query)
+      .orderBy('last_activity_at', 'DESC', 'NULLS LAST')
+      .addOrderBy('game.id', 'ASC')
+      .getRawMany<Record<string, unknown>>();
+    return rows.map(gameConversationFromRaw);
+  }
+
+  /**
+   * Reads one game of a user the actor outranks, with every chapter attempt
+   * (without threads) so the viewer can lay out chapters and attempts the way
+   * the student sees them. A game the actor may not read 404s.
+   *
+   * @throws ForbiddenException - If the actor outranks nobody
+   * @throws EntityNotFoundError - If no such game belongs to a visible user
+   */
+  async findGameConversationForActor(
+    gameId: string,
+    actorId: string,
+  ): Promise<GameConversationDetailDto> {
+    const roles = await this.supervision.resolveSupervisedRoles(actorId);
+    const game = await this.gameRepository.findOneOrFail({
+      where: { id: gameId, user: { role: In(roles) } },
+      relations: { user: true, completedChapters: true },
+    });
+    const attempts = await this.gamechatRepository
+      .createQueryBuilder('attempt')
+      .select([
+        'attempt.id AS id',
+        'attempt.chapter_id AS chapter_id',
+        'attempt.created_at AS created_at',
+        'attempt.updated_at AS updated_at',
+      ])
+      .addSelect(visibleMessageCountSql('attempt.thread'), 'message_count')
+      .where('attempt.game_id = :gameId', { gameId })
+      .orderBy('attempt.created_at', 'ASC')
+      .addOrderBy('attempt.id', 'ASC')
+      .getRawMany<Record<string, unknown>>();
+
+    const completedChapterIds = new Set(
+      game.completedChapters
+        .map((completion) => completion.chapterId)
+        .filter((chapterId): chapterId is string => !!chapterId),
+    );
+
+    return {
+      gameId: game.id,
+      gameName: game.name,
+      points: game.points,
+      unlockedStory2At: game.unlockedStory2At,
+      createdAt: game.createdAt,
+      updatedAt: game.updatedAt,
+      completedChapterIds: [...completedChapterIds],
+      chats: attempts.map((row) => ({
+        id: row.id as string,
+        chapterId: row.chapter_id as string,
+        createdAt: row.created_at as Date,
+        updatedAt: row.updated_at as Date,
+        messageCount: Number(row.message_count),
+      })),
+      owner: toContentOwner(game.user),
+    };
+  }
+
+  /**
+   * Reads one chapter attempt of a game belonging to a user the actor
+   * outranks. The rank check is part of the lookup, so a forbidden attempt 404s.
+   *
+   * @throws ForbiddenException - If the actor outranks nobody
+   * @throws EntityNotFoundError - If no such attempt belongs to a visible user
+   */
+  async findGameChatForActor(
+    gameId: string,
+    chatId: string,
+    actorId: string,
+  ): Promise<GameChatConversationDto> {
+    const roles = await this.supervision.resolveSupervisedRoles(actorId);
+    const chat = await this.gamechatRepository.findOneOrFail({
+      where: { id: chatId, gameId, game: { user: { role: In(roles) } } },
+    });
+    const thread = chat.thread ?? [];
+    return {
+      id: chat.id,
+      gameId: chat.gameId,
+      chapterId: chat.chapterId ?? '',
+      createdAt: chat.createdAt,
+      updatedAt: chat.updatedAt,
+      messageCount: countVisibleMessages(thread),
+      thread,
     };
   }
 

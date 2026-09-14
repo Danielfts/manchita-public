@@ -55,6 +55,13 @@
         >
           <i class="bi bi-journal-bookmark-fill"></i> Bitácoras
         </a>
+        <a
+          class="btn btn-journals"
+          routerLink="/user-admin/conversations"
+          title="Ver las conversaciones de los estudiantes con la IA"
+        >
+          <i class="bi bi-chat-square-text-fill"></i> Conversaciones
+        </a>
       }
       <button
         type="button"
@@ -150,7 +157,7 @@
                 </span>
               </td>
               <td class="text-center">
-                @if (canViewJournals(user)) {
+                @if (canSupervise(user)) {
                   <a
                     class="btn btn-sm btn-journal me-1"
                     routerLink="/user-admin/journals"
@@ -158,6 +165,14 @@
                     title="Ver bitácoras de este usuario"
                   >
                     <i class="bi bi-journal-text"></i>
+                  </a>
+                  <a
+                    class="btn btn-sm btn-journal me-1"
+                    routerLink="/user-admin/conversations"
+                    [queryParams]="{ userId: user.id }"
+                    title="Ver conversaciones de este usuario con la IA"
+                  >
+                    <i class="bi bi-chat-dots"></i>
                   </a>
                 }
                 @if (canEditUser(user)) {

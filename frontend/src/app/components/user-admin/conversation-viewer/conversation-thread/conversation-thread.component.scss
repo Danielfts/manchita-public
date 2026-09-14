@@ -1,0 +1,41 @@
+:host {
+  display: block;
+}
+
+// A flex column, like the student chat's thread row: bubbles align themselves.
+.thread {
+  display: flex;
+  flex-direction: column;
+  padding: 2rem 1.5rem 3rem;
+}
+
+.student-feedback {
+  align-self: flex-start;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4rem;
+  max-width: 60%;
+  margin-bottom: 1rem;
+  padding: 0.2rem 0.75rem;
+  border-radius: 1rem;
+  font-size: 0.8rem;
+  color: #1e6b34;
+  background-color: #e6f4ea;
+
+  &.negative {
+    color: #a1261d;
+    background-color: #fdecea;
+  }
+
+  .comment {
+    font-style: italic;
+    color: #1d1d1d;
+  }
+}
+
+.thread-empty {
+  margin: 3rem 0;
+  text-align: center;
+  color: #828282;
+}

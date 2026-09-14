@@ -25,6 +25,9 @@ import { Response } from 'express';
 import { ReactionDto } from './dto/reaction.dto';
 import { CommentDto } from './dto/comment.dto';
 import { RenameChatDto } from './dto/rename-chat.dto';
+import { FindConversationsQueryDto } from './dto/find-conversations-query.dto';
+import { Roles } from 'src/auth/decorators/roles.decorator';
+import { UserRole } from 'src/user/entities/user.entity';
 
 @Controller('chats')
 export class ChatsController {
@@ -74,6 +77,29 @@ export class ChatsController {
   @Get()
   async findAll(@RequestUserId() doneBy: string): Promise<Chat[]> {
     return this.chatsService.findAll(doneBy);
+  }
+
+  /**
+   * Cross-user QnA conversation browser for ROOT and ADMIN. Declared before
+   * `:id`, whose UUID pipe would otherwise reject the static segment. Which
+   * conversations are visible is decided in the service from the database role.
+   */
+  @Get('conversations')
+  @Roles(UserRole.ROOT, UserRole.ADMIN)
+  findConversations(
+    @Query() query: FindConversationsQueryDto,
+    @RequestUserId() doneBy: string,
+  ) {
+    return this.chatsService.findConversationsForActor(query, doneBy);
+  }
+
+  @Get('conversations/:chatId')
+  @Roles(UserRole.ROOT, UserRole.ADMIN)
+  findConversation(
+    @Param('chatId', ParseUUIDPipe) chatId: string,
+    @RequestUserId() doneBy: string,
+  ) {
+    return this.chatsService.findConversationForActor(chatId, doneBy);
   }
 
   @Get(':id')

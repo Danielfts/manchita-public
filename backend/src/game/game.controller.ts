@@ -20,6 +20,7 @@ import { RequestUserId } from 'src/shared/decorators/request-user-id.decorator';
 import { RenameGameDto } from './dto/rename-game.dto';
 import { PromptDto } from 'src/chats/dto/prompt.dto';
 import { FindJournalsQueryDto } from './dto/find-journals-query.dto';
+import { FindConversationsQueryDto } from 'src/chats/dto/find-conversations-query.dto';
 import { Roles } from 'src/auth/decorators/roles.decorator';
 import { UserRole } from 'src/user/entities/user.entity';
 import { concat, map, of } from 'rxjs';
@@ -125,6 +126,38 @@ export class GameController {
     @RequestUserId() doneBy: string,
   ) {
     return this.gameService.findJournalForActor(gameId, doneBy);
+  }
+
+  /**
+   * Cross-user game conversation browser, under the same rules as the journal
+   * routes above: static paths first, rank decided in the service.
+   */
+  @Get('conversations')
+  @Roles(UserRole.ROOT, UserRole.ADMIN)
+  findGameConversations(
+    @Query() query: FindConversationsQueryDto,
+    @RequestUserId() doneBy: string,
+  ) {
+    return this.gameService.findGameConversationsForActor(query, doneBy);
+  }
+
+  @Get('conversations/:gameId')
+  @Roles(UserRole.ROOT, UserRole.ADMIN)
+  findGameConversation(
+    @Param('gameId', ParseUUIDPipe) gameId: string,
+    @RequestUserId() doneBy: string,
+  ) {
+    return this.gameService.findGameConversationForActor(gameId, doneBy);
+  }
+
+  @Get('conversations/:gameId/chats/:chatId')
+  @Roles(UserRole.ROOT, UserRole.ADMIN)
+  findGameConversationChat(
+    @Param('gameId', ParseUUIDPipe) gameId: string,
+    @Param('chatId', ParseUUIDPipe) chatId: string,
+    @RequestUserId() doneBy: string,
+  ) {
+    return this.gameService.findGameChatForActor(gameId, chatId, doneBy);
   }
 
   @Get(':gameId/chapters/:chapterId/chats')

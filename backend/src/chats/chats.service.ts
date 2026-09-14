@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { CreateChatDto } from './dto/create-chat.dto';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { Chat } from './entities/chat.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { LlmService } from 'src/llm/llm.service';
@@ -8,6 +8,18 @@ import { filter, finalize, tap } from 'rxjs';
 import { Interaction } from './dto/interaction';
 import { ReactionType } from './dto/reaction.dto';
 import { UpdateChatDto } from './dto/update-chat.dto';
+import { SupervisionService } from 'src/user/supervision.service';
+import { toContentOwner } from 'src/user/dto/content-owner.dto';
+import { FindConversationsQueryDto } from './dto/find-conversations-query.dto';
+import {
+  ChatConversationDetailDto,
+  ChatConversationSummaryDto,
+} from './dto/conversation-overview.dto';
+import {
+  chatConversationFromRaw,
+  chatConversationQuery,
+} from './conversation-query';
+import { countVisibleMessages } from './thread.utils';
 
 @Injectable()
 export class ChatsService {
@@ -15,7 +27,55 @@ export class ChatsService {
     @InjectRepository(Chat)
     private readonly chatRepository: Repository<Chat>,
     private readonly llmService: LlmService,
+    private readonly supervision: SupervisionService,
   ) {}
+
+  /**
+   * Lists the QnA conversations of every user the actor outranks, most
+   * recently active first. Every visible row is returned; the browser
+   * searches, sorts and pages client-side.
+   *
+   * @throws ForbiddenException - If the actor outranks nobody
+   */
+  async findConversationsForActor(
+    query: FindConversationsQueryDto,
+    actorId: string,
+  ): Promise<ChatConversationSummaryDto[]> {
+    const roles = await this.supervision.resolveSupervisedRoles(actorId);
+    const rows = await chatConversationQuery(this.chatRepository, roles, query)
+      .orderBy('chat.updated_at', 'DESC')
+      .addOrderBy('chat.id', 'ASC')
+      .getRawMany<Record<string, unknown>>();
+    return rows.map(chatConversationFromRaw);
+  }
+
+  /**
+   * Reads one QnA conversation of a user the actor outranks. The rank check is
+   * part of the lookup, so a conversation the actor may not read 404s.
+   *
+   * @throws ForbiddenException - If the actor outranks nobody
+   * @throws EntityNotFoundError - If no such chat belongs to a visible user
+   */
+  async findConversationForActor(
+    chatId: string,
+    actorId: string,
+  ): Promise<ChatConversationDetailDto> {
+    const roles = await this.supervision.resolveSupervisedRoles(actorId);
+    const chat = await this.chatRepository.findOneOrFail({
+      where: { id: chatId, user: { role: In(roles) } },
+      relations: { user: true },
+    });
+    const thread = chat.thread ?? [];
+    return {
+      chatId: chat.id,
+      chatName: chat.name,
+      messageCount: countVisibleMessages(thread),
+      createdAt: chat.createdAt,
+      updatedAt: chat.updatedAt,
+      owner: toContentOwner(chat.user),
+      thread,
+    };
+  }
 
   async promptQnA(chatId: string, prompt: string, isDummy: boolean = false) {
     const thread = await this.chatRepository.findOneByOrFail({ id: chatId });

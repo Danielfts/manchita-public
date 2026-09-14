@@ -1,7 +1,14 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable, NgZone, signal } from '@angular/core';
 import { environment } from '../../environments/environment';
-import { ApiResponse, ChatChunkDto, ChatSessionDTO } from '../domain';
+import {
+  ApiResponse,
+  ChatChunkDto,
+  ChatConversationDetailDto,
+  ChatConversationSummaryDto,
+  ChatSessionDTO,
+  FindConversationsQuery,
+} from '../domain';
 import { firstValueFrom, Observable } from 'rxjs';
 import {
   ChatDetailDto,
@@ -101,6 +108,36 @@ export class ChatService {
 
   deleteChat(chatId: string) {
     return firstValueFrom(this.requestDeleteChat(chatId));
+  }
+
+  // ===== Conversations of other users (ROOT/ADMIN only) =====
+
+  /**
+   * Lists the QnA conversations of every user the signed-in account outranks.
+   * Every visible row comes back; the browser searches and pages client-side.
+   */
+  async getUserConversations(
+    query: FindConversationsQuery = {},
+  ): Promise<ChatConversationSummaryDto[]> {
+    const url = `${this.apiUrl}/chats/conversations`;
+    let params = new HttpParams();
+    if (query.userId) params = params.set('userId', query.userId);
+    if (query.onlyWithMessages) params = params.set('onlyWithMessages', true);
+    const response = await firstValueFrom(
+      this.http.get<ApiResponse<ChatConversationSummaryDto[]>>(url, {
+        params,
+      }),
+    );
+    return response.data;
+  }
+
+  /** Reads one QnA conversation of a user the signed-in account outranks. */
+  async getUserConversation(chatId: string) {
+    const url = `${this.apiUrl}/chats/conversations/${chatId}`;
+    const response = await firstValueFrom(
+      this.http.get<ApiResponse<ChatConversationDetailDto>>(url),
+    );
+    return response.data;
   }
 
   // ===== Message Reactions and Comments =====

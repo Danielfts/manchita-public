@@ -15,6 +15,8 @@ async function bootstrap() {
     origin: [process.env.ALLOWED_ORIGIN || 'http://localhost:4200'],
     credentials: true,
     allowedHeaders: ['Content-Type', 'Authorization'],
+    // Lets a cross-origin frontend read the file name of a report download.
+    exposedHeaders: ['Content-Disposition'],
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   });
   const configService: ConfigService<IConfiguration> = app.get(ConfigService);

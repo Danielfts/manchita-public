@@ -10,7 +10,11 @@ import Chapter from '../domain/chapter.dto';
 import { environment } from '../../environments/environment';
 import {
   ApiResponse,
+  FindConversationsQuery,
   FindJournalsQuery,
+  GameChatConversationDto,
+  GameConversationDetailDto,
+  GameConversationSummaryDto,
   PaginatedResult,
   UserJournalDetailDto,
   UserJournalSummaryDto,
@@ -36,6 +40,12 @@ export class GameService {
   private async refreshChapters() {
     if (this.chapters$.getValue().length !== 0) return;
     this.chapters$.next((await this.requestChapters()).data);
+  }
+
+  /** Every chapter of both stories, fetched once and then served from cache. */
+  public async loadChapters(): Promise<Chapter[]> {
+    await this.refreshChapters();
+    return this.chapters$.getValue();
   }
 
   public getChapters() {
@@ -198,6 +208,45 @@ export class GameService {
     const url = `${this.baseUrl}/games/journals/${gameId}`;
     const response = await firstValueFrom(
       this.http.get<ApiResponse<UserJournalDetailDto>>(url),
+    );
+    return response.data;
+  }
+
+  // Game conversations of other users (ROOT/ADMIN only)
+
+  /**
+   * Lists the games of every user the signed-in account outranks, with their
+   * conversation counts. Every visible row comes back.
+   */
+  public async getUserGameConversations(
+    query: FindConversationsQuery = {},
+  ): Promise<GameConversationSummaryDto[]> {
+    const url = `${this.baseUrl}/games/conversations`;
+    let params = new HttpParams();
+    if (query.userId) params = params.set('userId', query.userId);
+    if (query.onlyWithMessages) params = params.set('onlyWithMessages', true);
+    const response = await firstValueFrom(
+      this.http.get<ApiResponse<GameConversationSummaryDto[]>>(url, {
+        params,
+      }),
+    );
+    return response.data;
+  }
+
+  /** One game with every chapter attempt (threads excluded). */
+  public async getUserGameConversation(gameId: string) {
+    const url = `${this.baseUrl}/games/conversations/${gameId}`;
+    const response = await firstValueFrom(
+      this.http.get<ApiResponse<GameConversationDetailDto>>(url),
+    );
+    return response.data;
+  }
+
+  /** The thread of one chapter attempt. */
+  public async getUserGameChat(gameId: string, chatId: string) {
+    const url = `${this.baseUrl}/games/conversations/${gameId}/chats/${chatId}`;
+    const response = await firstValueFrom(
+      this.http.get<ApiResponse<GameChatConversationDto>>(url),
     );
     return response.data;
   }

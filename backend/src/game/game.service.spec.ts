@@ -13,6 +13,7 @@ import { GameChat } from './entities/game-chat.entity';
 import { Game } from './entities/game.entity';
 import { GameService } from './game.service';
 import { SortOrder } from 'src/shared';
+import { SupervisionService } from 'src/user/supervision.service';
 
 /**
  * A chainable query-builder double. Every call is recorded so the tests can
@@ -88,6 +89,7 @@ describe('GameService journal browsing', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         GameService,
+        SupervisionService,
         { provide: getRepositoryToken(Game), useValue: gameRepository },
         { provide: getRepositoryToken(GameChat), useValue: noopRepository },
         {

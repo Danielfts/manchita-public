@@ -1,0 +1,333 @@
+<div class="journals-container">
+  <div class="header-section">
+    <div class="d-flex align-items-center gap-3">
+      <button
+        type="button"
+        class="btn btn-back"
+        routerLink="/user-admin"
+        title="Volver a usuarios"
+      >
+        <i class="bi bi-arrow-left"></i>
+      </button>
+      <h2 class="page-title mb-0">
+        <i class="bi bi-chat-square-text-fill"></i> Conversaciones con la IA
+      </h2>
+    </div>
+    <div class="header-actions">
+      <div class="form-check form-switch filter-switch">
+        <input
+          id="onlyWithMessages"
+          class="form-check-input"
+          type="checkbox"
+          role="switch"
+          [checked]="onlyWithMessages()"
+          (change)="toggleOnlyWithMessages($any($event.target).checked)"
+        />
+        <label class="form-check-label" for="onlyWithMessages">
+          Solo con mensajes
+        </label>
+      </div>
+      <button
+        type="button"
+        class="btn btn-download"
+        [disabled]="isBulkDownloading()"
+        (click)="downloadAll()"
+        title="Descarga un archivo de Excel con todas las conversaciones con mensajes: chats de preguntas y juego"
+      >
+        @if (isBulkDownloading()) {
+          <span class="spinner-border spinner-border-sm"></span> Generando…
+        } @else {
+          <i class="bi bi-file-earmark-excel"></i>
+          {{ userIdFilter() ? "Descargar las de este usuario" : "Descargar todas" }}
+        }
+      </button>
+    </div>
+  </div>
+
+  <ul class="nav conversation-tabs" role="tablist">
+    <li class="nav-item" role="presentation">
+      <button
+        type="button"
+        role="tab"
+        class="nav-link"
+        [class.active]="tab() === 'qna'"
+        [attr.aria-selected]="tab() === 'qna'"
+        (click)="selectTab('qna')"
+      >
+        <img src="assets/manchita-buttons/responde.png" alt="" />
+        Manchita Responde
+        <span class="badge tab-count">{{ chats().length }}</span>
+      </button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button
+        type="button"
+        role="tab"
+        class="nav-link"
+        [class.active]="tab() === 'game'"
+        [attr.aria-selected]="tab() === 'game'"
+        (click)="selectTab('game')"
+      >
+        <img src="assets/manchita-buttons/guia.png" alt="" />
+        Juego (Guía y Explora)
+        <span class="badge tab-count">{{ games().length }}</span>
+      </button>
+    </li>
+  </ul>
+
+  @if (userIdFilter()) {
+    <div class="alert alert-info d-flex align-items-center gap-2 mb-3">
+      <i class="bi bi-funnel-fill"></i>
+      @if (filteredUserLabel()) {
+        <span
+          >Mostrando solo las conversaciones de {{ filteredUserLabel() }}.</span
+        >
+      } @else {
+        <span>Mostrando solo las conversaciones del usuario seleccionado.</span>
+      }
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-primary ms-auto"
+        (click)="clearUserFilter()"
+      >
+        Ver todas
+      </button>
+    </div>
+  }
+
+  @if (loadError()) {
+    <div class="alert alert-danger mb-3" role="alert">{{ loadError() }}</div>
+  }
+
+  <div class="search-section">
+    <div class="input-group search-input-group">
+      <span class="input-group-text"><i class="bi bi-search"></i></span>
+      <input
+        type="search"
+        class="form-control"
+        [placeholder]="
+          tab() === 'qna'
+            ? 'Buscar por usuario, nombre, apellido, email, programa o conversación...'
+            : 'Buscar por usuario, nombre, apellido, email, programa o partida...'
+        "
+        aria-label="Buscar conversaciones"
+        [value]="searchTerm()"
+        (input)="onSearchInput($any($event.target).value)"
+      />
+      @if (searchTerm()) {
+        <button
+          type="button"
+          class="btn btn-outline-secondary"
+          title="Limpiar búsqueda"
+          (click)="clearSearch()"
+        >
+          <i class="bi bi-x-lg"></i>
+        </button>
+      }
+    </div>
+    <small class="text-muted search-results-count">
+      {{ totalRows() }} {{ tab() === "qna" ? "conversación(es)" : "partida(s)" }}
+    </small>
+  </div>
+
+  <div class="table-container">
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead>
+          <tr>
+            @for (column of columns(); track column.field) {
+              <th scope="col" [class.text-center]="column.align === 'center'">
+                <button
+                  type="button"
+                  class="sort-header"
+                  [class.active]="sortBy() === column.field"
+                  [attr.aria-sort]="
+                    sortBy() === column.field
+                      ? sortOrder() === 'ASC'
+                        ? 'ascending'
+                        : 'descending'
+                      : 'none'
+                  "
+                  (click)="sortByField(column.field)"
+                >
+                  {{ column.label }}
+                  <i class="bi" [ngClass]="sortIcon(column.field)"></i>
+                </button>
+              </th>
+            }
+            <th scope="col" class="text-center">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (loading()) {
+            <tr>
+              <td
+                [attr.colspan]="columns().length + 1"
+                class="text-center text-muted py-4"
+              >
+                <i class="bi bi-hourglass-split me-2"></i>Cargando
+                conversaciones…
+              </td>
+            </tr>
+          } @else {
+            @for (row of paginatedRows(); track row.id) {
+              <tr>
+                <td>{{ row.owner.ldapUsername }}</td>
+                <td>{{ row.owner.givenName }}</td>
+                <td>{{ row.owner.lastName }}</td>
+                <td>{{ row.owner.program }}</td>
+                <td class="text-center">{{ row.owner.semester }}</td>
+                <td class="text-center">
+                  <span
+                    class="badge"
+                    [ngClass]="getRoleBadgeClass(row.owner.role)"
+                  >
+                    {{ row.owner.role }}
+                  </span>
+                </td>
+                <td class="title-cell">{{ row.title }}</td>
+                @if (tab() === "game") {
+                  <td class="text-center">{{ row.attemptCount }}</td>
+                }
+                <td class="text-center">
+                  <span
+                    class="badge entry-badge"
+                    [class.empty]="row.messageCount === 0"
+                  >
+                    {{ row.messageCount }}
+                  </span>
+                </td>
+                @if (tab() === "game") {
+                  <td class="text-center">{{ row.completedChapterCount }}</td>
+                  <td class="text-center">{{ row.points }}</td>
+                }
+                <td class="text-nowrap">
+                  {{ row.startedAt | date: "dd/MM/yy HH:mm" }}
+                </td>
+                <td class="text-nowrap">
+                  {{
+                    row.lastActivityAt
+                      ? (row.lastActivityAt | date: "dd/MM/yy HH:mm")
+                      : "—"
+                  }}
+                </td>
+                <td class="text-center text-nowrap">
+                  <a
+                    class="btn btn-sm btn-view me-1"
+                    [routerLink]="row.link"
+                    [title]="
+                      tab() === 'qna'
+                        ? 'Ver conversación'
+                        : 'Ver las conversaciones de esta partida'
+                    "
+                  >
+                    <i class="bi bi-eye-fill"></i>
+                  </a>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-row-download"
+                    [disabled]="isRowDownloading(row)"
+                    (click)="downloadRow(row)"
+                    title="Descargar en Excel"
+                  >
+                    @if (isRowDownloading(row)) {
+                      <span class="spinner-border spinner-border-sm"></span>
+                    } @else {
+                      <i class="bi bi-file-earmark-excel"></i>
+                    }
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td
+                  [attr.colspan]="columns().length + 1"
+                  class="text-center text-muted py-4"
+                >
+                  No hay conversaciones para mostrar.
+                  @if (onlyWithMessages()) {
+                    Desactiva "Solo con mensajes" para ver también las que aún
+                    están vacías.
+                  }
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="pagination-section">
+    <nav aria-label="Paginación de conversaciones">
+      <ul class="pagination justify-content-center">
+        <li class="page-item" [class.disabled]="isFirstPage()">
+          <a
+            class="page-link"
+            href="javascript:void(0)"
+            title="Primera página"
+            aria-label="Primera página"
+            (click)="firstPage()"
+            [attr.tabindex]="isFirstPage() ? -1 : null"
+            [attr.aria-disabled]="isFirstPage()"
+          >
+            <i class="bi bi-chevron-double-left"></i>
+          </a>
+        </li>
+        <li class="page-item" [class.disabled]="isFirstPage()">
+          <a
+            class="page-link"
+            href="javascript:void(0)"
+            (click)="previousPage()"
+            [attr.tabindex]="isFirstPage() ? -1 : null"
+            [attr.aria-disabled]="isFirstPage()"
+          >
+            <i class="bi bi-chevron-left"></i> Anterior
+          </a>
+        </li>
+        @for (pageNum of pageNumbers(); track pageNum) {
+          <li class="page-item" [class.active]="safePageNumber() === pageNum">
+            <a
+              class="page-link"
+              href="javascript:void(0)"
+              [attr.aria-current]="safePageNumber() === pageNum ? 'page' : null"
+              (click)="goToPage(pageNum)"
+            >
+              {{ pageNum }}
+            </a>
+          </li>
+        }
+        <li class="page-item" [class.disabled]="isLastPage()">
+          <a
+            class="page-link"
+            href="javascript:void(0)"
+            (click)="nextPage()"
+            [attr.tabindex]="isLastPage() ? -1 : null"
+            [attr.aria-disabled]="isLastPage()"
+          >
+            Siguiente <i class="bi bi-chevron-right"></i>
+          </a>
+        </li>
+        <li class="page-item" [class.disabled]="isLastPage()">
+          <a
+            class="page-link"
+            href="javascript:void(0)"
+            title="Última página"
+            aria-label="Última página"
+            (click)="lastPage()"
+            [attr.tabindex]="isLastPage() ? -1 : null"
+            [attr.aria-disabled]="isLastPage()"
+          >
+            <i class="bi bi-chevron-double-right"></i>
+          </a>
+        </li>
+      </ul>
+    </nav>
+    @if (totalRows() > 0) {
+      <p class="pagination-info text-center text-muted mb-0">
+        Mostrando {{ displayRange().start }}–{{ displayRange().end }} de
+        {{ totalRows() }}
+      </p>
+    }
+  </div>
+</div>

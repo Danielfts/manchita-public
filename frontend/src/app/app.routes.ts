@@ -16,6 +16,8 @@ import { JournalListComponent } from './components/journal-list/journal-list.com
 import { UserJournalsComponent } from './components/user-admin/user-journals/user-journals.component';
 import { JournalDetailComponent } from './components/journal-list/journal-detail/journal-detail.component';
 import { ActivityLogComponent } from './components/activity-log/activity-log.component';
+import { UserConversationsComponent } from './components/user-admin/user-conversations/user-conversations.component';
+import { ConversationViewerComponent } from './components/user-admin/conversation-viewer/conversation-viewer.component';
 
 export const routes: Routes = [
   {
@@ -47,6 +49,24 @@ export const routes: Routes = [
         path: 'user-admin/journals/:gameId',
         component: JournalDetailComponent,
         data: { adminView: true },
+        canActivate: [roleGuard([UserRole.ROOT, UserRole.ADMIN])],
+      },
+      // Cross-user AI conversation browser, same rules as the journal one.
+      {
+        path: 'user-admin/conversations',
+        component: UserConversationsComponent,
+        canActivate: [roleGuard([UserRole.ROOT, UserRole.ADMIN])],
+      },
+      {
+        path: 'user-admin/conversations/chats/:chatId',
+        component: ConversationViewerComponent,
+        data: { conversationKind: 'qna' },
+        canActivate: [roleGuard([UserRole.ROOT, UserRole.ADMIN])],
+      },
+      {
+        path: 'user-admin/conversations/games/:gameId',
+        component: ConversationViewerComponent,
+        data: { conversationKind: 'game' },
         canActivate: [roleGuard([UserRole.ROOT, UserRole.ADMIN])],
       },
       { path: 'profile', component: ProfileComponent },

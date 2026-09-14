@@ -1,0 +1,36 @@
+<div class="thread">
+  @for (item of items(); track $index) {
+    @if (item.type === "tool") {
+      <app-tool-bubble [toolMessage]="item"></app-tool-bubble>
+    } @else {
+      <app-chat-bubble [message]="item" [mode]="mode()"></app-chat-bubble>
+      @if (
+        showFeedback() &&
+        item.type === "ai" &&
+        (item.reaction === ReactionType.LIKE ||
+          item.reaction === ReactionType.DISLIKE)
+      ) {
+        <div
+          class="student-feedback"
+          [class.negative]="item.reaction === ReactionType.DISLIKE"
+        >
+          @if (item.reaction === ReactionType.LIKE) {
+            <i class="bi bi-hand-thumbs-up-fill"></i>
+            <span>Al estudiante le gustó esta respuesta</span>
+          } @else {
+            <i class="bi bi-hand-thumbs-down-fill"></i>
+            <span>Al estudiante no le gustó esta respuesta</span>
+          }
+          @if (item.comment) {
+            <span class="comment">«{{ item.comment }}»</span>
+          }
+        </div>
+      }
+    }
+  } @empty {
+    <p class="thread-empty">
+      <i class="bi bi-chat-square me-2"></i>Esta conversación todavía no tiene
+      mensajes.
+    </p>
+  }
+</div>

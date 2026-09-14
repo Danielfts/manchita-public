@@ -1,0 +1,45 @@
+// Table, header, search and pagination styles come from the journal browser's
+// stylesheet; these are only what the conversation tabs add.
+
+.conversation-tabs {
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+
+  .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 1rem;
+    border: 2px solid #345ba6;
+    border-radius: 2rem;
+    background-color: #ffffff;
+    color: #345ba6;
+    font-weight: 600;
+
+    img {
+      height: 2rem;
+    }
+
+    &.active {
+      background-color: #345ba6;
+      color: #ffffff;
+
+      .tab-count {
+        background-color: #ffffff;
+        color: #345ba6;
+      }
+    }
+  }
+
+  .tab-count {
+    background-color: #345ba6;
+    color: #ffffff;
+  }
+}
+
+.title-cell {
+  max-width: 18rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
