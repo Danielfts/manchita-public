@@ -25,6 +25,8 @@ interface GameSaveDTO extends BaseTimestampsDto {
   userId: string;
   points: number;
   unlockedStory2At?: string | null;
+  /** Set the first time chapter 20 is completed; null while Thesina is unfinished. */
+  completedStory2At?: string | null;
   chats: GameChatDto[];
   completedChapters: CompletedGameChapter[];
   journal?: Record<string, Record<string, JournalEntryValue>>;

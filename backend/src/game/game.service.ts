@@ -27,6 +27,7 @@ import {
 } from 'src/chats/thread.utils';
 import { FindConversationsQueryDto } from 'src/chats/dto/find-conversations-query.dto';
 import { journalEntryCountSql } from './journal-sql';
+import { buildStudentDossier } from './student-dossier';
 import {
   gameConversationFromRaw,
   gameConversationQuery,
@@ -524,6 +525,17 @@ export class GameService {
     const resume = thread.thread.some(
       (v) => v.type == 'ai' && v.name !== 'cutscene_message',
     );
+    // Story-2 chapters additionally receive a scoped summary of what the
+    // student has already recorded, so they neither re-ask nor invent. Story 1
+    // is unaffected: buildStudentDossier returns empty fields for chapters 1-10.
+    const graphState = {
+      ...thread.game.persistentState,
+      ...buildStudentDossier(
+        thread.game.journal,
+        thread.game.persistentState,
+        thread.chapter.index,
+      ),
+    };
     const responseObservable$ = (
       await this.llmService.invokeGamified(
         message,
@@ -531,7 +543,7 @@ export class GameService {
         thread.chapter.index,
         thread.game.user.givenName,
         resume,
-        thread.game.persistentState,
+        graphState,
       )
     ).pipe(
       concatMap((value) => {
@@ -630,19 +642,27 @@ export class GameService {
     journalData: Record<string, unknown> | null,
     carryOverData: Record<string, unknown> | null,
   ) {
+    // Order matters: this sequence is not transactional, so the durable record
+    // of what the student produced is written before the cosmetic rewards. A
+    // failure awarding a medal must never cost the journal entry.
     await this.addGameChapterCompletion(gameId, chaperId);
-    await this.addMedalToUser(userId, chaperId);
-    await this.awardPointsToUser(userId, gameId, chaperId);
     if (journalData) {
       await this.saveJournalEntry(gameId, chapterIndex, journalData);
     }
     if (carryOverData) {
       await this.savePersistentStateEntry(gameId, carryOverData);
     }
+    await this.awardPointsToUser(userId, gameId, chaperId);
+    await this.addMedalToUser(userId, chaperId);
 
     // Unlock Story 2 when Story 1 Chapter 10 is completed
     if (chapterIndex === 10) {
       await this.unlockStory2(gameId);
+    }
+
+    // Story 2 ends at chapter 20; record when the whole journey was finished.
+    if (chapterIndex === 20) {
+      await this.markStory2Completed(gameId);
     }
   }
 
@@ -660,12 +680,12 @@ export class GameService {
     data: Record<string, unknown>,
   ): Promise<void> {
     const entry = JSON.stringify({ [chapterIndex]: data });
-    await this.gameRepository
-      .createQueryBuilder()
-      .update(Game)
-      .set({ journal: () => `journal || '${entry}'::jsonb` })
-      .where('id = :gameId', { gameId })
-      .execute();
+    // Bound parameter, not interpolation: this payload is LLM-extracted Spanish
+    // prose and a single apostrophe would otherwise break the statement.
+    await this.gameRepository.manager.query(
+      `UPDATE game SET journal = journal || $1::jsonb WHERE id = $2`,
+      [entry, gameId],
+    );
   }
 
   async savePersistentStateEntry(
@@ -673,12 +693,11 @@ export class GameService {
     data: Record<string, unknown>,
   ): Promise<void> {
     const entry = JSON.stringify(data);
-    await this.gameRepository
-      .createQueryBuilder()
-      .update(Game)
-      .set({ persistentState: () => `persistent_state || '${entry}'::jsonb` })
-      .where('id = :gameId', { gameId })
-      .execute();
+    // Bound parameter, not interpolation — see saveJournalEntry.
+    await this.gameRepository.manager.query(
+      `UPDATE game SET persistent_state = persistent_state || $1::jsonb WHERE id = $2`,
+      [entry, gameId],
+    );
   }
 
   /**
@@ -724,7 +743,11 @@ export class GameService {
     });
 
     if (!medal) {
-      throw new NotFoundException(`No medal found for chapter ${chapterId}`);
+      // Not fatal. This runs inside an untransacted completion sequence, so
+      // throwing here used to abandon the rest of it. A chapter with no seeded
+      // medal should still complete, award points and save its journal entry.
+      console.warn(`No medal found for chapter ${chapterId}; skipping award.`);
+      return null;
     }
 
     // Create a UsersMedals record to associate the medal with the user
@@ -833,33 +856,63 @@ export class GameService {
       where: { id: gameId },
     });
 
-    if (game.unlockedStory2At !== null) {
-      // Story 2 already unlocked, skip
-      return;
-    }
-
     await this.gameRepository.manager.transaction(async (manager) => {
-      // Update the game to mark Story 2 as unlocked
-      await manager.update(
-        Game,
-        { id: gameId },
-        { unlockedStory2At: new Date() },
-      );
+      // Only stamp the timestamp the first time.
+      if (game.unlockedStory2At === null) {
+        await manager.update(
+          Game,
+          { id: gameId },
+          { unlockedStory2At: new Date() },
+        );
+      }
 
-      // Load chapters 11-20 (Story 2) and create GameChat entries
+      // Load chapters 11-20 (Story 2) and create any GameChat entries that are
+      // missing. This is deliberately self-healing rather than an early return:
+      // games that finished Story 1 before chapters 11-20 were seeded have the
+      // unlock timestamp but no chats, which leaves the Story 2 UI with nothing
+      // to open.
       const story2Chapters = (await manager.find(Chapter))
         .filter((item) => item.story === 2)
         .sort((a, b) => a.index - b.index);
 
-      const chatsToSave = story2Chapters.map((ch) =>
-        this.gamechatRepository.create({
-          gameId,
-          chapterId: ch.id,
-        }),
-      );
+      const existing = await manager.find(GameChat, { where: { gameId } });
+      const existingChapterIds = new Set(existing.map((c) => c.chapterId));
 
-      await manager.save(chatsToSave);
+      const chatsToSave = story2Chapters
+        .filter((ch) => !existingChapterIds.has(ch.id))
+        .map((ch) =>
+          this.gamechatRepository.create({
+            gameId,
+            chapterId: ch.id,
+          }),
+        );
+
+      if (chatsToSave.length > 0) {
+        await manager.save(chatsToSave);
+      }
     });
+  }
+
+  /**
+   * Record that a game finished Story 2 (chapter 20).
+   *
+   * @param {string} gameId - ID of the game
+   * @returns {Promise<void>}
+   *
+   * @description
+   * Sets `completedStory2At` the first time chapter 20 is completed. Replaying
+   * chapter 20 does not move the timestamp, so it always records the first time
+   * the student reached the end of Thesina.
+   */
+  async markStory2Completed(gameId: string): Promise<void> {
+    const game = await this.gameRepository.findOneOrFail({
+      where: { id: gameId },
+    });
+    if (game.completedStory2At !== null) return;
+    await this.gameRepository.update(
+      { id: gameId },
+      { completedStory2At: new Date() },
+    );
   }
 
   /**
@@ -882,20 +935,17 @@ export class GameService {
       where: { id: gameId, userId },
     });
 
-    return this.gameRepository.manager.transaction(async (manager) => {
-      // Get all chapters (both Story 1 and Story 2) that should be completed
-      // Story 1 is always available; Story 2 only if unlocked
-      let chapters = (await manager.find(Chapter))
-        .filter((item) => item.story === 1)
-        .sort((a, b) => a.index - b.index);
+    // This shortcut stands in for playing Story 1, so it has to unlock Story 2
+    // the same way finishing chapter 10 would. Without this, the shortcut can
+    // never reach Story 2 and there is no way to test it short of playing ten
+    // chapters by hand.
+    await this.unlockStory2(gameId);
 
-      // If Story 2 is unlocked, add Story 2 chapters
-      if (game.unlockedStory2At !== null) {
-        const story2Chapters = (await manager.find(Chapter))
-          .filter((item) => item.story === 2)
-          .sort((a, b) => a.index - b.index);
-        chapters = chapters.concat(story2Chapters);
-      }
+    return this.gameRepository.manager.transaction(async (manager) => {
+      // Every chapter of both stories: Story 2 is unlocked immediately above.
+      const chapters = (await manager.find(Chapter)).sort(
+        (a, b) => a.story - b.story || a.index - b.index,
+      );
 
       // Create completion entities for all chapters
       const completionsToSave = [];
@@ -913,6 +963,7 @@ export class GameService {
     });
   }
 
+
   /**
    * Array of introduction narrative messages presented to users at the start of their journey.
    * These cutscene messages establish the game's narrative and explain the learning objectives.
@@ -928,6 +979,32 @@ export class GameService {
     'Ten en cuenta que solo soy una ayuda para tu trabajo, pero tú eres quien tiene que tomar las decisiones y sobre todo, consulta tus propuestas con tus profesores, yo puedo cometer imprecisiones y tus profes ya tienen mucha experiencia, siempre es mejor llevar avances que presentar solo una hoja en blanco.',
     '¿Listo para alzar la vista y escoger tu Horizonte Temático? aplícate protector solar, ponte sombrero, ajusta tus botas y acompáñame, que la aventura apenas comienza.',
   ];
+
+  /**
+   * Prologue for story 2 (Thesina), drawn from the Manchita Explora ch1 script.
+   * Selected by chapter, not by caller: see resolveIntroLines.
+   */
+  story2IntroLines = [
+    'Has cruzado la frontera. El aire es diferente. Una mezcla de niebla antigua y sol firme te da la bienvenida a Thesina, una tierra que solo pueden explorar quienes ya consolidaron su horizonte temático.',
+    'Frente a ti se levanta el Paso Fronterizo de Thesina: una antigua puerta de piedra marcada con los nombres y los símbolos de quienes pasaron antes que tú. Yo te esperaba aquí. Soy Manchita Explora.',
+    '"Bienvenido a Thesina. Aquí cada paso tiene un propósito, cada decisión deja rastro. Ya no estamos especulando: aquí se construye con intención. Este lugar está lleno de senderos invisibles, pero tú y yo ya sabemos cómo mirar más allá. Yo, Manchita Explora, seré tu guía... por un rato más."',
+    'Este territorio tiene diez zonas. En ellas definirás tu tema y tu problemática, trazarás objetivos, sacudirás tus ideas, organizarás tus actividades, recortarás lo que no cabe, aprenderás a sustentar lo que afirmas y marcarás tus tiempos. Al final, todo eso será un solo documento: tu propuesta de grado.',
+    'Una advertencia antes de empezar: aquí soy más exigente. Voy a señalarte cuando algo suene bien pero no diga nada, y voy a pedirte que lo reformules. No es dureza, es que del otro lado te espera un jurado. Abre tu bitácora, viajero. Empecemos.',
+  ];
+
+  /**
+   * Pick the prologue that belongs to a chat's chapter.
+   *
+   * Resolved server-side from `chapter.story` rather than from a query
+   * parameter, so a client cannot ask for the wrong story's narration.
+   */
+  private async resolveIntroLines(chatId: string): Promise<string[]> {
+    const chat = await this.gamechatRepository.findOne({
+      where: { id: chatId },
+      relations: { chapter: true },
+    });
+    return chat?.chapter?.story === 2 ? this.story2IntroLines : this.introLines;
+  }
 
   /**
    * Check if an introduction line exists at the specified index
@@ -958,10 +1035,11 @@ export class GameService {
    * Can start from a specific intro line or present all lines as cutscene messages.
    */
   async invokeIntro(userId: string, chatId: string, index?: number) {
-    if (index !== undefined && index >= this.introLines.length) {
+    const introLines = await this.resolveIntroLines(chatId);
+    if (index !== undefined && index >= introLines.length) {
       await this.pushInteractions(
         chatId,
-        this.introLines.map((e, i) => ({
+        introLines.map((e, i) => ({
           id: `intro-${i}`,
           content: e,
           name: 'cutscene_message',
@@ -972,7 +1050,7 @@ export class GameService {
       console.debug('Inserted conversation');
       throw new NotFoundException();
     }
-    return this.llmService.invokeScript(this.introLines, index);
+    return this.llmService.invokeScript(introLines, index);
   }
 
   /**

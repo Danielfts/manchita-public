@@ -14,6 +14,7 @@ import {
   ConflictException,
   Injectable,
   InternalServerErrorException,
+  NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as fs from 'fs';
@@ -51,6 +52,16 @@ import { chapter7GraphFactory } from './graphs/gamified-graphs/ch7-graph';
 import { chapter8GraphFactory } from './graphs/gamified-graphs/ch8-graph';
 import { chapter9GraphFactory } from './graphs/gamified-graphs/ch9-graph';
 import { chapter10GraphFactory } from './graphs/gamified-graphs/ch10-graph';
+import { chapter11GraphFactory } from './graphs/gamified-graphs/ch11-graph';
+import { chapter12GraphFactory } from './graphs/gamified-graphs/ch12-graph';
+import { chapter13GraphFactory } from './graphs/gamified-graphs/ch13-graph';
+import { chapter14GraphFactory } from './graphs/gamified-graphs/ch14-graph';
+import { chapter15GraphFactory } from './graphs/gamified-graphs/ch15-graph';
+import { chapter16GraphFactory } from './graphs/gamified-graphs/ch16-graph';
+import { chapter17GraphFactory } from './graphs/gamified-graphs/ch17-graph';
+import { chapter18GraphFactory } from './graphs/gamified-graphs/ch18-graph';
+import { chapter19GraphFactory } from './graphs/gamified-graphs/ch19-graph';
+import { chapter20GraphFactory } from './graphs/gamified-graphs/ch20-graph';
 
 export type ChapterCompleteEvent = {
   type: 'COMPLETE';
@@ -105,6 +116,19 @@ export class LlmService {
       chapter8GraphFactory,
       chapter9GraphFactory,
       chapter10GraphFactory,
+      // Story 2 (Manchita Explora). Registration is positional: the factory at
+      // array index n is registered as chapter index n + 1, so these must stay
+      // in chapter order and must not be reordered or interleaved.
+      chapter11GraphFactory,
+      chapter12GraphFactory,
+      chapter13GraphFactory,
+      chapter14GraphFactory,
+      chapter15GraphFactory,
+      chapter16GraphFactory,
+      chapter17GraphFactory,
+      chapter18GraphFactory,
+      chapter19GraphFactory,
+      chapter20GraphFactory,
     ];
     const graphs = graphFactories.map((gf) =>
       gf(llm, vectorStore, checkPointer),
@@ -339,6 +363,11 @@ export class LlmService {
   ) => {
     this.getIsReady();
     const graph = this.gamifiedGraphs.get(chapterIndex);
+    if (!graph) {
+      throw new NotFoundException(
+        `No gamified graph registered for chapter ${chapterIndex}`,
+      );
+    }
     const initialState = {
       messages:
         message.trim().length > 0

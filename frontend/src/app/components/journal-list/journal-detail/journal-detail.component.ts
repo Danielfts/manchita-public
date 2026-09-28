@@ -1,4 +1,6 @@
+import { TitleCasePipe } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
+import { filter, firstValueFrom } from 'rxjs';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
@@ -30,7 +32,7 @@ interface ChapterJournalEntry {
 @Component({
   selector: 'app-journal-detail',
   standalone: true,
-  imports: [RouterLink, ReactiveFormsModule],
+  imports: [RouterLink, ReactiveFormsModule, TitleCasePipe],
   templateUrl: './journal-detail.component.html',
   styleUrl: './journal-detail.component.scss',
 })
@@ -125,34 +127,94 @@ export class JournalDetailComponent implements OnInit {
     hypotheticalResponses: 'Respuestas a situaciones hipotéticas',
     // Ch10
     questionsAndAnswers: 'Preguntas y respuestas',
+    guardianQuestionsAndAnswers: 'Preguntas de los guardianes y respuestas',
+    // ── Historia 2 (Thesina) ──
+    // Keep in step with JOURNAL_FIELD_LABELS in
+    // backend/src/reports/journal-rows.ts, which labels the same keys for Excel.
+    // Ch11
+    explorerName: 'Nombre de explorador',
+    projectPurpose: 'Propósito del proyecto',
+    personalStrengths: 'Fortalezas personales',
+    explorerRole: 'Rol de explorador',
+    entryEmotion: 'Emoción al entrar a Thesina',
+    // Ch12
+    selectedKeywords: 'Palabras clave seleccionadas',
+    tentativeTopic: 'Tema tentativo',
+    personalConnection: 'Conexión personal y pertinencia',
+    visualCommunicationRationale:
+      'Justificación como problema de comunicación visual',
+    // Ch13
+    identifiedSituation: 'Situación identificada',
+    problemEvidence: 'Evidencia del problema',
+    problemStatement: 'Enunciado de la problemática',
+    problemType: 'Tipo de problema',
+    disciplinaryCheck: 'Verificación disciplinar',
+    // Ch14
+    generalObjective: 'Objetivo general',
+    specificObjectives: 'Objetivos específicos',
+    objectivesObservation: 'Observación sobre los objetivos',
+    // Ch15
+    challengeAnswers: 'Respuestas a las preguntas reto',
+    threeIdeas: 'Tres ideas o enfoques',
+    favoriteIdea: 'Idea elegida',
+    manchitaOpinion: 'Opinión de Manchita sobre la idea',
+    // Ch16
+    fieldActivities: 'Actividades de campo',
+    preliminarySchedule: 'Cronograma preliminar',
+    keyNeeds: 'Necesidades clave',
+    earlyRisks: 'Riesgos o alertas tempranas',
+    // Ch17
+    timeAndResources: 'Tiempo y recursos reales',
+    scopeAdjustment: 'Ajuste de alcance',
+    refinedStatement: 'Tema y problemática refinados',
+    // Ch18
+    fragmentClassification: 'Clasificación de fragmentos',
+    apaExample: 'Ejemplo de cita y referencia APA',
+    validatedSources: 'Fuentes validadas',
+    sourceReflection: 'Reflexión sobre fuentes y plagio',
+    // Ch19
+    academicMilestones: 'Hitos académicos',
+    globalSchedule: 'Cronograma global',
+    riskWeek: 'Semana crítica',
+    contingencyPlan: 'Plan ante imprevistos',
+    scheduleCoherence: 'Coherencia del cronograma',
+    // Ch20
+    projectTitle: 'Título tentativo del proyecto',
+    consolidatedDocument: 'Propuesta consolidada',
+    selfReview: 'Autoevaluación de la propuesta',
+    finalReflection: 'Reflexión final del recorrido',
   };
 
-  private readonly CHAPTER_TITLES: Record<number, Record<number, string>> = {
-    1: {
-      1: 'Inicio de la Aventura',
-      2: 'Cruce de Senderos',
-      3: 'Clima Cambiante',
-      4: 'Mirador de Mapeo',
-      5: 'Encuentro en el Refugio',
-      6: 'El Pantano de la Incción',
-      7: 'Elección de Rumbo',
-      8: 'El Poblado de las Decisiones',
-      9: 'Ensayo de Travesía',
-      10: 'Paso Fronterizo',
-    },
-    2: {
-      1: 'Ingreso a Thesina',
-      2: 'Cañón de Signos',
-      3: 'Páramo de los Perdidos',
-      4: 'Bosque de Rumbo',
-      5: 'Reto Relámpago',
-      6: 'Refugio de Campo',
-      7: 'Punto de Quiebre',
-      8: 'Templo de Apanac',
-      9: 'Sala del Tiempo',
-      10: 'Bitácora del Explorador',
-    },
-  };
+  /**
+   * Chapter titles, keyed by the global chapter index (1-20), loaded from the
+   * API rather than hardcoded.
+   *
+   * A per-story map cannot work here: journal keys are global indexes and a
+   * single game's journal spans both stories, so there is no one story to key
+   * by. The chapter table already has these titles, and the report builder
+   * resolves them the same way.
+   */
+  private chapterTitles = new Map<number, string>();
+
+  /**
+   * Populate `chapterTitles` from the API, once per component instance.
+   *
+   * `getChapters()` is a cached BehaviorSubject shared across the app, so this
+   * is a map build rather than a request in the common case. A failure is
+   * non-fatal: entries fall back to "Capítulo N".
+   */
+  private async loadChapterTitles() {
+    if (this.chapterTitles.size > 0) return;
+    try {
+      const chapters = await firstValueFrom(
+        this.gameService.getChapters().pipe(filter((c) => c.length > 0)),
+      );
+      this.chapterTitles = new Map(chapters.map((c) => [c.index, c.title]));
+    } catch {
+      // Leave the map empty; the caller falls back to "Capítulo N".
+    }
+  }
+
 
   journalForm: FormGroup = this.fb.group({
     // Datos del estudiante
@@ -251,16 +313,14 @@ export class JournalDetailComponent implements OnInit {
   ) {
     if (!journal) return;
 
-    const storyIdInt = parseInt(this.storyId);
-    const storyTitles =
-      this.CHAPTER_TITLES[storyIdInt] ?? this.CHAPTER_TITLES[1];
+    await this.loadChapterTitles();
 
     this.journalEntries = Object.entries(journal)
       .map(([chapterIndex, data]) => {
         const idx = Number(chapterIndex);
         return {
           chapter: idx,
-          chapterTitle: storyTitles[idx] ?? `Capítulo ${idx}`,
+          chapterTitle: this.chapterTitles.get(idx) ?? `Capítulo ${idx}`,
           fields: Object.entries(data).map(([key, value], fieldIndex) => ({
             label: this.FIELD_LABELS[key] ?? key,
             value: this.normalizeJournalValue(key, value),

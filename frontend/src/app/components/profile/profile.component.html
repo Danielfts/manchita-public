@@ -139,7 +139,7 @@
             <div
               class="row row-cols-2 row-cols-sm-3 row-cols-md-4 row-cols-lg-5 g-3"
             >
-              @for (medal of profile()!.medals; track medal.icon) {
+              @for (medal of profile()!.medals; track medal.name) {
                 <div class="col text-center">
                   <img
                     [src]="'assets/medals/' + medal.icon"

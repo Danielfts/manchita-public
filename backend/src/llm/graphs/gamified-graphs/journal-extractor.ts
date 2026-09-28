@@ -1,6 +1,10 @@
 import { AzureChatOpenAI } from '@langchain/openai';
 import { z } from 'zod';
 import { StateType } from './graph-state';
+import {
+  JournalFieldEnvelope,
+  wrapJournalValue,
+} from 'src/game/journal-value';
 
 /**
  * Creates a journal extractor node for a given chapter.
@@ -51,17 +55,10 @@ ${conversationText}
       result as Record<string, unknown>,
     ).reduce(
       (acc, [key, value]) => {
-        acc[key] = {
-          kind: key === 'conceptMap' ? 'mmd' : 'text',
-          value,
-          editable: false,
-        };
+        acc[key] = wrapJournalValue(key, value);
         return acc;
       },
-      {} as Record<
-        string,
-        { kind: 'text' | 'mmd'; value: unknown; editable: boolean }
-      >,
+      {} as Record<string, JournalFieldEnvelope>,
     );
 
     return { journalData };

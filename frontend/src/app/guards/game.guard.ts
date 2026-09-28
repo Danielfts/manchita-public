@@ -29,18 +29,18 @@ export const gameGuard: CanActivateFn = async (route, state) => {
     return b.id.localeCompare(a.id);
   });
 
-  const mostRecentGame = sortedGames[0] ?? games[0];
-  
-  // For Story 2, only auto-route to game if Story 2 is unlocked
-  if (storyId === '2' && mostRecentGame.unlockedStory2At === null) {
+  // For Story 2, prefer the most recent game that actually has it unlocked —
+  // picking the newest game outright would bounce to `new` whenever that one
+  // game is locked, even if an older unlocked one exists.
+  // `!= null` is deliberate: the field is `string | null | undefined`.
+  const target =
+    storyId === '2'
+      ? sortedGames.find((game) => game.unlockedStory2At != null)
+      : (sortedGames[0] ?? games[0]);
+
+  if (!target) {
     return router.createUrlTree(['/', 'story', storyId, 'game', 'new']);
   }
 
-  return router.createUrlTree([
-    '/',
-    'story',
-    storyId,
-    'game',
-    mostRecentGame.id,
-  ]);
+  return router.createUrlTree(['/', 'story', storyId, 'game', target.id]);
 };

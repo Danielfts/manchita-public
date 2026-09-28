@@ -6,7 +6,19 @@
     (click)="activeModal.dismiss()"
   ></button>
 
-  @if (medal) {
+  @if (storyComplete) {
+    <div class="medal-glow-wrapper">
+      <img
+        src="assets/manchita-explora.png"
+        alt="Manchita Explora"
+        class="medal-img"
+      />
+    </div>
+
+    <h2 class="medal-title">¡Completaste Thesina!</h2>
+    <p class="medal-subtitle">Tu propuesta de grado está consolidada</p>
+    <p class="medal-name">Has recorrido las veinte etapas del viaje</p>
+  } @else if (medal) {
     <div class="medal-glow-wrapper">
       <img
         [src]="'assets/medals/' + medal.icon"
@@ -46,6 +58,6 @@
     class="btn medal-btn"
     (click)="activeModal.close('accept')"
   >
-    ¡Genial!
+    {{ storyComplete ? '¡Gracias, Manchita!' : '¡Genial!' }}
   </button>
 </div>
