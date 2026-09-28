@@ -20,10 +20,9 @@ import { JwtAuthGuard } from './auth/guards/jwt-auth/jwt-auth.guard';
 import { LlmModule } from './llm/llm.module';
 import { MedalModule } from './medal/medal.module';
 import { ServeStaticModule } from '@nestjs/serve-static';
-import { SessionModule } from './session/session.module';
 import { TransformResponseInterceptor } from './interceptors/response.interceptor';
-import { ActivityLoggingInterceptor } from './interceptors/activity-logging.interceptor';
-import { SessionService } from './session/session.service';
+// Registered only so `synchronize` keeps the frozen `session` archive table
+// alive; nothing injects a repository for it. See the entity for why.
 import { Session as SessionEntity } from './session/entities/session.entity';
 import { ChapterModule } from './chapter/chapter.module';
 import { GameModule } from './game/game.module';
@@ -71,7 +70,6 @@ import { ReportsModule } from './reports/reports.module';
     AuthModule,
     LlmModule,
     MedalModule,
-    SessionModule,
     ChapterModule,
     GameModule,
     ActivityModule,
@@ -83,11 +81,9 @@ import { ReportsModule } from './reports/reports.module';
     AuthService,
     UserService,
     JwtService,
-    SessionService,
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
     { provide: APP_INTERCEPTOR, useClass: TransformResponseInterceptor },
-    { provide: APP_INTERCEPTOR, useClass: ActivityLoggingInterceptor },
   ],
 })
 export class AppModule {}

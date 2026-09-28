@@ -4,11 +4,16 @@ import { Router, NavigationEnd } from '@angular/router';
 import { Subscription, filter } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { AuthService } from './auth.service';
+import { AppView, resolveView } from '../domain/app-view';
 
-export type AppMode = 'QNA' | 'GUIDE' | 'EXPLORE';
-
-/** How often to send a heartbeat ping while the tab is visible (ms). */
-const HEARTBEAT_INTERVAL_MS = 60 * 1000;
+/**
+ * How often to send a heartbeat while the tab is visible (ms).
+ *
+ * The backend credits the elapsed time between pings, not the pings
+ * themselves, so this interval sets the resolution of the measurement without
+ * changing how many rows are stored.
+ */
+const HEARTBEAT_INTERVAL_MS = 30 * 1000;
 
 @Injectable({ providedIn: 'root' })
 export class ActivityTrackingService implements OnDestroy {
@@ -17,14 +22,17 @@ export class ActivityTrackingService implements OnDestroy {
   private readonly authService = inject(AuthService);
   private readonly apiUrl = environment.apiUrl;
 
-  private currentMode: AppMode | null = null;
+  private currentView: AppView | null = null;
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
   private routerSub: Subscription | null = null;
 
+  /**
+   * Credit the time up to the moment the tab is hidden, and pick the count back
+   * up when it returns. Without the flush on the way out, everything between
+   * the last heartbeat and the tab being hidden would be lost.
+   */
   private readonly visibilityListener = () => {
-    if (document.visibilityState === 'visible') {
-      this.ping();
-    }
+    this.ping(this.currentView);
   };
 
   /** Start tracking. Call once from AppComponent.ngOnInit after profile load. */
@@ -38,42 +46,36 @@ export class ActivityTrackingService implements OnDestroy {
     this.startHeartbeat();
 
     // Resolve and ping for the current URL (handles page reload on a tracked route)
-    const mode = this.resolveMode(this.router.url);
-    if (mode !== null) {
-      this.currentMode = mode;
-      this.ping();
-    }
+    this.currentView = resolveView(this.router.url);
+    this.ping(this.currentView);
   }
 
-  private resolveMode(url: string): AppMode | null {
-    if (url.includes('/story/1')) return 'GUIDE';
-    if (url.includes('/story/2')) return 'EXPLORE';
-    if (url.includes('/home')) return 'QNA';
-    return null;
-  }
-
+  /**
+   * On every navigation, close out the view being left before opening the next
+   * one. Most views are visited for less than one heartbeat, so without this
+   * final ping a short visit would be recorded as zero seconds.
+   */
   private onNavigationEnd(event: NavigationEnd): void {
-    const mode = this.resolveMode(event.urlAfterRedirects);
-    this.currentMode = mode;
-    if (mode !== null) {
-      this.ping();
-    }
+    const previous = this.currentView;
+    const next = resolveView(event.urlAfterRedirects);
+    if (previous !== null && previous !== next) this.ping(previous);
+    this.currentView = next;
+    this.ping(next);
   }
 
-  private ping(): void {
-    const mode = this.currentMode;
-    if (mode === null) return;
+  private ping(view: AppView | null): void {
+    if (view === null) return;
     if (!this.authService.getAccessToken()) return;
 
     this.http
-      .post(`${this.apiUrl}/activity/mode-ping`, { mode })
+      .post(`${this.apiUrl}/activity/view-ping`, { view })
       .subscribe({ error: (e) => console.debug('Activity ping failed', e) });
   }
 
   private startHeartbeat(): void {
     this.heartbeatTimer = setInterval(() => {
       if (document.visibilityState === 'visible') {
-        this.ping();
+        this.ping(this.currentView);
       }
     }, HEARTBEAT_INTERVAL_MS);
   }

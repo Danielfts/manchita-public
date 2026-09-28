@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Post, Query } from '@nestjs/common';
 import { ActivityService } from './activity.service';
-import { ModePingDto } from './dto/mode-ping.dto';
+import { ViewPingDto } from './dto/view-ping.dto';
+import { ActivityScopeQueryDto } from './dto/activity-scope-query.dto';
 import { RequestUserId } from 'src/shared/decorators/request-user-id.decorator';
 import { Roles } from 'src/auth/decorators/roles.decorator';
 import { UserRole } from 'src/user/entities/user.entity';
@@ -9,22 +10,30 @@ import { UserRole } from 'src/user/entities/user.entity';
 export class ActivityController {
   constructor(private readonly activityService: ActivityService) {}
 
-  @Post('mode-ping')
-  modePing(
-    @Body() dto: ModePingDto,
+  @Post('view-ping')
+  ping(
+    @Body() dto: ViewPingDto,
     @RequestUserId() userId: string,
   ): Promise<void> {
-    return this.activityService.recordPing(userId, dto.mode);
+    return this.activityService.recordPing(userId, dto.view);
   }
 
-  @Get('mode-summary')
-  getOwnModeSummary(@RequestUserId() userId: string) {
-    return this.activityService.getModeSummary(userId);
+  @Get('summary')
+  getOwnSummary(@RequestUserId() userId: string) {
+    return this.activityService.getSummary(userId);
   }
 
-  @Get('mode-summary/user')
+  /**
+   * Someone else's summary. The `@Roles` guard keeps plain users out; whose
+   * numbers an actor may actually read is decided in the service from the role
+   * stored in the database, so a demotion takes effect immediately.
+   */
+  @Get('summary/user')
   @Roles(UserRole.ROOT, UserRole.ADMIN)
-  getUserModeSummary(@Query('userId') targetUserId: string) {
-    return this.activityService.getModeSummary(targetUserId);
+  getUserSummary(
+    @Query() query: ActivityScopeQueryDto,
+    @RequestUserId() doneBy: string,
+  ) {
+    return this.activityService.getSummaryForActor(query.userId, doneBy);
   }
 }

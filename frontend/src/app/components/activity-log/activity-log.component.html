@@ -16,8 +16,8 @@
     <div class="page-header">
       <i class="bi bi-clock-history page-icon"></i>
       <div>
-        <h2 class="page-title">Actividad por modo</h2>
-        <p class="page-subtitle">Tiempo continuo acumulado en cada modo de uso</p>
+        <h2 class="page-title">Actividad por sección</h2>
+        <p class="page-subtitle">Tiempo continuo acumulado en cada pantalla de Manchita</p>
       </div>
     </div>
 
@@ -30,29 +30,49 @@
     } @else {
       <!-- Summary total -->
       <div class="summary-card">
-        <span class="summary-label">Tiempo total registrado</span>
+        <div class="summary-text">
+          <span class="summary-label">Tiempo total registrado</span>
+          @if (lastActiveAt(); as lastSeen) {
+            <span class="summary-meta">
+              Última actividad: {{ lastSeen.toLocaleString("es-CO") }}
+            </span>
+          }
+        </div>
         <span class="summary-value">{{ formatDuration(totalSeconds()) }}</span>
       </div>
 
-      <!-- Mode cards -->
-      <div class="mode-grid">
-        @for (card of cards(); track card.label) {
-          <div class="mode-card">
-            <div class="mode-card-icon-wrap" [style.background-color]="card.accentColor">
-              <i class="bi {{ card.icon }} mode-card-icon"></i>
-            </div>
-            <div class="mode-card-body">
-              <span class="mode-card-label">{{ card.label }}</span>
-              <span class="mode-card-time">{{ formatDuration(card.seconds) }}</span>
-              <div class="mode-progress-bar-track">
-                <div
-                  class="mode-progress-bar-fill"
-                  [style.width.%]="percentOf(card.seconds)"
-                  [style.background-color]="card.accentColor"
-                ></div>
+      <!-- Area cards, each with its own per-view breakdown -->
+      <div class="area-grid">
+        @for (card of cards(); track card.area) {
+          <div class="area-card">
+            <div class="area-card-head">
+              <div class="area-card-icon-wrap" [style.background-color]="card.accentColor">
+                <i class="bi {{ card.icon }} area-card-icon"></i>
               </div>
-              <span class="mode-card-pct">{{ percentOf(card.seconds) }}% del total</span>
+              <div class="area-card-body">
+                <span class="area-card-label">{{ card.label }}</span>
+                <span class="area-card-time">{{ formatDuration(card.seconds) }}</span>
+                <div class="area-progress-bar-track">
+                  <div
+                    class="area-progress-bar-fill"
+                    [style.width.%]="percentOf(card.seconds)"
+                    [style.background-color]="card.accentColor"
+                  ></div>
+                </div>
+                <span class="area-card-pct">{{ percentOf(card.seconds) }}% del total</span>
+              </div>
             </div>
+
+            @if (card.views.length > 0) {
+              <ul class="view-list">
+                @for (view of card.views; track view.label) {
+                  <li class="view-row">
+                    <span class="view-label" [title]="view.label">{{ view.label }}</span>
+                    <span class="view-time">{{ formatDuration(view.seconds) }}</span>
+                  </li>
+                }
+              </ul>
+            }
           </div>
         }
       </div>

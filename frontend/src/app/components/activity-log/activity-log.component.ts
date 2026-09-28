@@ -1,11 +1,32 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { ModeActivityService, ModeSummary } from '../../services/mode-activity.service';
+import {
+  ActivitySummary,
+  ActivitySummaryService,
+} from '../../services/activity-summary.service';
+import {
+  AREA_LABELS,
+  AREA_ORDER,
+  AREA_STYLES,
+  AppArea,
+  AppView,
+  VIEW_AREAS,
+  VIEW_LABELS,
+} from '../../domain/app-view';
 
-interface ModeCard {
+/** One area, as a headline card. */
+interface AreaCard {
+  area: AppArea;
   label: string;
   icon: string;
   accentColor: string;
+  seconds: number;
+  views: ViewRow[];
+}
+
+/** One view inside an area's breakdown. */
+interface ViewRow {
+  label: string;
   seconds: number;
 }
 
@@ -17,41 +38,51 @@ interface ModeCard {
   styleUrl: './activity-log.component.scss',
 })
 export class ActivityLogComponent implements OnInit {
-  private readonly modeActivityService = inject(ModeActivityService);
+  private readonly activitySummaryService = inject(ActivitySummaryService);
 
   loading = signal(true);
-  cards = signal<ModeCard[]>([]);
+  cards = signal<AreaCard[]>([]);
   totalSeconds = signal(0);
+  lastActiveAt = signal<Date | null>(null);
 
   async ngOnInit(): Promise<void> {
-    const summary = await this.modeActivityService.getOwnSummary();
+    const summary = await this.activitySummaryService.getOwnSummary();
     this.buildCards(summary);
     this.loading.set(false);
   }
 
-  private buildCards(summary: ModeSummary): void {
-    const data: ModeCard[] = [
-      {
-        label: 'Manchita Q&A',
-        icon: 'bi-chat-dots-fill',
-        accentColor: '#469fea',
-        seconds: summary.QNA,
-      },
-      {
-        label: 'Manchita Guía',
-        icon: 'bi-book-fill',
-        accentColor: '#ff6a00',
-        seconds: summary.GUIDE,
-      },
-      {
-        label: 'Manchita Explora',
-        icon: 'bi-compass-fill',
-        accentColor: '#345ba6',
-        seconds: summary.EXPLORE,
-      },
-    ];
-    this.cards.set(data);
-    this.totalSeconds.set(data.reduce((acc, c) => acc + c.seconds, 0));
+  /**
+   * Areas carry the headline numbers and the views sit underneath them, so the
+   * page stays readable now that it covers every screen rather than three.
+   * Areas and views with no recorded time are dropped.
+   */
+  private buildCards(summary: ActivitySummary): void {
+    const cards = AREA_ORDER.map((area) => {
+      const style = AREA_STYLES[area];
+      const views = (Object.keys(summary.views) as AppView[])
+        .filter((view) => VIEW_AREAS[view] === area)
+        .map((view) => ({
+          label: VIEW_LABELS[view] ?? view,
+          seconds: summary.views[view] ?? 0,
+        }))
+        .filter((row) => row.seconds > 0)
+        .sort((a, b) => b.seconds - a.seconds);
+
+      return {
+        area,
+        label: AREA_LABELS[area],
+        icon: style.icon,
+        accentColor: style.color,
+        seconds: summary.areas[area] ?? 0,
+        views,
+      };
+    }).filter((card) => card.seconds > 0);
+
+    this.cards.set(cards);
+    this.totalSeconds.set(summary.totalSeconds);
+    this.lastActiveAt.set(
+      summary.lastActiveAt ? new Date(summary.lastActiveAt) : null,
+    );
   }
 
   formatDuration(seconds: number): string {
