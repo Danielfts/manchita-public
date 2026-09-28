@@ -1,1 +1,14 @@
 * text eol=lf
+
+# Binary formats: never apply eol conversion (it strips \r from \r\n byte pairs and corrupts them)
+*.docx binary
+*.xlsx binary
+*.pptx binary
+*.pdf  binary
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.ico  binary
+*.webp binary
+*.zip  binary
