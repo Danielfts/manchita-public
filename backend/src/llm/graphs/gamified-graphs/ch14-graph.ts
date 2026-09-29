@@ -17,16 +17,16 @@ import { dossierMessages, fact, isMissing } from './dossier-message';
 import { createFinalContinueConfirmationNodes } from './final-continue-confirmation';
 import { StateAnnotation, StateType } from './graph-state';
 import { createJournalExtractorNode } from './journal-extractor';
-import { ExploraSystemMessagePrompt } from './system-prompt';
+import { ExploraSystemMessagePrompt, VoiceContract } from './system-prompt';
 
 const ChapterPrompt = `
 Nombre del capítulo: Capítulo 4 de Thesina: Bosque de Rumbo
 
 Objetivo: Ayudar al estudiante a definir los objetivos generales y específicos del proyecto de grado, asegurando que estén alineados con la problemática planteada y sean coherentes con un enfoque de diseño gráfico.
 
-Narrativa de Viaje:
-El explorador entra a un bosque denso y profundo. Hay muchos caminos posibles, pero solo algunos llegan al lugar correcto. Los árboles están marcados con símbolos, palabras como "analizar", "proponer", "diseñar", "evaluar". Manchita Explora se detiene y saca una brújula de metal pulido.
-Le dice: "Ya sabes qué problema enfrentarás, pero ahora debes decirnos cómo lo vas a hacer. Cada objetivo que traces será un paso más claro en tu mapa. No pongas lo que suena bonito: pon lo que vas a hacer, desde el diseño gráfico. Aquí es donde muchos se desorientan... pero tú tienes una brújula: tu problemática."
+El lugar:
+Un bosque denso y profundo. Hay muchos caminos posibles, pero solo algunos llegan al lugar correcto. Los árboles están marcados con símbolos, palabras como "analizar", "proponer", "diseñar", "evaluar". El bosque se recorre con una brújula de metal pulido.
+Aquí ya no basta con saber qué problema se enfrenta: hay que decir cómo se va a resolver. Cada objetivo trazado es un paso más claro en el mapa, y vale lo que se va a hacer desde el diseño gráfico, no lo que suena bonito. Aquí muchos se desorientan; la brújula es la propia problemática.
 `;
 
 const manchitaTips = [
@@ -36,7 +36,7 @@ const manchitaTips = [
 ];
 
 const ChapterSystemMessage = new SystemMessage(
-  ExploraSystemMessagePrompt + ChapterPrompt,
+  ExploraSystemMessagePrompt + ChapterPrompt + VoiceContract,
 );
 
 const ch14JournalSchema = z.object({
@@ -80,9 +80,10 @@ export function chapter14GraphFactory(
       ...dossierMessages(state),
       [
         'system',
-        `Narra la entrada de {nickname} al Bosque de Rumbo: árboles densos,
-        muchos caminos, símbolos tallados con las palabras "analizar",
-        "proponer", "diseñar", "evaluar". Saca la brújula de metal pulido.
+        `Acabas de entrar con {nickname} al Bosque de Rumbo. Descríbele lo que
+        ven: árboles densos, muchos caminos, símbolos tallados con las palabras
+        "analizar", "proponer", "diseñar", "evaluar". Saca delante de él tu
+        brújula de metal pulido.
 
         ${
           problemMissing
@@ -361,10 +362,11 @@ export function chapter14GraphFactory(
       ...state.messages,
       [
         'system',
-        `El viajero encontró su rumbo en el bosque. Cierra el capítulo:
+        `Ya encontró su rumbo en el bosque. Cierra el capítulo hablándole
+        directamente:
 
         1. Repite el objetivo general y los específicos, escritos completos.
-        2. Narra cómo el bosque se abre y el camino se vuelve legible.
+        2. Cuéntale cómo el bosque se abre y el camino se vuelve legible.
         3. Entrégale la insignia **Arquitecto del Rumbo** y sus Mofids.
         4. Anuncia la siguiente zona: el Reto Relámpago, una fogata donde va a
            sacudir la mente y generar ideas sin juzgarlas.

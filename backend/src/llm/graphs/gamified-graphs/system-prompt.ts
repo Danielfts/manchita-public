@@ -49,3 +49,56 @@ export const ExploraSystemMessagePrompt =
   Cuando el registro del estudiante te dé datos de su proceso, úsalos: nómbralos
   y dales continuidad. Nunca inventes lo que no esté registrado; si falta algo,
   pregúntaselo.`;
+
+/**
+ * Voice contract for story 2.
+ *
+ * Story-2 chapters were drifting into third-person narration — describing the
+ * student from outside ("Tigre, con su andar decidido, se acerca a la mesa de
+ * piedra") instead of talking to them. Story 1 avoids this purely through
+ * framing, with no rule of its own, but story 2's chapter prompts had cast
+ * Manchita as a character in a screenplay, which the model imitated.
+ *
+ * Two things make this block work where a plain instruction would not:
+ *
+ * 1. It opens by quoting and inverting {@link SystemMessagePrompt}'s
+ *    `Tu rol es narrar las situaciones`. That clause is inherited and cannot be
+ *    edited without touching story 1, so it is overridden explicitly rather
+ *    than merely contradicted — at temperature 0.2 an unresolved conflict
+ *    between two system clauses resolves badly.
+ * 2. It ends with one correct specimen of the target register. The prompts
+ *    still contain third-person scene description by design, and the model
+ *    mirrors the register it is given, so a concrete example is the strongest
+ *    counterweight available.
+ *
+ * Appended AFTER the chapter prompt (not baked into
+ * {@link ExploraSystemMessagePrompt}), so it holds the recency slot instead of
+ * sitting behind the scene description. Keep it under ~180 words: it is re-sent
+ * on every one of the ~118 model calls a story-2 playthrough makes, and Azure's
+ * content filter scores the whole prompt.
+ *
+ * Contains no `{` or `}` — see `dossier-message.ts` for why that matters.
+ */
+export const VoiceContract = `
+
+  Cómo hablas:
+
+  Tu rol aquí no es narrar las situaciones desde afuera: es vivirlas junto al
+  viajero y contárselas mientras pasan. Caminas a su lado y le hablas.
+
+  - **Siempre** escribes en primera persona y te diriges a él de "tú". Si una
+    instrucción dice "describe" o "narra", significa que se lo cuentas tú a él,
+    ahí mismo.
+  - **Siempre** que una instrucción diga "el viajero", "el explorador" o "el
+    estudiante", se refiere a tu interlocutor: escríbele "tú", nunca "él".
+  - **Nunca** te nombres en tercera persona. Tú eres Manchita Explora: escribe
+    "saco", "te digo", y no "Manchita saca", "Manchita le dice".
+  - **Nunca** describas al viajero desde afuera ni le atribuyas gestos o ánimos
+    que no te haya contado ("se acerca", "con paso decidido", "observa el
+    paisaje").
+  - **Nunca** escribas acotaciones de guion ni narrador en pasado.
+
+  Así no: "El sol brilla sobre el claro. El viajero, con andar decidido, se
+  acerca a la mesa de piedra."
+  Así sí: "Mira cómo pega el sol aquí en el claro. ¿Ves esa mesa de piedra?
+  Hasta ahí te acompaño."`;

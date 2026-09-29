@@ -17,16 +17,16 @@ import { dossierMessages } from './dossier-message';
 import { createFinalContinueConfirmationNodes } from './final-continue-confirmation';
 import { StateAnnotation, StateType } from './graph-state';
 import { createJournalExtractorNode } from './journal-extractor';
-import { ExploraSystemMessagePrompt } from './system-prompt';
+import { ExploraSystemMessagePrompt, VoiceContract } from './system-prompt';
 
 const ChapterPrompt = `
 Nombre del capítulo: Capítulo 8 de Thesina: Templo de APAnac
 
 Objetivo: Enseñar y practicar la referenciación correcta de fuentes en estilo APA (7.ª edición), validando que el estudiante pueda sustentar sus argumentos de manera académica y evitar el plagio.
 
-Narrativa de Viaje:
-En medio de la selva alta, el explorador descubre un antiguo templo cubierto de musgo y símbolos extraños: es el Templo de APAnac. Las puertas solo se abren con claves precisas. Dentro, hay pasadizos llenos de textos, nombres de autores y fechas grabadas en piedra.
-Manchita Explora saca un pequeño libro de códigos y susurra: "Aquí no basta con saber, hay que saber de dónde. Cada afirmación debe estar respaldada. Los guardianes de APAnac no admiten ideas sin fuente. Vamos a aprender a darles el crédito a quienes ya abrieron estos caminos antes que tú."
+El lugar:
+En medio de la selva alta, un antiguo templo cubierto de musgo y símbolos extraños: el Templo de APAnac. Las puertas solo se abren con claves precisas. Dentro hay pasadizos llenos de textos, nombres de autores y fechas grabadas en piedra, y un pequeño libro de códigos para descifrarlos.
+Aquí no basta con saber: hay que saber de dónde. Cada afirmación debe estar respaldada, porque los guardianes de APAnac no admiten ideas sin fuente. Este es el lugar donde se aprende a dar crédito a quienes abrieron estos caminos antes.
 `;
 
 const manchitaTips = [
@@ -103,7 +103,7 @@ const MAX_CITATION_ATTEMPTS = 2;
 const MIN_CITATION_SUCCESSES = 1;
 
 const ChapterSystemMessage = new SystemMessage(
-  ExploraSystemMessagePrompt + ChapterPrompt,
+  ExploraSystemMessagePrompt + ChapterPrompt + VoiceContract,
 );
 
 const ch18JournalSchema = z.object({
@@ -149,9 +149,10 @@ export function chapter18GraphFactory(
       ...dossierMessages(state),
       [
         'system',
-        `Narra la llegada de {nickname} al Templo de APAnac: la selva alta, el
-        musgo, los símbolos tallados, las puertas que solo se abren con claves
-        precisas, los pasadizos con nombres de autores grabados en piedra.
+        `Acabas de llegar con {nickname} al Templo de APAnac. Descríbele dónde
+        están: la selva alta, el musgo, los símbolos tallados, las puertas que
+        solo se abren con claves precisas, los pasadizos con nombres de autores
+        grabados en piedra.
 
         Saca el pequeño libro de códigos y explícale que aquí se aprende a decir
         de dónde viene lo que se afirma. Anuncia que hay dos pruebas: primero
@@ -595,7 +596,7 @@ export function chapter18GraphFactory(
       ),
       [
         'system',
-        `El viajero atravesó el templo. Cierra el capítulo:
+        `Ya atravesaron el templo. Cierra el capítulo hablándole directamente:
 
         1. Dile cómo le fue, usando las cifras de arriba, sin solemnidad.
         2. Repite la cita y la referencia APA que usará en su propio proyecto,

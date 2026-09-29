@@ -17,16 +17,16 @@ import { dossierMessages, fact } from './dossier-message';
 import { createFinalContinueConfirmationNodes } from './final-continue-confirmation';
 import { StateAnnotation, StateType } from './graph-state';
 import { createJournalExtractorNode } from './journal-extractor';
-import { ExploraSystemMessagePrompt } from './system-prompt';
+import { ExploraSystemMessagePrompt, VoiceContract } from './system-prompt';
 
 const ChapterPrompt = `
 Nombre del capítulo: Capítulo 9 de Thesina: Sala del Tiempo
 
 Objetivo: Guiar al estudiante en la creación de un calendario global de trabajo, distribuyendo entregas, validaciones y revisiones según los tiempos académicos reales y sus propias capacidades.
 
-Narrativa de Viaje:
-En la cámara más profunda del Templo de APAnac, el explorador encuentra la Sala del Tiempo. Relojes de arena gigantes giran suspendidos en el aire; constelaciones se reflejan en el suelo. Cada movimiento está vinculado a un ciclo de avance. Manchita Explora enciende una antorcha y le entrega una tabla de planificación.
-Le dice: "Todo viaje tiene ritmo. Y este, más que ninguno, necesita fechas claras. Aquí vamos a trazar tu cronograma. No lo subestimes: una propuesta sin fechas es solo una idea flotante. Te enseñaré a marcar el tiempo... antes de que él te marque a ti."
+El lugar:
+La Sala del Tiempo, en la cámara más profunda del Templo de APAnac. Relojes de arena gigantes giran suspendidos en el aire; constelaciones se reflejan en el suelo. Cada movimiento está vinculado a un ciclo de avance. Hay antorchas encendidas y tablas de planificación sobre la piedra.
+Todo viaje tiene ritmo, y este más que ninguno necesita fechas claras. Aquí se traza el cronograma: una propuesta sin fechas es solo una idea flotante. Es el sitio donde se aprende a marcar el tiempo antes de que el tiempo marque a uno.
 `;
 
 const manchitaTips = [
@@ -48,7 +48,7 @@ const scheduleStages = [
 const MAX_COHERENCE_ROUNDS = 2;
 
 const ChapterSystemMessage = new SystemMessage(
-  ExploraSystemMessagePrompt + ChapterPrompt,
+  ExploraSystemMessagePrompt + ChapterPrompt + VoiceContract,
 );
 
 const ch19JournalSchema = z.object({
@@ -99,10 +99,10 @@ export function chapter19GraphFactory(
       ...dossierMessages(state),
       [
         'system',
-        `Narra la llegada de {nickname} a la Sala del Tiempo, en la cámara más
-        profunda del templo: los relojes de arena gigantes suspendidos, las
-        constelaciones reflejadas en el suelo, la antorcha que enciendes. Le
-        entregas una tabla de planificación.
+        `Acabas de entrar con {nickname} a la Sala del Tiempo, en la cámara más
+        profunda del templo. Descríbele lo que ven: los relojes de arena
+        gigantes suspendidos, las constelaciones reflejadas en el suelo, la
+        antorcha que enciendes. Entrégale una tabla de planificación.
 
         Adviértele que aquí vas a comparar lo que escriba con lo que ya
         planificó en el Refugio de Campo y con los recortes que aceptó en el

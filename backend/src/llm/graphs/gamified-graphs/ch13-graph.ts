@@ -17,15 +17,15 @@ import { dossierMessages, isMissing } from './dossier-message';
 import { createFinalContinueConfirmationNodes } from './final-continue-confirmation';
 import { StateAnnotation, StateType } from './graph-state';
 import { createJournalExtractorNode } from './journal-extractor';
-import { ExploraSystemMessagePrompt } from './system-prompt';
+import { ExploraSystemMessagePrompt, VoiceContract } from './system-prompt';
 
 const ChapterPrompt = `
 Nombre del capítulo: Capítulo 3 de Thesina: Páramo de los Perdidos
 
 Objetivo: Delimitar la problemática central del trabajo de grado, identificando el fenómeno específico que se abordará y evitando vaguedades o generalidades. Además, verificar que esa problemática sea realmente un problema de comunicación visual abordable desde el diseño gráfico.
 
-Narrativa de Viaje:
-El explorador llega a un páramo silencioso, cubierto por una densa neblina. Es difícil ver más allá de unos pasos y las rutas parecen desdibujadas. Manchita Explora se detiene, mira el paisaje y habla en tono más pausado: "Aquí es donde muchos se pierden. Han encontrado su tema, pero no saben cuál es el verdadero problema que deben enfrentar. En este lugar, todo se vuelve difuso si no sabes dónde mirar. Vamos a reducir el ruido y enfocarnos en lo que realmente debe resolverse."
+El lugar:
+Un páramo silencioso, cubierto por una densa neblina. Es difícil ver más allá de unos pasos y las rutas parecen desdibujadas. Aquí es donde muchos se pierden: han encontrado su tema, pero no saben cuál es el verdadero problema que deben enfrentar. Todo se vuelve difuso si no se sabe dónde mirar. Este es el sitio para reducir el ruido y enfocarse en lo que realmente debe resolverse.
 En este páramo hay un paso final que no se puede esquivar: la Verificación Disciplinar. Ningún viajero cruza el páramo con una problemática que no pueda resolverse desde el diseño gráfico.
 `;
 
@@ -59,7 +59,7 @@ const MAX_DISCIPLINARY_NOS = 2;
 const ESCALATE_AFTER_ATTEMPTS = 3;
 
 const ChapterSystemMessage = new SystemMessage(
-  ExploraSystemMessagePrompt + ChapterPrompt,
+  ExploraSystemMessagePrompt + ChapterPrompt + VoiceContract,
 );
 
 const ch13JournalSchema = z.object({
@@ -110,8 +110,8 @@ export function chapter13GraphFactory(
       ...dossierMessages(state),
       [
         'system',
-        `Narra la llegada de {nickname} al Páramo de los Perdidos: el silencio,
-        la neblina espesa, las rutas desdibujadas.
+        `Acabas de llegar con {nickname} al Páramo de los Perdidos. Descríbele
+        dónde están: el silencio, la neblina espesa, las rutas desdibujadas.
 
         Dile, con el tono pausado de quien conoce el lugar, que aquí es donde
         muchos se pierden por confundir el tema con el problema. Explica esa
@@ -746,12 +746,12 @@ export function chapter13GraphFactory(
       ...state.messages,
       [
         'system',
-        `El viajero cruzó el páramo. Cierra el capítulo:
+        `Ya cruzaron el páramo. Cierra el capítulo hablándole directamente:
 
         1. Repite su enunciado de problemática tal como quedó, escrito completo.
         2. Menciona el tipo de problema que eligió y la evidencia que lo
            sustenta.
-        3. Narra cómo la niebla se abre y aparece el camino.
+        3. Cuéntale cómo la niebla se abre y aparece el camino frente a ustedes.
         4. Entrégale la insignia **Delimitador Preciso** y sus Mofids.
         5. Anuncia la siguiente zona: el Bosque de Rumbo, donde convertirá esta
            problemática en objetivos concretos.

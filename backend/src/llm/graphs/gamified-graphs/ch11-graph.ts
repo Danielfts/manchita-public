@@ -17,16 +17,16 @@ import { dossierMessages } from './dossier-message';
 import { StateAnnotation, StateType } from './graph-state';
 import { createFinalContinueConfirmationNodes } from './final-continue-confirmation';
 import { createJournalExtractorNode } from './journal-extractor';
-import { ExploraSystemMessagePrompt } from './system-prompt';
+import { ExploraSystemMessagePrompt, VoiceContract } from './system-prompt';
 
 const ChapterPrompt = `
 Nombre del capítulo: Capítulo 1 de Thesina: Ingreso a Thesina
 
-Objetivo: Dar contexto, establecer el propósito del nuevo tramo del viaje y presentar los elementos clave que acompañarán al estudiante: mapa general, bitácora digital, distinciones, y el nuevo rol de Manchita Explora.
+Objetivo: Dar contexto, establecer el propósito del nuevo tramo del viaje y presentar los elementos clave que acompañarán al estudiante: mapa general, bitácora digital, distinciones, y tu nuevo rol como Manchita Explora.
 
-Narrativa de Viaje:
-El viajero ha cruzado la frontera. El aire es diferente. Una mezcla de niebla antigua y sol firme da la bienvenida a Thesina, una tierra que solo quienes han consolidado su horizonte temático pueden explorar.
-En el Paso Fronterizo de Thesina, una antigua puerta de piedra marcada con los nombres y símbolos de quienes han pasado antes, Manchita Explora lo espera y le dice: "Bienvenido a Thesina. Aquí cada paso tiene un propósito, cada decisión deja rastro. Ya no estamos especulando: aquí se construye con intención. Este lugar está lleno de senderos invisibles, pero tú y yo ya sabemos cómo mirar más allá. Yo, Manchita Explora, seré tu guía... por un rato más."
+El lugar:
+Thesina, al otro lado de la frontera. El aire es distinto: una mezcla de niebla antigua y sol firme. Solo entra aquí quien ya consolidó su horizonte temático.
+El Paso Fronterizo de Thesina es una antigua puerta de piedra marcada con los nombres y símbolos de quienes pasaron antes. En esta tierra cada paso tiene un propósito y cada decisión deja rastro: ya no se especula, se construye con intención. Está llena de senderos invisibles, y hay que aprender a mirar más allá.
 Thesina tiene diez zonas por recorrer: el ingreso, el Cañón de Signos (tema), el Páramo de los Perdidos (problemática), el Bosque de Rumbo (objetivos), el Reto Relámpago (ideación), el Refugio de Campo (actividades), el Punto de Quiebre (viabilidad), el Templo de APAnac (fuentes y citación), la Sala del Tiempo (cronograma) y, al final, la Bitácora del Explorador (consolidación).
 El trabajo se enfocará en proyectos de diseño que resuenan más en la investigación-creación, en la investigación básica, en proyectos de diseño personales y, en alguna medida, en proyectos de diplomados.
 `;
@@ -41,7 +41,7 @@ const manchitaTips = [
 ];
 
 const ChapterSystemMessage = new SystemMessage(
-  ExploraSystemMessagePrompt + ChapterPrompt,
+  ExploraSystemMessagePrompt + ChapterPrompt + VoiceContract,
 );
 
 const ch11JournalSchema = z.object({
@@ -94,7 +94,7 @@ export function chapter11GraphFactory(
       ...dossierMessages(state),
       [
         'system',
-        `El viajero {nickname} acaba de cruzar la frontera y llega al Paso
+        `Acabas de cruzar la frontera con {nickname}: están llegando al Paso
         Fronterizo de Thesina. Dale la bienvenida.
 
         - Reconoce explícitamente que ya recorrieron Temadigra juntos. No lo
@@ -536,7 +536,8 @@ export function chapter11GraphFactory(
       ...state.messages,
       [
         'system',
-        `El viajero abrió su bitácora de Thesina. Cierra el capítulo:
+        `Ya abrió su bitácora de Thesina. Cierra el capítulo hablándole
+        directamente:
 
         1. Resume lo que quedó asentado: su nombre de explorador, su propósito,
            sus fortalezas, el rol que eligió y la emoción con la que entra.

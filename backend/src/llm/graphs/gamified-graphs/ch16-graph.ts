@@ -17,16 +17,16 @@ import { dossierMessages } from './dossier-message';
 import { createFinalContinueConfirmationNodes } from './final-continue-confirmation';
 import { StateAnnotation, StateType } from './graph-state';
 import { createJournalExtractorNode } from './journal-extractor';
-import { ExploraSystemMessagePrompt } from './system-prompt';
+import { ExploraSystemMessagePrompt, VoiceContract } from './system-prompt';
 
 const ChapterPrompt = `
 Nombre del capítulo: Capítulo 6 de Thesina: Refugio de Campo
 
 Objetivo: Ayudar al estudiante a organizar sus actividades prácticas —investigación de campo, validaciones, diseño, prototipos y documentación— asignando tiempos y recursos de manera realista.
 
-Narrativa de Viaje:
-En una zona tranquila y protegida del bosque, el explorador encuentra un Refugio de Campo. Hay mapas extendidos sobre una mesa, brújulas, cronómetros y cajas con insumos. Manchita Explora prepara café y le entrega una libreta de planificación.
-Le dice: "Toda buena expedición necesita logística. Aquí no improvisamos: aquí se estructura. Vamos a bajar a tierra lo que tienes en mente. ¿Qué vas a hacer, cuándo, con qué y para qué?"
+El lugar:
+Un Refugio de Campo en una zona tranquila y protegida del bosque. Hay mapas extendidos sobre una mesa, brújulas, cronómetros, cajas con insumos, café recién hecho y libretas de planificación.
+Toda buena expedición necesita logística: aquí no se improvisa, aquí se estructura. Es el sitio para bajar a tierra lo que se tiene en mente — qué se va a hacer, cuándo, con qué y para qué.
 `;
 
 const manchitaTips = [
@@ -58,7 +58,7 @@ const activityFamilies = [
 ];
 
 const ChapterSystemMessage = new SystemMessage(
-  ExploraSystemMessagePrompt + ChapterPrompt,
+  ExploraSystemMessagePrompt + ChapterPrompt + VoiceContract,
 );
 
 const ch16JournalSchema = z.object({
@@ -104,9 +104,9 @@ export function chapter16GraphFactory(
       ...dossierMessages(state),
       [
         'system',
-        `Narra la llegada de {nickname} al Refugio de Campo: la zona protegida,
-        los mapas sobre la mesa, las brújulas, los cronómetros, el café. Le
-        entregas una libreta de planificación.
+        `Acabas de llegar con {nickname} al Refugio de Campo. Descríbele dónde
+        están: la zona protegida, los mapas sobre la mesa, las brújulas, los
+        cronómetros, el café. Entrégale una libreta de planificación.
 
         Si en su registro hay una metodología declarada en Temadigra o un aliado
         estratégico, nómbralos aquí: la logística tiene que apoyarse en eso, no
@@ -450,7 +450,7 @@ export function chapter16GraphFactory(
       ...state.messages,
       [
         'system',
-        `El viajero organizó su expedición. Cierra el capítulo:
+        `Ya organizó su expedición. Cierra el capítulo hablándole directamente:
 
         1. Recapitula los cuatro frentes con sus tiempos, en una lista breve.
         2. Nombra explícitamente los **riesgos o alertas tempranas** que tú ves

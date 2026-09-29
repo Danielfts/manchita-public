@@ -18,16 +18,16 @@ import { dossierMessages } from './dossier-message';
 import { createFinalContinueConfirmationNodes } from './final-continue-confirmation';
 import { StateAnnotation, StateType } from './graph-state';
 import { createJournalExtractorNode } from './journal-extractor';
-import { ExploraSystemMessagePrompt } from './system-prompt';
+import { ExploraSystemMessagePrompt, VoiceContract } from './system-prompt';
 
 const ChapterPrompt = `
 Nombre del capítulo: Capítulo 2 de Thesina: Cañón de Signos
 
 Objetivo: Guiar al estudiante en la definición clara del tema central de su trabajo de grado, ayudándole a reflexionar sobre el campo de estudio, la pertinencia del tema y su conexión personal con él.
 
-Narrativa de Viaje:
-Manchita Explora y el explorador llegan al Cañón de Signos, un lugar lleno de inscripciones, fragmentos de ideas, nombres de temas, palabras clave y antiguos registros dejados por otros viajeros. Es un espacio de memoria colectiva, pero también de reflexión personal.
-Manchita Explora le dice: "Aquí es donde quienes llegaron antes que tú dejaron señales de sus temas. Pero no estás aquí para copiar, sino para encontrar lo que verdaderamente te importa. Mira con atención: cada signo puede ayudarte a descubrir eso que no sabías que ya sabías."
+El lugar:
+El Cañón de Signos: paredes llenas de inscripciones, fragmentos de ideas, nombres de temas, palabras clave y antiguos registros dejados por otros viajeros. Es un espacio de memoria colectiva, pero también de reflexión personal.
+Los que llegaron antes dejaron aquí señales de sus temas. No se viene a copiarlas, sino a reconocer lo que de verdad importa: cada signo puede ayudar a descubrir eso que ya se sabía sin saberlo.
 `;
 
 const manchitaTips = [
@@ -98,7 +98,7 @@ const signKeywords: Record<string, string[]> = {
 };
 
 const ChapterSystemMessage = new SystemMessage(
-  ExploraSystemMessagePrompt + ChapterPrompt,
+  ExploraSystemMessagePrompt + ChapterPrompt + VoiceContract,
 );
 
 const ch12JournalSchema = z.object({
@@ -144,8 +144,9 @@ export function chapter12GraphFactory(
       ...dossierMessages(state),
       [
         'system',
-        `Narra la llegada de {nickname} al Cañón de Signos: las paredes de roca
-        cubiertas de inscripciones, palabras y registros de viajeros anteriores.
+        `Acabas de llegar con {nickname} al Cañón de Signos. Descríbele lo que
+        tienen enfrente: las paredes de roca cubiertas de inscripciones,
+        palabras y registros de viajeros anteriores.
 
         Si en su registro aparecen conceptos clave del Mirador de Mapeo de
         Temadigra, señálalos como signos que él mismo dejó grabados allí y que
@@ -460,8 +461,8 @@ export function chapter12GraphFactory(
       ...state.messages,
       [
         'system',
-        `El viajero encontró su tema entre los signos del cañón. Cierra el
-        capítulo:
+        `Ya encontró su tema entre los signos del cañón. Cierra el capítulo
+        hablándole directamente:
 
         1. Repite su enunciado de tema tal como quedó, para que lo vea escrito.
         2. Resume las palabras clave que lo llevaron hasta él y la razón por la

@@ -18,15 +18,16 @@ import { dossierMessages } from './dossier-message';
 import { createFinalContinueConfirmationNodes } from './final-continue-confirmation';
 import { StateAnnotation, StateType } from './graph-state';
 import { createJournalExtractorNode } from './journal-extractor';
-import { ExploraSystemMessagePrompt } from './system-prompt';
+import { ExploraSystemMessagePrompt, VoiceContract } from './system-prompt';
 
 const ChapterPrompt = `
 Nombre del capítulo: Capítulo 5 de Thesina: Reto Relámpago
 
 Objetivo: Estimular al estudiante a generar múltiples ideas o enfoques rápidamente, saliendo de su zona de confort creativa, sin necesidad de realizar una investigación profunda en esta etapa.
 
-Narrativa de Viaje:
-Al caer la noche, el explorador se une a una fogata improvisada en un claro del bosque. Manchita Explora saca una baraja desgastada con cartas marcadas y le lanza un reto: "Ahora que tienes tema, problema y rumbo, vamos a sacudir tu mente. Aquí no hay respuestas correctas, solo caminos que aún no has pisado. Saquemos ideas en bruto, sin juzgar. A veces, la mejor solución nace de un juego rápido."
+El lugar:
+Una fogata improvisada en un claro del bosque, al caer la noche. Sobre una manta hay una baraja desgastada con cartas marcadas: es un juego de retos.
+Con el tema, el problema y el rumbo ya definidos, esta parada sirve para sacudir la mente. Aquí no hay respuestas correctas, solo caminos que todavía no se han pisado: se sacan ideas en bruto, sin juzgar. A veces la mejor solución nace de un juego rápido.
 `;
 
 const manchitaTips = [
@@ -55,7 +56,7 @@ const challengeQuestions = [
 ];
 
 const ChapterSystemMessage = new SystemMessage(
-  ExploraSystemMessagePrompt + ChapterPrompt,
+  ExploraSystemMessagePrompt + ChapterPrompt + VoiceContract,
 );
 
 const ch15JournalSchema = z.object({
@@ -101,8 +102,9 @@ export function chapter15GraphFactory(
       ...dossierMessages(state),
       [
         'system',
-        `Narra la llegada de {nickname} a la fogata en el claro del bosque, al
-        caer la noche. Saca la baraja desgastada.
+        `Acabas de sentarte con {nickname} en la fogata del claro del bosque, al
+        caer la noche. Descríbele el lugar y saca delante de él la baraja
+        desgastada.
 
         Recuérdale en una frase lo que ya tiene: tema, problema y objetivos. Y
         dile que ahora toca lo contrario del rigor: sacudir la mente, sacar

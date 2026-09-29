@@ -17,15 +17,16 @@ import { dossierMessages, fact } from './dossier-message';
 import { createFinalContinueConfirmationNodes } from './final-continue-confirmation';
 import { StateAnnotation, StateType } from './graph-state';
 import { createJournalExtractorNode } from './journal-extractor';
-import { ExploraSystemMessagePrompt } from './system-prompt';
+import { ExploraSystemMessagePrompt, VoiceContract } from './system-prompt';
 
 const ChapterPrompt = `
 Nombre del capítulo: Capítulo 7 de Thesina: Punto de Quiebre
 
 Objetivo: Refinar la delimitación del tema y la problemática, asegurando que sean viables en el tiempo disponible, con los recursos reales del estudiante y dentro de los marcos del diseño gráfico.
 
-Narrativa de Viaje:
-El camino se estrecha. El explorador llega a una encrucijada rocosa donde debe dejar parte de su carga para continuar. Algunas ideas que antes parecían valiosas ahora resultan innecesarias. Manchita Explora, con mirada seria, habla claro: "Aquí toca soltar. No todo lo que imaginaste cabe en este tramo del viaje. Hay ideas buenas que tendrás que dejar para otro momento. Lo importante ahora es que tu propuesta sea realizable, concreta, y se sostenga. Vamos a ajustar el peso."
+El lugar:
+Un camino que se estrecha hasta una encrucijada rocosa. Para pasar hay que dejar parte de la carga: ideas que antes parecían valiosas aquí resultan innecesarias.
+Aquí toca soltar. No todo lo imaginado cabe en este tramo del viaje, y hay ideas buenas que quedan para otro momento. Lo que importa en este punto es que la propuesta sea realizable, concreta y se sostenga: es donde se ajusta el peso.
 `;
 
 const manchitaTips = [
@@ -35,7 +36,7 @@ const manchitaTips = [
 ];
 
 const ChapterSystemMessage = new SystemMessage(
-  ExploraSystemMessagePrompt + ChapterPrompt,
+  ExploraSystemMessagePrompt + ChapterPrompt + VoiceContract,
 );
 
 const ch17JournalSchema = z.object({
@@ -76,8 +77,9 @@ export function chapter17GraphFactory(
       ...dossierMessages(state),
       [
         'system',
-        `Narra la llegada de {nickname} al Punto de Quiebre: el camino que se
-        estrecha, la encrucijada rocosa, la carga que ya no cabe.
+        `Acabas de llegar con {nickname} al Punto de Quiebre. Descríbele lo que
+        tienen delante: el camino que se estrecha, la encrucijada rocosa, la
+        carga que ya no cabe.
 
         Si en su registro aparece el estancamiento que reconoció en el Pantano
         de la Inacción de Temadigra, nómbralo: es la misma tendencia volviendo a
@@ -401,7 +403,8 @@ export function chapter17GraphFactory(
       ...state.messages,
       [
         'system',
-        `El viajero soltó lastre y pudo pasar la encrucijada. Cierra el capítulo:
+        `Ya soltó lastre y pudieron pasar la encrucijada. Cierra el capítulo
+        hablándole directamente:
 
         1. Nombra lo que dejó atrás y reconoce que costaba dejarlo. No lo
            minimices: era una idea buena que no cabía.

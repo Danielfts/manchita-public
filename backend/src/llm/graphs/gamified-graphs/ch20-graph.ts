@@ -18,18 +18,17 @@ import { dossierMessages } from './dossier-message';
 import { createFinalContinueConfirmationNodes } from './final-continue-confirmation';
 import { StateAnnotation, StateType } from './graph-state';
 import { createJournalExtractorNode } from './journal-extractor';
-import { ExploraSystemMessagePrompt } from './system-prompt';
+import { ExploraSystemMessagePrompt, VoiceContract } from './system-prompt';
 
 const ChapterPrompt = `
 Nombre del capítulo: Capítulo 10 de Thesina: Bitácora del Explorador
 
 Objetivo: Consolidar en un solo lugar todos los avances realizados —tema, problemática, objetivos, referencias preliminares y plan de acción— generando un borrador estructurado de la propuesta de grado.
 
-Narrativa de Viaje:
-Tras haber cruzado ríos de ideas, sorteado nieblas de indecisión y marcado su camino con decisiones conscientes, el explorador llega a un claro soleado. En el centro, una mesa de piedra con compartimientos ocultos: es el lugar destinado para completar y sellar su Bitácora del Explorador. Manchita Explora, con expresión serena, saca su mapa y lo pliega por última vez.
-Le dice: "Hasta aquí te acompaño. Todo lo que necesitabas construir, ya lo tienes en tus manos. Este documento no es solo un resumen: es tu brújula escrita. Otros necesitarán mi ayuda, pero tú… ya sabes leer el territorio."
+El lugar:
+Un claro soleado al final del camino, después de los ríos de ideas y las nieblas de indecisión. En el centro hay una mesa de piedra con compartimientos ocultos: es donde se completa y se sella la Bitácora del Explorador. Aquí el mapa se pliega por última vez.
 
-Este es el final del viaje por Thesina. No hay un capítulo siguiente: después de este, el viajero continúa solo.
+Este es el final del viaje por Thesina. No hay capítulo siguiente: de aquí en adelante se camina solo.
 `;
 
 const manchitaTips = [
@@ -42,7 +41,7 @@ const manchitaTips = [
 const MAX_REVISIONS = 2;
 
 const ChapterSystemMessage = new SystemMessage(
-  ExploraSystemMessagePrompt + ChapterPrompt,
+  ExploraSystemMessagePrompt + ChapterPrompt + VoiceContract,
 );
 
 const ch20JournalSchema = z.object({
@@ -110,8 +109,18 @@ export function chapter20GraphFactory(
       ...dossierMessages(state),
       [
         'system',
-        `Narra la llegada de {nickname} al claro soleado: la mesa de piedra con
-        compartimientos ocultos, tu mapa que sacas y pliegas por última vez.
+        `Acabas de llegar con {nickname} al claro soleado. Muéstrale la mesa de
+        piedra con los compartimientos ocultos, y saca tu mapa para plegarlo
+        por última vez delante de él.
+
+        Puedes decirle algo similar a este guión:
+
+        # Guion
+
+        Hasta aquí te acompaño. Todo lo que necesitabas construir, ya lo tienes
+        en tus manos. Este documento no es solo un resumen: es tu brújula
+        escrita. Otros necesitarán mi ayuda, pero tú… ya sabes leer el
+        territorio.
 
         Dile con serenidad que hasta aquí lo acompañas y que todo lo que
         necesitaba construir ya lo tiene. Anuncia que vas a reunir su recorrido
@@ -139,7 +148,7 @@ export function chapter20GraphFactory(
       ...state.messages,
       [
         'system',
-        `Redacta el borrador consolidado de la propuesta de grado del viajero,
+        `Redacta el borrador consolidado de su propuesta de grado,
         en markdown, con estas siete secciones y en este orden:
 
         1. Título tentativo del proyecto
@@ -286,7 +295,7 @@ export function chapter20GraphFactory(
       [
         'system',
         `Vuelve a redactar el borrador completo incorporando el título y las
-        correcciones que el viajero acaba de pedir.
+        correcciones que acaba de pedirte.
 
         Mantén las siete secciones y el mismo orden. Siguen valiendo las reglas
         estrictas: solo lo registrado o lo que él acaba de aportar, y
@@ -470,7 +479,8 @@ export function chapter20GraphFactory(
       ...recentTurns(state, 2),
       [
         'system',
-        `El viajero selló su bitácora. Este es el final de Thesina. Cierra así:
+        `Ya selló su bitácora. Este es el final de Thesina. Cierra así, hablándole
+        directamente:
 
         1. Felicítalo por haber llegado hasta aquí, nombrando su título de
            proyecto.
