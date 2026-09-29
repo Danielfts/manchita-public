@@ -232,7 +232,7 @@
               <div class="chapter-entry">
                 <h3 class="chapter-entry-title">
                   <span class="chapter-badge">Cap. {{ entry.chapter }}</span>
-                  {{ entry.chapterTitle }}
+                  {{ entry.chapterTitle | titlecase }}
                 </h3>
                 <div class="row g-2 mt-1">
                   @for (field of entry.fields; track field.label) {

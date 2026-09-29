@@ -15,4 +15,9 @@ export class MedalModalComponent {
 
   @Input() medal?: MedalDto;
   @Input() pointsGained: number = 0;
+  /**
+   * Shown after the last chapter of Manchita Explora instead of the regular
+   * chapter-completed copy. Same layout and styling; only the wording changes.
+   */
+  @Input() storyComplete: boolean = false;
 }

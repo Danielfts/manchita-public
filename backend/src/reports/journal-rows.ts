@@ -1,3 +1,4 @@
+import { MMD_FIELD_KEYS } from 'src/game/journal-value';
 import { sentenceCase } from './report-format';
 
 /** The parts of a chapter a report labels journal entries with. */
@@ -65,14 +66,67 @@ const JOURNAL_FIELD_LABELS: Record<string, string> = {
   // Ch10
   guardianQuestionsAndAnswers: 'Preguntas de los guardianes y respuestas',
   questionsAndAnswers: 'Preguntas y respuestas',
+  // ── Story 2 (Thesina) ──
+  // Ch11
+  explorerName: 'Nombre de explorador',
+  projectPurpose: 'Propósito del proyecto',
+  personalStrengths: 'Fortalezas personales',
+  explorerRole: 'Rol de explorador',
+  entryEmotion: 'Emoción al entrar a Thesina',
+  // Ch12
+  selectedKeywords: 'Palabras clave seleccionadas',
+  tentativeTopic: 'Tema tentativo',
+  personalConnection: 'Conexión personal y pertinencia',
+  visualCommunicationRationale:
+    'Justificación como problema de comunicación visual',
+  // Ch13
+  identifiedSituation: 'Situación identificada',
+  problemEvidence: 'Evidencia del problema',
+  problemStatement: 'Enunciado de la problemática',
+  problemType: 'Tipo de problema',
+  disciplinaryCheck: 'Verificación disciplinar',
+  // Ch14
+  generalObjective: 'Objetivo general',
+  specificObjectives: 'Objetivos específicos',
+  objectivesObservation: 'Observación sobre los objetivos',
+  // Ch15
+  challengeAnswers: 'Respuestas a las preguntas reto',
+  threeIdeas: 'Tres ideas o enfoques',
+  favoriteIdea: 'Idea elegida',
+  manchitaOpinion: 'Opinión de Manchita sobre la idea',
+  // Ch16
+  fieldActivities: 'Actividades de campo',
+  preliminarySchedule: 'Cronograma preliminar',
+  keyNeeds: 'Necesidades clave',
+  earlyRisks: 'Riesgos o alertas tempranas',
+  // Ch17
+  timeAndResources: 'Tiempo y recursos reales',
+  scopeAdjustment: 'Ajuste de alcance',
+  refinedStatement: 'Tema y problemática refinados',
+  // Ch18
+  fragmentClassification: 'Clasificación de fragmentos',
+  apaExample: 'Ejemplo de cita y referencia APA',
+  validatedSources: 'Fuentes validadas',
+  sourceReflection: 'Reflexión sobre fuentes y plagio',
+  // Ch19
+  academicMilestones: 'Hitos académicos',
+  globalSchedule: 'Cronograma global',
+  riskWeek: 'Semana crítica',
+  contingencyPlan: 'Plan ante imprevistos',
+  scheduleCoherence: 'Coherencia del cronograma',
+  // Ch20
+  projectTitle: 'Título tentativo del proyecto',
+  consolidatedDocument: 'Propuesta consolidada',
+  selfReview: 'Autoevaluación de la propuesta',
+  finalReflection: 'Reflexión final del recorrido',
 };
 
 const FIELD_ORDER = new Map(
   Object.keys(JOURNAL_FIELD_LABELS).map((key, index) => [key, index]),
 );
 
-/** Keys extracted as Mermaid markup (mirrors `journal-extractor.ts`). */
-const DIAGRAM_FIELD_KEYS = new Set(['conceptMap']);
+/** Keys extracted as Mermaid markup. Shared with the graph extractor. */
+const DIAGRAM_FIELD_KEYS = MMD_FIELD_KEYS;
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);

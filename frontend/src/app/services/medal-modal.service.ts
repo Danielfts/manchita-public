@@ -13,9 +13,15 @@ export class MedalModalService {
    * Opens a celebratory modal for a newly obtained medal and/or points.
    * @param options.medal  The medal to display (optional).
    * @param options.pointsGained  Points earned (optional, shown when > 0).
+   * @param options.storyComplete  Celebrate finishing Manchita Explora instead
+   *   of a single chapter (optional).
    * @returns The NgbModalRef result promise.
    */
-  show(options: { medal?: MedalDto; pointsGained?: number }) {
+  show(options: {
+    medal?: MedalDto;
+    pointsGained?: number;
+    storyComplete?: boolean;
+  }) {
     const modalRef = this.modalService.open(MedalModalComponent, {
       centered: true,
       backdrop: 'static',
@@ -26,6 +32,7 @@ export class MedalModalService {
       modalRef.componentInstance.medal = options.medal;
     }
     modalRef.componentInstance.pointsGained = options.pointsGained ?? 0;
+    modalRef.componentInstance.storyComplete = options.storyComplete ?? false;
     return modalRef;
   }
 }

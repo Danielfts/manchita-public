@@ -80,6 +80,15 @@ export class GameChatComponent implements OnInit, OnChanges {
   });
   points = input<number>(0);
   mode = input<ChatMode>('game');
+  /**
+   * Whether `chapter` is the opening chapter of the story on screen.
+   *
+   * Derived by the parent from the story-filtered chapter list. The child only
+   * ever receives a single chapter, so it cannot tell on its own, and hardcoding
+   * `index === 1 || index === 11` would put the story boundary in yet another
+   * place.
+   */
+  isFirstChapterOfStory = input<boolean>(false);
   chapterChats = input.required<GameChatDto[] | null>();
   sortedChapterChats = computed(() => {
     const chats = this.chapterChats() || [];
@@ -186,6 +195,10 @@ export class GameChatComponent implements OnInit, OnChanges {
           'Hubo un error inesperado en la interacción',
           '',
         );
+        // `complete` never fires on an errored stream, so without this the
+        // input stays disabled for the rest of the session and the chapter is
+        // unrecoverable without a reload.
+        this.responsePending.set(false);
       },
       complete: () => {
         this.responsePending.set(false);
@@ -237,7 +250,7 @@ export class GameChatComponent implements OnInit, OnChanges {
       if (
         // Start Chapter
         chat.chapterId === chapter.id &&
-        chapter.index === 1 &&
+        this.isFirstChapterOfStory() &&
         chat.thread.length === 0
       ) {
         this.triggerIntro(chat);
@@ -328,6 +341,9 @@ export class GameChatComponent implements OnInit, OnChanges {
           'Hubo un error inesperado en la interacción',
           '',
         );
+        // Release the input here too: a failed cutscene otherwise leaves the
+        // chapter with no way to type and no way to retry.
+        this.responsePending.set(false);
       }
       return false;
     }

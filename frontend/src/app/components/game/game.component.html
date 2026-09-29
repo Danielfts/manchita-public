@@ -40,6 +40,7 @@
       [navigateToChatId]="navigateToChat"
       [points]="selectedGame!.points"
       [mode]="selectedStoryId === '2' ? 'pro' : 'game'"
+      [isFirstChapterOfStory]="selectedChapter.index === firstChapterIndex"
       (chapterCompleted)="onChapterCompleted()"
     ></app-game-chat>
   } @else if (!(selectedStoryId === '2' && !story2Unlocked)) {

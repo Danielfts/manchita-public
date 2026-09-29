@@ -249,10 +249,7 @@ export function chapter7GraphFactory(
     ]);
     const response = await prompt
       .pipe(llm)
-      .invoke(
-        { balance },
-        { tags: [RESPONSE_NODE] },
-      );
+      .invoke({ balance }, { tags: [RESPONSE_NODE] });
     return { messages: [response] };
   };
 
@@ -377,9 +374,12 @@ export function chapter7GraphFactory(
   };
 
   const presentMerchantAndRoutes = async (state: StateType) => {
-    const secretRoute = 'Ruta Secreta: Un mapa antiguo que solo reveló el comerciante a los viajeros más decididos. Esta ruta integra aprendizajes de múltiples enfoques y permite una exploración más libre y personalizada del territorio.';
-    const allRoutes = state.secretRoutePurchased ? [...projectRoutes, secretRoute] : projectRoutes;
-    
+    const secretRoute =
+      'Ruta Secreta: Un mapa antiguo que solo reveló el comerciante a los viajeros más decididos. Esta ruta integra aprendizajes de múltiples enfoques y permite una exploración más libre y personalizada del territorio.';
+    const allRoutes = state.secretRoutePurchased
+      ? [...projectRoutes, secretRoute]
+      : projectRoutes;
+
     const prompt = ChatPromptTemplate.fromMessages([
       ChapterSystemMessage,
       [

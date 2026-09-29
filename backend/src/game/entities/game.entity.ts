@@ -12,6 +12,10 @@ export class Game extends BaseTimestampsEntity {
   @Column({ type: 'timestamp', nullable: true })
   unlockedStory2At!: Date | null;
 
+  /** Set the first time chapter 20 is completed; null while Thesina is unfinished. */
+  @Column({ type: 'timestamp', nullable: true })
+  completedStory2At!: Date | null;
+
   @Column({ type: 'uuid', name: 'user_id' })
   userId!: string;
 

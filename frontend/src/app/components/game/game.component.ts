@@ -71,11 +71,7 @@ export class GameComponent implements OnDestroy, OnInit {
     this.gameChapterChats = this.selectedGame!.chats.filter(
       (i) => i.chapterId === this.selectedChapter!.id,
     );
-    const selectedChat = this.gameChapterChats.reduce((latest, current) =>
-      new Date(current.createdAt) > new Date(latest.createdAt)
-        ? current
-        : latest,
-    );
+    const selectedChat = this.latestChat(this.gameChapterChats);
     this.selectedChatId = selectedChat?.id ?? null;
     if (this.selectedChatId !== null && this.selectedChapter) {
       await this._getChat(
@@ -85,6 +81,21 @@ export class GameComponent implements OnDestroy, OnInit {
       );
       this.navigateToChapterChat(this.selectedChapter.id, this.selectedChatId);
     }
+  }
+
+  /**
+   * Most recently created chat in a chapter, or null when there are none.
+   *
+   * An unseeded `reduce` throws on an empty array, which is reachable whenever a
+   * chapter has no attempts yet.
+   */
+  private latestChat(chats: GameChatDto[]): GameChatDto | null {
+    if (chats.length === 0) return null;
+    return chats.reduce((latest, current) =>
+      new Date(current.createdAt) > new Date(latest.createdAt)
+        ? current
+        : latest,
+    );
   }
 
   createChatInChapter = async () => {
@@ -107,6 +118,7 @@ export class GameComponent implements OnDestroy, OnInit {
   onChapterCompleted = async () => {
     const gameId = this.selectedGame?.id;
     if (!gameId) return;
+    const wasStory2Complete = this.selectedGame?.completedStory2At != null;
     const currentProfileValue = this.authService.profile();
     const [, updatedProfileResponse] = await Promise.all([
       this._getGame(gameId),
@@ -138,6 +150,17 @@ export class GameComponent implements OnDestroy, OnInit {
         });
         if (!accepted) return;
       }
+
+      // Finishing chapter 20 stamps completedStory2At server-side. Reacting to
+      // that transition, rather than to a hardcoded chapter index, keeps the
+      // story boundary in one place.
+      const justFinishedStory2 =
+        !wasStory2Complete && this.selectedGame?.completedStory2At != null;
+      if (justFinishedStory2) {
+        await this.waitForChapterCompletionModal({ storyComplete: true });
+        return;
+      }
+
       await this.goToNextChapterIfAvailable();
     }
   };
@@ -163,14 +186,29 @@ export class GameComponent implements OnDestroy, OnInit {
     this.navigateToChapterChat(chapterId, chatId);
   };
 
+  /**
+   * Index of the first chapter of the story currently on screen.
+   *
+   * `chapters` is already filtered to one story and ordered by index, so this
+   * is 1 for Manchita Guía and 11 for Manchita Explora. Deriving it beats
+   * hardcoding either number: the story boundary already lives in the chapter
+   * seed and in `unlockStory2`, and a fourth copy would be one too many.
+   */
+  get firstChapterIndex(): number | null {
+    return this.chapters.at(0)?.index ?? null;
+  }
+
   getStepperLabel(item: Chapter) {
     const index = item.index;
-    if (index === 1) return item.shortTitle;
+    if (index === this.firstChapterIndex) return item.shortTitle;
+    // The previous chapter may be absent from `chapters` when it belongs to the
+    // other story, so it is guarded rather than asserted.
     const previousChapter = this.chapters.find((ch) => ch.index === index - 1);
+    if (!previousChapter) return item.shortTitle;
     const isCompleted = this.selectedGame?.completedChapters.some(
-      (completed) => completed.chapterId === previousChapter!.id,
+      (completed) => completed.chapterId === previousChapter.id,
     );
-    return isCompleted || index === 1 ? item.shortTitle : '?';
+    return isCompleted ? item.shortTitle : '?';
   }
 
   getStepIsCompleted(item: Chapter) {
@@ -181,8 +219,9 @@ export class GameComponent implements OnDestroy, OnInit {
   }
 
   private async waitForChapterCompletionModal(options: {
-    pointsGained: number;
+    pointsGained?: number;
     medal?: MedalDto;
+    storyComplete?: boolean;
   }) {
     const modalRef = this.medalModalService.show(options);
     try {
@@ -268,14 +307,7 @@ export class GameComponent implements OnDestroy, OnInit {
       (item) => item.chapterId === this.selectedChapter!.id,
     );
 
-    const selectedChat =
-      this.gameChapterChats.length > 0
-        ? this.gameChapterChats.reduce((latest, current) =>
-            new Date(current.createdAt) > new Date(latest.createdAt)
-              ? current
-              : latest,
-          )
-        : null;
+    const selectedChat = this.latestChat(this.gameChapterChats);
 
     this.selectedChatId = selectedChat?.id ?? null;
     if (this.selectedChatId !== null) {
@@ -315,14 +347,9 @@ export class GameComponent implements OnDestroy, OnInit {
       this.gameService.getChapters().pipe(filter((i) => i.length > 0)),
     );
     
-    // Filter chapters by story ID
+    // Filter chapters by story ID, keeping the API's index ordering.
     this.chapters = allChapters.filter((item) => item.story === storyId);
-    
-    // Check if Story 2 is unlocked
-    if (storyId === 2 && this.selectedGame) {
-      this.story2Unlocked = this.selectedGame.unlockedStory2At !== null;
-    }
-    
+
     console.debug(storyId);
     console.debug(this.chapters);
   }
@@ -354,6 +381,12 @@ export class GameComponent implements OnDestroy, OnInit {
     const gamePromise = this._getGame(gameId!);
     const chapterPromise = this._getChapters(storyIdInt);
     await Promise.all([chapterPromise, gamePromise]);
+    // Resolved only once the game has actually loaded. Computing it inside
+    // _getChapters raced _getGame, so an unlocked Story 2 showed the lock
+    // screen. `!= null` is deliberate: the DTO field is `string | null |
+    // undefined`, and `!== null` would let `undefined` read as unlocked.
+    this.story2Unlocked =
+      storyIdInt !== 2 || this.selectedGame?.unlockedStory2At != null;
     if (chapterId === null && chatId === null) {
       this.initializeChapterAndChat(this.getInitialChapterIndex());
     } else {
