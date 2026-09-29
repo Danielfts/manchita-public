@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.2.3](https://github.com/Danielfts/manchita/compare/v0.2.2...v0.2.3) (2026-09-29)
+
+### Bug Fixes
+
+* **explora:** make Manchita speak to the student instead of narrating ([560bf87](https://github.com/Danielfts/manchita/commit/560bf879163c0ee769d7dcc2a1cd3158fe8c1818))
 ## [0.2.2](https://github.com/Danielfts/manchita/compare/v0.2.1...v0.2.2) (2026-09-29)
 
 ### Bug Fixes
