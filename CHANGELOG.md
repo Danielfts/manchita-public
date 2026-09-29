@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.2.0](https://github.com/Danielfts/manchita/compare/v0.1.5...v0.2.0) (2026-09-29)
+
+### ⚠ BREAKING CHANGES
+
+* **activity:** backend/sql/activity-views.sql must be run against the
+  database before deploying. It adds the app_view column, makes mode nullable
+  and backfills QNA/GUIDE/EXPLORE onto view ids. The script is idempotent, so
+  re-run it after deploying to sweep rows the old code wrote in between.
+  Endpoints are renamed: POST /api/activity/mode-ping becomes view-ping, and
+  GET /api/activity/mode-summary[/user] becomes summary[/user].
+
+### Features
+
+* **activity:** track time per view and retire the request-driven tracker ([dbf097d](https://github.com/Danielfts/manchita/commit/dbf097d292c451f61abe1ecd553f9899b461562c))
+* **explora:** implement Manchita Explora (story 2, chapters 11-20) ([c585676](https://github.com/Danielfts/manchita/commit/c5856761d68ed6e449003138b4721726bed09bb7))
+* update binary file handling and add new PDF documents for narrative guides ([b308fad](https://github.com/Danielfts/manchita/commit/b308fadb7cc735bfc67cfb63a8fc98f543bc47b5))
+
+### Bug Fixes
+
+* **llm:** recover from Azure content-filter rejections instead of dying ([e37e8e4](https://github.com/Danielfts/manchita/commit/e37e8e45839b0c7a1847e6b73a21fc5edb0f8295))
 ## [0.1.5](https://github.com/Danielfts/manchita/compare/v0.1.4...v0.1.5) (2026-09-14)
 
 ### Features
