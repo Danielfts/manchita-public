@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.2.2](https://github.com/Danielfts/manchita/compare/v0.2.1...v0.2.2) (2026-09-29)
+
+### Bug Fixes
+
+* **content:** correct Spanish typos in chapter text and the ch2 prompt ([829b045](https://github.com/Danielfts/manchita/commit/829b045eb102baed929e6c9a3377619db64cec63))
 ## [0.2.1](https://github.com/Danielfts/manchita/compare/v0.2.0...v0.2.1) (2026-09-29)
 ## [0.2.0](https://github.com/Danielfts/manchita/compare/v0.1.5...v0.2.0) (2026-09-29)
 
