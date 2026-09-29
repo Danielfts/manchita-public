@@ -219,7 +219,7 @@ export function chapter2GraphFactory(
       [
         'system',
         `Cuéntele al usuario {nickname} una de las siguientes historias que le pueden ayudar
-        a escojer la modalidad de su trabajo de grado. Escoje la historia de forma
+        a escoger la modalidad de su trabajo de grado. Escoge la historia de forma
         aleatoria: 
 
         1. Martín y la Travesía de Investigación Aplicada 
