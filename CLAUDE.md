@@ -22,7 +22,7 @@ Run all commands from inside `backend/` or `frontend/` respectively — there is
 - E2E tests: `npm run test:e2e`
 - Single e2e test file: `npm run test:e2e -- test/app.e2e-spec.ts`
 - Local Postgres/pgvector via Docker: `backend/standalone-db.sh` (and `backend/nuke-standalone-db.sh` to reset)
-- Seed/reset SQL lives in `backend/sql/` (`populate.sql`, `populate-chapters.sql`, `populate_medals.sql`, `truncate.sql`, `nuke.sql`, `delete_user.sql`, `ddl.sql`)
+- Seed/reset SQL lives in `backend/sql/`. Fresh-install seeds (bare INSERTs, not re-runnable): `populate.sql`, `populate-chapters.sql`, `populate_medals.sql`. Idempotent scripts, safe against a database that already has data: `activity-views.sql`, `story2-schema.sql`, `populate-chapters-story2.sql`, `populate-medals-story2.sql`, `backfill-story2-chats.sql`. Housekeeping: `truncate.sql`, `nuke.sql`, `delete_user.sql`. `ddl.sql` is a March 2026 snapshot and is **stale** — it predates `user.role`/`email`/`program`/`semester`, so do not treat it as a baseline.
 - Required env vars are validated by Joi in `backend/src/config/configuration.ts`; templates at `.env.template` (root) and `backend/.env.template`
 
 ### Frontend (`frontend/`)
