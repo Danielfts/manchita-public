@@ -1,10 +1,7 @@
 import { AzureChatOpenAI } from '@langchain/openai';
 import { z } from 'zod';
 import { StateType } from './graph-state';
-import {
-  JournalFieldEnvelope,
-  wrapJournalValue,
-} from 'src/game/journal-value';
+import { JournalFieldEnvelope, wrapJournalValue } from 'src/game/journal-value';
 
 /**
  * Creates a journal extractor node for a given chapter.

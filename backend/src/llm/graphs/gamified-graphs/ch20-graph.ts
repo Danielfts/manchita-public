@@ -76,6 +76,33 @@ export function chapter20GraphFactory(
   const { askReadyToContinue, awaitContinueConfirmation, reassureAndWait } =
     createFinalContinueConfirmationNodes(llm, ChapterSystemMessage);
 
+  /**
+   * Messages to replay once the consolidated draft exists.
+   *
+   * This chapter is the only one that puts a full document into the
+   * conversation, and each revision puts another copy there, so replaying the
+   * whole history into every node resent the draft several times over for no
+   * benefit — these nodes only need the last turn or two. The draft is passed
+   * once, explicitly, to the two nodes that actually revise it.
+   *
+   * A smaller prompt is also less exposed to Azure's content filter, which
+   * scores the entire prompt and rejects the request outright when any part of
+   * it trips a category. That is a mitigation, not a fix: the filter scores the
+   * student's own words, so bounding the history cannot prevent a rejection.
+   * `src/llm/content-filter.ts` handles the rejection itself.
+   */
+  const recentTurns = (state: StateType, n = 2) => state.messages.slice(-n);
+
+  /** The current draft as a single message, for the nodes that revise it. */
+  const draftMessage = (state: StateType) =>
+    state.consolidatedDraft
+      ? [
+          new SystemMessage(
+            `Borrador consolidado actual:\n\n${state.consolidatedDraft}`,
+          ),
+        ]
+      : [];
+
   // ─── Node: chapterIntro ──────────────────────────────────────────────
   const chapterIntro = async (state: StateType) => {
     const prompt = ChatPromptTemplate.fromMessages([
@@ -150,7 +177,7 @@ export function chapter20GraphFactory(
   const askTitleAndCorrections = async (state: StateType) => {
     const prompt = ChatPromptTemplate.fromMessages([
       ChapterSystemMessage,
-      ...state.messages,
+      ...draftMessage(state),
       [
         'system',
         `Pídele dos cosas en una sola intervención:
@@ -213,7 +240,7 @@ export function chapter20GraphFactory(
       const nudge = await llm.invoke(
         [
           ChapterSystemMessage,
-          ...state.messages,
+          ...recentTurns(state, 1),
           new HumanMessage(userMessage),
           new SystemMessage(
             `Todavía no tienes un título con el que sellar la bitácora. Pídeselo
@@ -254,7 +281,8 @@ export function chapter20GraphFactory(
     const prompt = ChatPromptTemplate.fromMessages([
       ChapterSystemMessage,
       ...dossierMessages(state),
-      ...state.messages,
+      ...draftMessage(state),
+      ...recentTurns(state, 1),
       [
         'system',
         `Vuelve a redactar el borrador completo incorporando el título y las
@@ -280,7 +308,7 @@ export function chapter20GraphFactory(
   const askSelfReview = async (state: StateType) => {
     const prompt = ChatPromptTemplate.fromMessages([
       ChapterSystemMessage,
-      ...state.messages,
+      ...recentTurns(state, 1),
       [
         'system',
         `El documento está listo. Ahora pídele que lo revise él mismo,
@@ -343,7 +371,7 @@ export function chapter20GraphFactory(
     const tipResponse = await llm.invoke(
       [
         ChapterSystemMessage,
-        ...state.messages,
+        ...recentTurns(state, 1),
         new HumanMessage(userMessage),
         new SystemMessage(
           `La autoevaluación no alcanza: "${result.missing}".
@@ -366,7 +394,7 @@ export function chapter20GraphFactory(
   const askFinalReflection = async (state: StateType) => {
     const prompt = ChatPromptTemplate.fromMessages([
       ChapterSystemMessage,
-      ...state.messages,
+      ...recentTurns(state, 2),
       [
         'system',
         `Lo último antes de sellar la bitácora. Pídele un párrafo libre
@@ -419,7 +447,7 @@ export function chapter20GraphFactory(
     const tipResponse = await llm.invoke(
       [
         ChapterSystemMessage,
-        ...state.messages,
+        ...recentTurns(state, 1),
         new HumanMessage(userMessage),
         new SystemMessage(
           `La reflexión se quedó corta o impersonal. Pídesela otra vez con
@@ -439,7 +467,7 @@ export function chapter20GraphFactory(
   const finishChapter = async (state: StateType) => {
     const prompt = ChatPromptTemplate.fromMessages([
       ChapterSystemMessage,
-      ...state.messages,
+      ...recentTurns(state, 2),
       [
         'system',
         `El viajero selló su bitácora. Este es el final de Thesina. Cierra así:

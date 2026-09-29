@@ -4,8 +4,13 @@ import { In, Repository } from 'typeorm';
 import { Chat } from './entities/chat.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { LlmService } from 'src/llm/llm.service';
-import { filter, finalize, tap } from 'rxjs';
+import { catchError, filter, finalize, of, tap } from 'rxjs';
 import { Interaction } from './dto/interaction';
+import {
+  contentFilterCategories,
+  contentFilterInteraction,
+  isContentFilterError,
+} from 'src/llm/content-filter';
 import { ReactionType } from './dto/reaction.dto';
 import { UpdateChatDto } from './dto/update-chat.dto';
 import { SupervisionService } from 'src/user/supervision.service';
@@ -89,6 +94,16 @@ export class ChatsService {
       await promptFunction(prompt, chatId, hasTitle)
     ).pipe(
       filter((value) => value.content.trim().length > 0),
+      // Same false-positive recovery as the gamified stream: a rejected prompt
+      // becomes a request to rephrase rather than a dead SSE connection.
+      catchError((error: unknown) => {
+        if (!isContentFilterError(error)) throw error;
+        console.warn(
+          `Azure content filter rejected a prompt on chat ${chatId}: ` +
+            contentFilterCategories(error),
+        );
+        return of(contentFilterInteraction());
+      }),
       tap((value) => {
         buffer.push(value);
         if (value.name === 'title') newTitle = value.content;

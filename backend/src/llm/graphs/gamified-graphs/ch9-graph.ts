@@ -268,13 +268,16 @@ export function chapter9GraphFactory(
 
   const presentScenario = async (state: StateType) => {
     const currentScenario = simulationScenarios[state.scenarioIndex || 0];
-    const isFirstScenario = !state.messages.some(msg => 
-      (msg instanceof AIMessage || msg instanceof AIMessageChunk) && 
-      String(msg.content).includes(currentScenario.title)
+    const isFirstScenario = !state.messages.some(
+      (msg) =>
+        (msg instanceof AIMessage || msg instanceof AIMessageChunk) &&
+        String(msg.content).includes(currentScenario.title),
     );
 
     // Only include chapter-specific context on the first scenario, use base system prompt for repeats
-    const systemMessage = isFirstScenario ? ChapterSystemMessage : new SystemMessage(SystemMessagePrompt);
+    const systemMessage = isFirstScenario
+      ? ChapterSystemMessage
+      : new SystemMessage(SystemMessagePrompt);
 
     const prompt = ChatPromptTemplate.fromMessages([
       systemMessage,
@@ -372,12 +375,15 @@ export function chapter9GraphFactory(
   };
 
   const evaluatePreparedness = async (state: StateType) => {
-    const isFirstEvaluation = !state.messages.some(msg => 
-      (msg instanceof AIMessage || msg instanceof AIMessageChunk) && 
-      String(msg.content).includes('reflexión final')
+    const isFirstEvaluation = !state.messages.some(
+      (msg) =>
+        (msg instanceof AIMessage || msg instanceof AIMessageChunk) &&
+        String(msg.content).includes('reflexión final'),
     );
-    
-    const systemMessage = isFirstEvaluation ? ChapterSystemMessage : new SystemMessage(SystemMessagePrompt);
+
+    const systemMessage = isFirstEvaluation
+      ? ChapterSystemMessage
+      : new SystemMessage(SystemMessagePrompt);
 
     const prompt = ChatPromptTemplate.fromMessages([
       systemMessage,

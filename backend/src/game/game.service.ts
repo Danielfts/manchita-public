@@ -11,7 +11,7 @@ import { In, Repository } from 'typeorm';
 import { GameChat } from './entities/game-chat.entity';
 import { ChapterCompleteEvent, LlmService } from 'src/llm/llm.service';
 import { Chapter } from 'src/chapter/entities/chapter.entity';
-import { concatMap, filter, finalize, from, of, tap } from 'rxjs';
+import { catchError, concatMap, filter, finalize, from, of, tap } from 'rxjs';
 import { Interaction } from 'src/chats/dto/interaction';
 import { ReactionType } from 'src/chats/dto/reaction.dto';
 import { GameChapterCompletions } from './entities/game-chapter-completions';
@@ -28,6 +28,11 @@ import {
 import { FindConversationsQueryDto } from 'src/chats/dto/find-conversations-query.dto';
 import { journalEntryCountSql } from './journal-sql';
 import { buildStudentDossier } from './student-dossier';
+import {
+  contentFilterCategories,
+  contentFilterInteraction,
+  isContentFilterError,
+} from 'src/llm/content-filter';
 import {
   gameConversationFromRaw,
   gameConversationQuery,
@@ -565,6 +570,19 @@ export class GameService {
           ).pipe(concatMap(() => of('COMPLETE')));
         } else return of(value);
       }),
+      // Azure's content filter rejects the whole request with a 400 when it
+      // mis-scores a student's wording. Swap it for an in-narrative nudge so
+      // the stream ends normally instead of dying mid-chapter, and the student
+      // can rephrase. See `src/llm/content-filter.ts` for when that recovers
+      // the chapter and when it does not.
+      catchError((error: unknown) => {
+        if (!isContentFilterError(error)) throw error;
+        console.warn(
+          `Azure content filter rejected a prompt on game chat ${gameChatId} ` +
+            `(chapter ${thread.chapter.index}): ${contentFilterCategories(error)}`,
+        );
+        return of(contentFilterInteraction());
+      }),
       tap((value) => {
         if (
           typeof value === 'object' &&
@@ -962,7 +980,6 @@ export class GameService {
       return savedCompletions;
     });
   }
-
 
   /**
    * Array of introduction narrative messages presented to users at the start of their journey.

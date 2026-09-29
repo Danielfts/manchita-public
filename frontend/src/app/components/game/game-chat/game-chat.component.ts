@@ -195,6 +195,10 @@ export class GameChatComponent implements OnInit, OnChanges {
           'Hubo un error inesperado en la interacción',
           '',
         );
+        // `complete` never fires on an errored stream, so without this the
+        // input stays disabled for the rest of the session and the chapter is
+        // unrecoverable without a reload.
+        this.responsePending.set(false);
       },
       complete: () => {
         this.responsePending.set(false);
@@ -337,6 +341,9 @@ export class GameChatComponent implements OnInit, OnChanges {
           'Hubo un error inesperado en la interacción',
           '',
         );
+        // Release the input here too: a failed cutscene otherwise leaves the
+        // chapter with no way to type and no way to retry.
+        this.responsePending.set(false);
       }
       return false;
     }
