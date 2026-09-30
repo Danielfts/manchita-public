@@ -49,16 +49,16 @@ END $$;
 INSERT INTO chapter (index, title, subtitle, short_title, image, story, point_awards)
 SELECT v.idx, v.title, v.subtitle, v.short_title, v.image, 2, v.point_awards::jsonb
 FROM (VALUES
-  (11, 'ingreso a thesina',       NULL::varchar, 'thesina',   'landscape01.png', '[10, 5]'),
-  (12, 'cañón de signos',         NULL,          'signos',    'landscape02.png', '[10, 5]'),
-  (13, 'páramo de los perdidos',  NULL,          'páramo',    'landscape03.png', '[10, 5]'),
-  (14, 'bosque de rumbo',         NULL,          'rumbo',     'landscape04.png', '[10, 5]'),
-  (15, 'reto relámpago',          NULL,          'relámpago', 'landscape05.png', '[10, 5]'),
-  (16, 'refugio de campo',        NULL,          'refugio',   'landscape06.png', '[10, 5]'),
-  (17, 'punto de quiebre',        NULL,          'quiebre',   'landscape07.png', '[10, 5]'),
-  (18, 'templo de apanac',        NULL,          'apanac',    'landscape08.png', '[10, 5]'),
-  (19, 'sala del tiempo',         NULL,          'tiempo',    'landscape09.png', '[10, 5]'),
-  (20, 'bitácora del explorador', NULL,          'bitácora',  'landscape10.png', '[10, 5]')
+  (11, 'ingreso a thesina',       NULL::varchar, 'thesina',   'landscape11.png', '[10, 5]'),
+  (12, 'cañón de signos',         NULL,          'signos',    'landscape12.png', '[10, 5]'),
+  (13, 'páramo de los perdidos',  NULL,          'páramo',    'landscape13.png', '[10, 5]'),
+  (14, 'bosque de rumbo',         NULL,          'rumbo',     'landscape14.png', '[10, 5]'),
+  (15, 'reto relámpago',          NULL,          'relámpago', 'landscape15.png', '[10, 5]'),
+  (16, 'refugio de campo',        NULL,          'refugio',   'landscape16.png', '[10, 5]'),
+  (17, 'punto de quiebre',        NULL,          'quiebre',   'landscape17.png', '[10, 5]'),
+  (18, 'templo de apanac',        NULL,          'apanac',    'landscape18.png', '[10, 5]'),
+  (19, 'sala del tiempo',         NULL,          'tiempo',    'landscape19.png', '[10, 5]'),
+  (20, 'bitácora del explorador', NULL,          'bitácora',  'landscape20.png', '[10, 5]')
 ) AS v(idx, title, subtitle, short_title, image, point_awards)
 WHERE NOT EXISTS (
   SELECT 1 FROM chapter c

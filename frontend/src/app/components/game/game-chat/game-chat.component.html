@@ -89,7 +89,7 @@
     >
       <img
         [src]="
-          'assets/landscapes/' + chapter()?.image || 'assets/landscape01.png'
+          'assets/landscapes/' + (chapter()?.image || 'landscape01.png')
         "
         alt="banner del capítulo"
         style="object-fit: cover; height: 100%; width: 100%; display: block"

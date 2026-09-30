@@ -63,9 +63,17 @@ export class GameChatComponent implements OnInit, OnChanges {
     return role === UserRole.ROOT || role === UserRole.ADMIN;
   });
   chapter = input.required<Chapter | null>();
+  /**
+   * The floating Manchita over the chapter banner.
+   *
+   * Story 2 is a different character — Manchita Explora — so it gets its own
+   * single gif rather than cycling the Temadigra set. Story 1 keeps rotating
+   * through the seven so consecutive chapters do not look identical.
+   */
   manchitaGif = computed(() => {
     const chapter = this.chapter();
     if (!chapter) return 'assets/manchita-gifs/Comp Manchita.gif';
+    if (chapter.story === 2) return 'assets/manchita-gifs/manchita-explora.gif';
     const gifNames = [
       'Comp Manchita.gif',
       'Comp Manchita_1.gif',
