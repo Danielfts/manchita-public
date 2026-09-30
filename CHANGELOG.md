@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.2.4](https://github.com/Danielfts/manchita/compare/v0.2.3...v0.2.4) (2026-09-30)
+
+### Features
+
+* **explora:** use the new Manchita Explora artwork ([6664f3b](https://github.com/Danielfts/manchita/commit/6664f3b4e0a04ace1239c66e6c1c275816524547))
+
+### Bug Fixes
+
+* **sql:** unlock story 2 for games that finished story 1 before the flag ([6e28a55](https://github.com/Danielfts/manchita/commit/6e28a555deae1bfb66e8935d5d018679a177d30c))
 ## [0.2.3](https://github.com/Danielfts/manchita/compare/v0.2.2...v0.2.3) (2026-09-29)
 
 ### Bug Fixes
