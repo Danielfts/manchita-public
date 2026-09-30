@@ -1,6 +1,18 @@
 <div class="chat-container container-fluid">
-  <div class="row justify-content-center h-100">
-    <div class="col-9 h-100">
+  <div class="row h-100">
+    <div class="col-3 ps-0 d-none d-md-block responde-banner">
+      <img
+        src="assets/landscapes/landscape-responde.png"
+        alt="Biblioteca de Manchita Responde"
+        class="responde-landscape"
+      />
+      <img
+        src="assets/manchita-gifs/manchita-responde.gif"
+        alt="Manchita Responde"
+        class="responde-manchita"
+      />
+    </div>
+    <div class="col-12 col-md-9 h-100">
       <app-chat
         [chatId]="chatId!"
         [messages]="messages()"

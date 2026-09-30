@@ -12,10 +12,7 @@
 -- Files live in frontend/src/assets/landscapes/ and are resolved by the
 -- frontend as `assets/landscapes/` + chapter.image.
 --
--- NOTE: landscape15.png (Explora chapter 5, "reto relámpago") is currently a
--- copy of story 1's landscape05.png, standing in until the real art arrives.
--- Replacing it is a file swap — no database or code change needed, because the
--- row already points at landscape15.png.
+-- landscape15.png (Explora chapter 5) now holds its own art.
 
 BEGIN;
 

@@ -11,10 +11,9 @@
 -- Medal names are taken verbatim from each chapter script's "Insignia" section
 -- in backend/chapter-scripts/manchita explora/.
 --
--- Icons intentionally reuse the existing Ins-01..10 filenames under
--- frontend/src/assets/medals/ as placeholders, mirroring how
--- populate-chapters.sql reuses landscape01..10.png for story 2. Replacing the
--- artwork is a file swap; no seed or code change is needed.
+-- Icons are Ins-11..20.png under frontend/src/assets/medals/. Ins-11..19 are
+-- the Explora artwork; Ins-20.png is still a placeholder until the chapter 20
+-- medal arrives. Replacing it is a file swap; no seed or code change is needed.
 --
 -- NOTE for whoever comes next: story 1's seed (populate_medals.sql) is shifted
 -- by one from chapter 6 onward and never inserts 'Ensayista maestro' or
