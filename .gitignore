@@ -6,3 +6,5 @@ scripts/mass-users-*.csv
 secrets
 document files/*
 misc/*
+# Playwright CLI output (may contain credentials)
+.playwright-cli/
