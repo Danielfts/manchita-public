@@ -1,5 +1,7 @@
 # Manchita
 
+**English** · [Español](README.es.md)
+
 Manchita is a set of AI assistants that guide university design students through planning their graduation project. It is part of the **Grafiguía** research project, developed by Instituto Departamental de Bellas Artes and Universidad de los Andes.
 
 - **Manchita Guía / Explora**: two ten-chapter gamified stories. Each chapter is a guided LLM conversation that fills in the student's research journal (*bitácora*) and awards medals along the way.
