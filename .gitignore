@@ -1,10 +1,21 @@
-.idea
-/node_modules/
-scripts/node_modules/
+# Dependencies and build output (each app also has its own .gitignore)
+node_modules/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.template
+secrets/
+
+# Generated user-import files (contain plaintext passwords)
 scripts/mass-users-*.csv
 *.xlsx
-secrets
-document files/*
-misc/*
-# Playwright CLI output (may contain credentials)
+
+# Database dumps
+sql-backups/
+
+# Editors and tooling
+.idea/
+.vscode/
+.claude/
 .playwright-cli/

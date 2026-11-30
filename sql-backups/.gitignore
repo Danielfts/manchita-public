@@ -1,9 +1,0 @@
-# Dumps of the live database, kept out of the repo.
-#
-# Git cannot track an empty directory, so this file is what makes the folder
-# exist for everyone who clones; it ignores everything beside itself, so
-# nothing you drop in here is ever committed. Database dumps hold student
-# names, emails and their conversations with the assistants — keep them out of
-# git, and off anywhere shared.
-*
-!.gitignore

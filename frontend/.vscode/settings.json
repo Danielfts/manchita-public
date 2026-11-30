@@ -1,7 +1,0 @@
-{
-  "css.styleSheets": [
-    "node_modules/bootstrap/dist/css/bootstrap.css",
-    "**/${fileBasenameNoExtension}.scss"
-  ],
-  "css.autoValidation": "Always"
-}
